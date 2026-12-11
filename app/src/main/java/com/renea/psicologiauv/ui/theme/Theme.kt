@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 // ============================================================
 // TEMA DE LA LÍNEA ACTUAL
@@ -52,6 +53,22 @@ private val TintaClara = Color(0xFF111114)
 private val TextoSecundarioClaro = Color(0xFF45454D)
 private val TextoSecundarioOscuro = Color(0xFFD0D0D6)
 
+// Ajusta únicamente el acento funcional, conservando la paleta de marca.
+private fun contrasteTema(a: Color, b: Color): Float {
+    val x = a.luminance()
+    val y = b.luminance()
+    return (maxOf(x, y) + .05f) / (minOf(x, y) + .05f)
+}
+
+private fun acentoLegible(color: Color, fondo: Color, texto: Color): Color {
+    var resultado = color
+    repeat(100) {
+        if (contrasteTema(resultado, fondo) >= 4.5f && contrasteTema(resultado, texto) >= 4.5f) return resultado
+        resultado = lerp(resultado, if (fondo.luminance() > .5f) Color.Black else Color.White, .05f)
+    }
+    return resultado
+}
+
 private fun esquemaClaro(c: TemaLineaConfig): ColorScheme {
     val primario = if (c.tipo == TipoLinea.NINGUNA) {
         Color(0xFF111114)
@@ -64,7 +81,7 @@ private fun esquemaClaro(c: TemaLineaConfig): ColorScheme {
     }
 
     return lightColorScheme(
-        primary = primario,
+        primary = acentoLegible(primario, c.fondoClaro, White),
         onPrimary = White,
         primaryContainer = if (c.tipo == TipoLinea.NINGUNA) Color(0xFFF2F2F5) else Color(0xFFEDEDF1),
         onPrimaryContainer = TintaClara,
@@ -112,7 +129,7 @@ private fun esquemaOscuro(c: TemaLineaConfig): ColorScheme {
     val secundario = if (esNeutro) Color(0xFFE2E2E8) else lerp(c.colorSecundario, White, 0.45f)
 
     return darkColorScheme(
-        primary = primario,
+        primary = acentoLegible(primario, fondo, onPrimario),
         onPrimary = onPrimario,
         primaryContainer = if (esNeutro) Color(0xFF242429) else Color(0xFF2A2A31),
         onPrimaryContainer = White,

@@ -122,14 +122,9 @@ fun PantallaPracticas(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Prácticas Profesionales", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = primary)
-                    Text("Estado y requisitos", style = MaterialTheme.typography.bodySmall, color = secondaryText)
-                }
-            }
+            EncabezadoGui("Prácticas Profesionales", "Estado y requisitos", IconosAcademicosGui.Work, primary, text, secondaryText, MaterialTheme.typography.titleLarge, MaterialTheme.typography.bodySmall, 48.dp, 26.4.dp, RoundedCornerShape(50), 4.dp, 12.dp, 10.dp)
             // Estado de candidatura: usa exactamente el mismo criterio del botón verde de Prácticas Intro.
             BannerEstado(
                 texto = "Candidato a prácticas: " + if (programa.requisitosInicioPracticasCompletos(otraLineaSeleccionada)) "Cumple requisitos" else "No cumple requisitos",
@@ -139,25 +134,27 @@ fun PantallaPracticas(
             // ================================================================
             // ASIGNATURAS NECESARIAS — lista compacta y editable
             // ================================================================
-            Card(
+            TarjetaGui(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = EstiloGui.radio18,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                elevation = EstiloGui.elevacion2(),
                 border = BorderStroke(1.dp, outline.copy(alpha = 0.40f))
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        IconoPracticas(IconosAcademicosGui.School)
+                        Spacer(Modifier.width(9.dp))
                         Text(
-                            text = "Asignaturas básicas",
+                    text = "Asignaturas básicas",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = text,
@@ -175,13 +172,14 @@ fun PantallaPracticas(
                     Triple("Práctica de fund. profesional II", programa.requisitosPracticasFundamentacionII(), asignaturasEstudiante.find { it.codigo == "402221M" })
                 )
 
-                requisitos.forEach { (nombre, cumple, materia) ->
+                requisitos.forEachIndexed { index, (nombre, cumple, materia) ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(start = 32.dp), color = outline.copy(alpha = .55f))
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(if (materia != null) Modifier.clickable { materiaSeleccionada = materia } else Modifier),
                         color = Color.Transparent,
-                        shape = RoundedCornerShape(10.dp)
+                        shape = EstiloGui.radio10
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
@@ -258,11 +256,11 @@ fun PantallaPracticas(
 
                 val lineaActual = otraLineaSeleccionada ?: "Ninguna"
 
-                Card(
+                TarjetaGui(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = EstiloGui.radio18,
                     colors = CardDefaults.cardColors(containerColor = surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    elevation = EstiloGui.elevacion2(),
                     border = BorderStroke(1.dp, outline.copy(alpha = 0.40f))
                 ) {
                     Column(
@@ -313,8 +311,8 @@ fun PantallaPracticas(
                         // (Clínica y NeuroClínica agrupadas en un óvalo)
                         // ====================================================
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio4),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             listOf("Educativa", "Social", "Organizacional").forEach { lineaSeleccionable ->
@@ -330,13 +328,13 @@ fun PantallaPracticas(
                                     },
                                     label = {
                                         Text(
-                                            text = lineaSeleccionable,
+                                            text = when (lineaSeleccionable) { "Educativa" -> "Educ"; "Organizacional" -> "Orga"; else -> "Soci" },
                                             maxLines = 1,
                                             style = MaterialTheme.typography.labelSmall,
                                             textAlign = TextAlign.Center
                                         )
                                     },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier,
                                     shape = RoundedCornerShape(50),
                                     colors = FilterChipDefaults.filterChipColors(
                                         containerColor = softSurface.copy(alpha = 0.50f),
@@ -360,13 +358,13 @@ fun PantallaPracticas(
                                     },
                                     label = {
                                         Text(
-                                            text = if (lineaSeleccionable == "NeuroClínica") "NeuroClínica" else "Clínica",
+                                            text = if (lineaSeleccionable == "NeuroClínica") "Neur" else "Clini",
                                             maxLines = 1,
                                             style = MaterialTheme.typography.labelSmall,
                                             textAlign = TextAlign.Center
                                         )
                                     },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier,
                                     shape = RoundedCornerShape(50),
                                     colors = FilterChipDefaults.filterChipColors(
                                         containerColor = softSurface.copy(alpha = 0.50f),
@@ -441,14 +439,14 @@ fun PantallaPracticas(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(0.92f).wrapContentHeight(),
-                shape = RoundedCornerShape(24.dp),
+                shape = EstiloGui.radio24,
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp,
                 shadowElevation = 20.dp
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -503,7 +501,7 @@ fun PantallaPracticas(
                 modifier = Modifier
                     .fillMaxWidth(0.95f)
                     .wrapContentHeight(),
-                shape = RoundedCornerShape(28.dp),
+                shape = EstiloGui.radio28,
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 6.dp,
                 shadowElevation = 24.dp
@@ -543,22 +541,24 @@ private fun BarrasLineasProfesionalesPracticas(
         "Clínica"
     )
 
-    Card(
+    TarjetaGui(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(scheme.outlineVariant, 0.40f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoPracticas(IconosAcademicosGui.Groups)
+                Spacer(Modifier.width(9.dp))
                 Text(
                     text = "Líneas profesionales",
                     style = MaterialTheme.typography.labelLarge,
@@ -573,7 +573,7 @@ private fun BarrasLineasProfesionalesPracticas(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
             ) {
                 lineas.forEach { linea ->
                     val claveAvance = if (linea == "Clínica") "Clínica/NeuroClínica" else linea
@@ -583,7 +583,7 @@ private fun BarrasLineasProfesionalesPracticas(
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                     ) {
                         Surface(
                             modifier = Modifier
@@ -624,22 +624,24 @@ private fun BarrasElectivasPracticas(
     }
     val etiquetas = listOf("Comp. I", "Comp. II", "Prof. I", "Prof. II", "Prof. III", "Prof. IV")
 
-    Card(
+    TarjetaGui(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(scheme.outlineVariant, 0.40f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoPracticas(IconosAcademicosGui.Description)
+                Spacer(Modifier.width(9.dp))
                 Text(
                     text = "Asignaturas electivas",
                     style = MaterialTheme.typography.labelLarge,
@@ -654,7 +656,7 @@ private fun BarrasElectivasPracticas(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
             ) {
                 etiquetas.forEachIndexed { index, etiqueta ->
                     val cursada = estados.getOrNull(index) == true
@@ -663,7 +665,7 @@ private fun BarrasElectivasPracticas(
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                     ) {
                         Surface(
                             modifier = Modifier
@@ -715,24 +717,26 @@ private fun BarrasProgresoPracticas(
     val completo = creditos >= creditosTotales && creditosTotales > 0
     val colorProgreso = scheme.primary
 
-    Card(
+    TarjetaGui(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.40f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(scheme.outlineVariant, 0.40f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconoPracticas(IconosAcademicosGui.School)
+                Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = titulo,
@@ -751,17 +755,19 @@ private fun BarrasProgresoPracticas(
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre $titulo", tint = scheme.primary)
                 }
 
-                Text(
+            }
+            Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.End,
                     text = "$progreso / $creditosTotales",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = colorProgreso
                 )
-            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
             ) {
                 repeat(unidades) { indice ->
                     // Profesionalización: cada barra representa 3 créditos.
@@ -806,9 +812,9 @@ private fun IndicadorCreditos(
     val scheme = MaterialTheme.colorScheme
     val colorIndicador = if (completo) AprobadoColor else scheme.primary
 
-    Card(
-        modifier = if (onClick != null) modifier.height(104.dp).clickable { onClick() } else modifier.height(104.dp),
-        shape = RoundedCornerShape(18.dp),
+    TarjetaGui(
+        modifier = if (onClick != null) modifier.heightIn(min = 104.dp).clickable { onClick() } else modifier.heightIn(min = 104.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(
             containerColor = if (seleccionado) scheme.primaryContainer.copy(alpha = 0.20f) else scheme.surface
         ),
@@ -943,13 +949,13 @@ private fun BannerEstado(texto: String, cumple: Boolean) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = color.copy(alpha = 0.10f)
+        shape = RoundedCornerShape(50),
+        color = color.copy(alpha = 0.14f)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 9.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -993,12 +999,12 @@ private fun TarjetaNivelMateria(
     val colorEncabezado =
         if (aprobada) AprobadoColor.copy(alpha = 0.15f) else scheme.secondaryContainer
     val colorTextoEncabezado =
-        if (aprobada) AprobadoColor else scheme.onSecondaryContainer
+        if (aprobada) scheme.tertiary else scheme.onSecondaryContainer
 
-    Card(
-        modifier = if (onClick != null) modifier.height(52.dp).clickable { onClick() } else modifier.height(52.dp),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    TarjetaGui(
+        modifier = if (onClick != null) modifier.heightIn(min = 52.dp).clickable { onClick() } else modifier.heightIn(min = 52.dp),
+        shape = EstiloGui.radio16,
+        elevation = EstiloGui.elevacion1(),
         border = BorderStroke(
             width = 0.8.dp,
             color = scheme.outlineVariant.copy(alpha = 0.60f)
@@ -1069,7 +1075,7 @@ private fun DialogoInformacionMateria(
                 modifier = Modifier
                     .fillMaxWidth(0.90f)
                     .wrapContentHeight(),
-                shape = RoundedCornerShape(28.dp),
+                shape = EstiloGui.radio28,
                 color = scheme.surface,
                 tonalElevation = 6.dp,
                 shadowElevation = 16.dp,
@@ -1084,12 +1090,12 @@ private fun DialogoInformacionMateria(
                     // HERO HEADER: Icon Badge
                     Surface(
                         modifier = Modifier.size(56.dp),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = EstiloGui.radio18,
                         color = colorEstado.copy(alpha = 0.12f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = if (aprobada) Icons.Filled.CheckCircle else Icons.Filled.School,
+                                imageVector = if (aprobada) Icons.Filled.CheckCircle else IconosAcademicosGui.School,
                                 contentDescription = null,
                                 tint = colorEstado,
                                 modifier = Modifier.size(28.dp)
@@ -1105,9 +1111,7 @@ private fun DialogoInformacionMateria(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
+                        textAlign = TextAlign.Center
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1120,10 +1124,10 @@ private fun DialogoInformacionMateria(
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                         ) {
                             Icon(
-                                imageVector = if (aprobada) Icons.Filled.CheckCircle else Icons.Filled.Description,
+                                imageVector = if (aprobada) Icons.Filled.CheckCircle else IconosAcademicosGui.Description,
                                 contentDescription = null,
                                 tint = colorEstado,
                                 modifier = Modifier.size(14.dp)
@@ -1132,7 +1136,7 @@ private fun DialogoInformacionMateria(
                                 text = if (aprobada) "Aprobada · Nota ${materia.textoNota()}" else "Pendiente",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (aprobada) AprobadoColor else MaterialTheme.colorScheme.onSurface
+                                color = if (aprobada) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -1144,7 +1148,7 @@ private fun DialogoInformacionMateria(
                     // GRILLA DE DETALLES (Sin repetir el nombre)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
                     ) {
                         FichaInformacionTile(
                             etiqueta = "Código",
@@ -1162,7 +1166,7 @@ private fun DialogoInformacionMateria(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
                     ) {
                         FichaInformacionTile(
                             etiqueta = "Créditos",
@@ -1181,7 +1185,7 @@ private fun DialogoInformacionMateria(
                     // BOTONES DE ACCIÓN
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OutlinedButton(
@@ -1235,13 +1239,13 @@ private fun FichaInformacionTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = EstiloGui.radio16,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.35f)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio3)
         ) {
             Text(
                 text = etiqueta.uppercase(),
@@ -1287,7 +1291,7 @@ private fun DialogoEditarMateria(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = EstiloGui.radio24,
 
         title = {
             Text(
@@ -1305,7 +1309,7 @@ private fun DialogoEditarMateria(
                     onValueChange = {},
                     label = { Text("Nombre") },
                     enabled = false,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = EstiloGui.radio14,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1315,7 +1319,7 @@ private fun DialogoEditarMateria(
                     value = codigoTexto,
                     onValueChange = { codigoTexto = it },
                     label = { Text("Código") },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = EstiloGui.radio14,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -1326,7 +1330,7 @@ private fun DialogoEditarMateria(
                     value = semestreTexto,
                     onValueChange = { semestreTexto = it },
                     label = { Text("Semestre") },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = EstiloGui.radio14,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -1361,7 +1365,7 @@ private fun DialogoEditarMateria(
                                 ?: "-"
                         )
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = EstiloGui.radio14,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -1378,7 +1382,7 @@ private fun DialogoEditarMateria(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
                 ) {
                     listOf("C.U", "E.X", "A.P").forEach { marca ->
                         val seleccionada =
@@ -1433,7 +1437,7 @@ private fun DialogoEditarMateria(
                     onClick = {
                         viewModel?.editarMateria(materia, nota = 0f, marca = null, onGuardado = onDismiss)
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = EstiloGui.radio14,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Reiniciar nota")
@@ -1446,7 +1450,7 @@ private fun DialogoEditarMateria(
                     onValueChange = {},
                     label = { Text("Créditos") },
                     enabled = false,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = EstiloGui.radio14,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -1506,7 +1510,7 @@ private fun PanelAsignaturas(
         modifier = Modifier
             .fillMaxWidth()
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp)
+        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio0)
     ) {
         // CABECERA
         Row(
@@ -1516,12 +1520,12 @@ private fun PanelAsignaturas(
             // Ícono decorativo
             Surface(
                 modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = EstiloGui.radio12,
                 color = primary.copy(alpha = 0.10f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Filled.School,
+                        imageVector = IconosAcademicosGui.School,
                         contentDescription = null,
                         tint = primary,
                         modifier = Modifier.size(20.dp)
@@ -1583,16 +1587,16 @@ private fun PanelAsignaturas(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
                 ) {
                     Surface(
                         modifier = Modifier.size(56.dp),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = EstiloGui.radio18,
                         color = scheme.surfaceVariant
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Filled.School,
+                                imageVector = IconosAcademicosGui.School,
                                 contentDescription = null,
                                 tint = scheme.onSurfaceVariant.copy(alpha = 0.50f),
                                 modifier = Modifier.size(28.dp)
@@ -1612,7 +1616,7 @@ private fun PanelAsignaturas(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
             ) {
                 materias.forEach { materia ->
                     TarjetaMateriaBanner(
@@ -1638,15 +1642,15 @@ private fun TarjetaMateriaBanner(
     else
         scheme.surfaceContainerLow
 
-    Card(
+    TarjetaGui(
         modifier = Modifier
             .width(156.dp)
             .height(148.dp)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = EstiloGui.radio20,
         colors = CardDefaults.cardColors(containerColor = fondoCard),
         border = BorderStroke(1.dp, acento.copy(alpha = if (aprobada) 0.30f else 0.18f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        elevation = EstiloGui.elevacion0()
     ) {
         Column(
             modifier = Modifier
@@ -1661,7 +1665,7 @@ private fun TarjetaMateriaBanner(
                     .weight(1f)
                     .padding(horizontal = 13.dp)
                     .padding(top = 13.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
             ) {
                 // PASTILLA DE ESTADO
                 Surface(
@@ -1671,7 +1675,7 @@ private fun TarjetaMateriaBanner(
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)
                     ) {
                         if (aprobada) {
                             Icon(
@@ -1685,7 +1689,7 @@ private fun TarjetaMateriaBanner(
                             text = if (aprobada) materia.textoNota() else "Pendiente",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (aprobada) AprobadoColor else MaterialTheme.colorScheme.onSurface
+                            color = if (aprobada) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -1708,7 +1712,7 @@ private fun TarjetaMateriaBanner(
                     .fillMaxWidth()
                     .padding(horizontal = 13.dp)
                     .padding(bottom = 11.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
             ) {
                 // CRÉDITOS
                 Text(
@@ -1722,7 +1726,7 @@ private fun TarjetaMateriaBanner(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = onClick),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = EstiloGui.radio10,
                     color = acento.copy(alpha = 0.12f)
                 ) {
                     Row(
@@ -1743,7 +1747,7 @@ private fun TarjetaMateriaBanner(
                             text = "Editar",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (aprobada) AprobadoColor else MaterialTheme.colorScheme.onSurface
+                            color = if (aprobada) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -1756,11 +1760,16 @@ private fun TarjetaMateriaBanner(
 private fun obtenerIconoLinea(nombre: String?): ImageVector {
     val normalizado = nombre?.trim()?.lowercase().orEmpty()
     return when {
-        normalizado.contains("neuro") -> Icons.Filled.Psychology
-        normalizado.contains("clínica") || normalizado.contains("clinica") -> Icons.Filled.Favorite
-        normalizado.contains("organizacional") -> Icons.Filled.CorporateFare
-        normalizado.contains("social") -> Icons.Filled.Groups
-        normalizado.contains("educativa") -> Icons.Filled.School
-        else -> Icons.Filled.School
+        normalizado.contains("neuro") -> IconosAcademicosGui.Psychology
+        normalizado.contains("clínica") || normalizado.contains("clinica") -> IconosAcademicosGui.Favorite
+        normalizado.contains("organizacional") -> IconosAcademicosGui.CorporateFare
+        normalizado.contains("social") -> IconosAcademicosGui.Groups
+        normalizado.contains("educativa") -> IconosAcademicosGui.School
+        else -> IconosAcademicosGui.School
     }
+}
+
+@Composable
+private fun IconoPracticas(icono: ImageVector, tamano: Int = 32) {
+    IconoGui(icono, MaterialTheme.colorScheme.primary, tamano.dp, (tamano * .55f).dp)
 }

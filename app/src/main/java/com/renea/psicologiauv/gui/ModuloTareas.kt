@@ -84,10 +84,10 @@ internal fun ModuloTareas(
     val asignaturas = (delHorario + materiasConTareas.map { it.first })
         .distinctBy { it.claveAgenda() }.sortedBy { it.nombreAsignatura }
 
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { expandido = !expandido }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary)
+    TarjetaGui(Modifier.fillMaxWidth(), shape = EstiloGui.radio18, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = EstiloGui.elevacion2(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
+            Row(Modifier.fillMaxWidth().clip(EstiloGui.radio12).clickable { expandido = !expandido }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = EstiloGui.radio20, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)) { Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary) } }
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) { Text("Tareas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold); Text("${tareas.size} tareas guardadas · ordenadas por fecha", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Icon(if (expandido) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null)
@@ -106,7 +106,7 @@ internal fun ModuloTareas(
                         val tieneClase = materia.claveAgenda() in clavesDelHorario
                         val pendientes = tareasPorClave[materia.claveAgenda()].orEmpty()
                             .filter { !fechaValida(it.fecha) || it.fecha >= hoy }.sortedBy { it.fecha }
-                        Column(Modifier.width(175.dp).padding(3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.width(175.dp).padding(3.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)) {
                             Surface(Modifier.fillMaxWidth().clickable {
                                 if (tieneClase) {
                                     asignaturaActiva = materia
@@ -122,7 +122,7 @@ internal fun ModuloTareas(
                             if (pendientes.isEmpty()) Text("Sin tareas", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(6.dp))
                             pendientes.forEach { tarea ->
                                 Surface(Modifier.fillMaxWidth().clickable { asignaturaActiva = materia; tareaPresentando = tarea; tareaEditando = null; creando = false }, shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio3)) {
                                         Text(tarea.fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                         Text(tarea.nombre, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                         if (tarea.companero.isNotBlank()) Text("Con ${tarea.companero}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -144,7 +144,7 @@ internal fun ModuloTareas(
             text = {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
                 ) {
                     Text("Aquí aparecen todas las tareas, incluidas las vencidas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(enabled = estado is EstadoTareas.Disponible, onClick = {
@@ -169,12 +169,12 @@ internal fun ModuloTareas(
                                 creando = false
                                 gestionandoAsignatura = null
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = EstiloGui.radio12,
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio3)) {
                                     Text(tarea.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                     Text(tarea.fecha, style = MaterialTheme.typography.labelMedium, color = if (vencida) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                                     if (vencida) Text("Fecha vencida", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
@@ -195,7 +195,7 @@ internal fun ModuloTareas(
         AlertDialog(
             onDismissRequest = { tareaPresentando = null },
             title = {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)) {
                     Text("DETALLE DE LA TAREA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text(tarea.nombre, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
@@ -203,29 +203,29 @@ internal fun ModuloTareas(
             text = {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = EstiloGui.radio14,
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)) {
                             Text("FECHA DE ENTREGA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                             Text(tarea.fecha, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
                             if (vencida) Text("Esta fecha ya venció", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)) {
                         Text("Asignatura", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Text(tarea.nombreAsignatura, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)) {
                         Text("Descripción", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = EstiloGui.radio12,
                             color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
@@ -238,14 +238,14 @@ internal fun ModuloTareas(
                         }
                     }
                     if (tarea.companero.isNotBlank()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)) {
                             Text("Trabajo en compañía", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             Text(tarea.companero, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     if (tarea.pdfUri.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = EstiloGui.radio10,
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -272,7 +272,7 @@ internal fun ModuloTareas(
             dismissButton = {
                 TextButton(onClick = { tareaPresentando = null }) { Text("Cerrar") }
             },
-            shape = RoundedCornerShape(24.dp)
+            shape = EstiloGui.radio24
         )
     }
 
@@ -304,7 +304,7 @@ private fun DialogoTarea(contexto: Context, asignatura: AsignaturaHorario, origi
         }
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (nueva) "Agregar tarea" else "Editar tarea") }, text = {
-        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
             Text(asignatura.nombreAsignatura, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre de la tarea") }, singleLine = true)
             OutlinedTextField(descripcion, { descripcion = it }, label = { Text("Descripción") }, minLines = 2)

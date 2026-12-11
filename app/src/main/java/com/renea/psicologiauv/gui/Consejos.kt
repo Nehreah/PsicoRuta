@@ -39,10 +39,10 @@ fun ModuloConsejoPrincipal(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = scheme.secondaryContainer.copy(alpha = 0.78f),
+        shape = EstiloGui.radio20,
+        color = scheme.surface,
         border = BorderStroke(1.dp, scheme.secondary.copy(alpha = 0.18f)),
-        tonalElevation = 1.dp
+        shadowElevation = 2.dp
     ) {
         Row(
             modifier = Modifier
@@ -53,13 +53,13 @@ fun ModuloConsejoPrincipal(
             Surface(
                 modifier = Modifier.size(42.dp),
                 shape = CircleShape,
-                color = scheme.secondary.copy(alpha = 0.15f)
+                color = scheme.primary.copy(alpha = 0.12f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Filled.Lightbulb,
                         contentDescription = "Consejo",
-                        tint = scheme.secondary,
+                        tint = scheme.primary,
                         modifier = Modifier.size(23.dp)
                     )
                 }
@@ -69,18 +69,18 @@ fun ModuloConsejoPrincipal(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio2)
             ) {
                 Text(
                     text = consejo.titulo,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.ExtraBold,
-                    color = scheme.onSecondaryContainer
+                    color = scheme.onSurface
                 )
                 Text(
                     text = consejo.texto,
                     style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSecondaryContainer.copy(alpha = 0.88f),
+                    color = scheme.onSurface.copy(alpha = 0.88f),
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -105,14 +105,18 @@ fun ModuloConsejoPensum(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = scheme.surfaceVariant,
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.55f))
+        shape = EstiloGui.radio16,
+        color = scheme.surface,
+        border = EstiloGui.borde(scheme.outlineVariant, 0.55f)
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        Row(Modifier.ondasPensum().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = EstiloGui.radio12, color = scheme.primary.copy(alpha = 0.12f)) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Lightbulb, null, tint = scheme.primary)
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
             when (semestre) {
                 8 -> {
                     Text(
@@ -120,14 +124,14 @@ fun ModuloConsejoPensum(
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Start
                     )
                     Text(
                         text = "Ir a prácticas profesionales",
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.primary,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Start,
                         modifier = Modifier.clickable { onIrPracticas() }
                     )
                 }
@@ -138,14 +142,14 @@ fun ModuloConsejoPensum(
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Start
                     )
                     Text(
                         text = "Ir a Trabajo de grado",
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.primary,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Start,
                         modifier = Modifier.clickable { onIrTrabajoGrado() }
                     )
                 }
@@ -156,10 +160,11 @@ fun ModuloConsejoPensum(
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Start
                     )
                 }
             }
         }
+    }
     }
 }

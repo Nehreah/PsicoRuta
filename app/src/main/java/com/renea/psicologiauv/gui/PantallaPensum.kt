@@ -28,6 +28,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -134,7 +138,7 @@ fun PantallaPensum(
                     bottom = 20.dp
                 ),
             verticalArrangement =
-                Arrangement.spacedBy(10.dp)
+                Arrangement.spacedBy(EstiloGui.espacio10)
         ) {
 
             /* ========================================================== */
@@ -193,7 +197,10 @@ fun PantallaPensum(
             /* CRÉDITOS COMPLEMENTARIOS — 5 CRÉDITOS                     */
             /* ========================================================== */
 
-            Text("Requisitos del plan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
+                Icon(IconosAcademicosGui.Medal, null, tint = MaterialTheme.colorScheme.primary)
+                Text("Requisitos del plan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
             BarraProgresoComplementariosPensum(
                 creditosAprobados = programa.creditosComplementariosAprobados(),
                 creditosTotales = programa.creditosComplementarios,
@@ -488,7 +495,7 @@ private fun CuboSemestres(
                     }
                 )
             },
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
     ) {
         /* ================================================================ */
         /* SEMESTRE ACTIVO: es el único que despliega sus asignaturas.      */
@@ -526,26 +533,28 @@ private fun BarraProgresoComplementariosPensum(
     val scheme = MaterialTheme.colorScheme
     val progreso = creditosAprobados.coerceIn(0, creditosTotales)
 
-    Card(
+    TarjetaGui(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.58f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconoPensum(Icons.Default.Layers, 32)
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = "Créditos complementarios",
                     style = MaterialTheme.typography.labelLarge,
@@ -553,7 +562,7 @@ private fun BarraProgresoComplementariosPensum(
                     color = scheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onInfoClick, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onInfoClick, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre créditos complementarios", tint = scheme.primary)
                 }
 
@@ -570,7 +579,7 @@ private fun BarraProgresoComplementariosPensum(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
             ) {
                 repeat(creditosTotales) { indice ->
                     val completado = indice < progreso
@@ -578,7 +587,7 @@ private fun BarraProgresoComplementariosPensum(
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                     ) {
                         Surface(
                             modifier = Modifier
@@ -604,22 +613,24 @@ private fun BarrasElectivasPensum(
 ) {
     val scheme = MaterialTheme.colorScheme
 
-    Card(
+    TarjetaGui(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.58f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoPensum(IconosAcademicosGui.Star, 32)
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = "Electivas",
                     style = MaterialTheme.typography.labelLarge,
@@ -627,14 +638,14 @@ private fun BarrasElectivasPensum(
                     color = scheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onInfoClick, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onInfoClick, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre electivas", tint = scheme.primary)
                 }
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
             ) {
                 val etiquetas = listOf(
                     "Comp. I", "Comp. II", "Prof. I", "Prof. II", "Prof. III", "Prof. IV"
@@ -646,7 +657,7 @@ private fun BarrasElectivasPensum(
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                     ) {
                         Surface(
                             modifier = Modifier
@@ -685,22 +696,24 @@ private fun BarrasIdiomasPensum(
         "Idiomas II" to materiaIdiomaII
     )
 
-    Card(
+    TarjetaGui(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.58f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoPensum(Icons.Default.Language, 32)
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = "Idiomas",
                     style = MaterialTheme.typography.labelLarge,
@@ -708,21 +721,21 @@ private fun BarrasIdiomasPensum(
                     color = scheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onInfoClick, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onInfoClick, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre idiomas", tint = scheme.primary)
                 }
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
             ) {
                 idiomas.forEach { (nombre, materia) ->
                     val aprobado = materia?.aprobo() == true
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                     ) {
                         Surface(
                             modifier = Modifier
@@ -782,91 +795,33 @@ private fun CaraCuboSemestre(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(7.dp)
+        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
     ) {
         // HERO DEL SEMESTRE: estado arriba a la derecha, título, asignaturas,
         // créditos y recomendación.
-        Card(
+        TarjetaGui(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 2.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = EstiloGui.radio18,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f))
+            elevation = EstiloGui.elevacion2(),
+            border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.58f)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Row(
+                modifier = Modifier.fillMaxWidth().ondasPensum().padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clickable(onClick = onFiltros),
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.FilterList,
-                                contentDescription = "Filtrar pensum",
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                IconoPensum(IconosAcademicosGui.School, 46)
+                Column(Modifier.weight(1f)) {
+                    Box {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Semestre $semestre", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            IconButton(onClick = onAbrirSelector, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Default.ExpandMore, "Elegir semestre", tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = estadoColor.copy(alpha = 0.08f)
-                    ) {
-                        Text(
-                            text = estadoSemestre,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = (if (todasAprobadas) AprobadoColor else MaterialTheme.colorScheme.onSurface).copy(alpha = 0.90f),
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(4.dp))
-
-                Box(
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "Semestre $semestre",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        IconButton(
-                            onClick = onAbrirSelector,
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.ExpandMore,
-                                contentDescription = "Elegir semestre",
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
                     DropdownMenu(
                         expanded = selectorAbierto,
                         onDismissRequest = onCerrarSelector
@@ -874,7 +829,7 @@ private fun CaraCuboSemestre(
                         semestresDisponibles.forEach { semestreDisponible ->
                             DropdownMenuItem(
                                 text = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio2)) {
                                         Text(
                                             "Semestre $semestreDisponible",
                                             fontWeight = FontWeight.SemiBold
@@ -904,15 +859,18 @@ private fun CaraCuboSemestre(
                     }
                 }
 
-                Spacer(Modifier.height(4.dp))
-
-                Text(
-                    text = "${materias.size} Asignaturas · ${materias.sumOf { it.creditos }} Créditos",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
+                    Text("${materias.size} Asignaturas · ${materias.sumOf { it.creditos }} Créditos",
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(shape = RoundedCornerShape(50), color = estadoColor.copy(alpha = 0.12f)) {
+                        Text(estadoSemestre, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelSmall, color = estadoColor, fontWeight = FontWeight.Bold)
+                    }
+                    IconButton(onClick = onFiltros, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.FilterList, "Filtrar pensum", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
 
             }
         }
@@ -932,7 +890,7 @@ private fun CaraCuboSemestre(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        imageVector = Icons.Default.School,
+                        imageVector = IconosAcademicosGui.School,
                         contentDescription = null,
                         modifier = Modifier.size(30.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -946,18 +904,18 @@ private fun CaraCuboSemestre(
                 }
             }
         } else {
-            Card(
+            TarjetaGui(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = EstiloGui.radio16,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                elevation = EstiloGui.elevacion2(),
+                border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.4f)
             ) {
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)).padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Asignatura", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Text("Código", Modifier.width(65.dp), style = MaterialTheme.typography.labelSmall)
-                    Text("Cr", Modifier.width(24.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                    Text("Nota", Modifier.width(44.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                    Text("Asignatura", Modifier.weight(1.65f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("Código", Modifier.weight(0.65f), style = MaterialTheme.typography.labelSmall)
+                    Text("Cr", Modifier.weight(0.25f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                    Text("Nota", Modifier.weight(0.45f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                 }
                 materias.forEachIndexed { index, materia ->
                     if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 10.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
@@ -978,13 +936,13 @@ private fun MateriaCompacta(
     onClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(materia.nombre, Modifier.weight(1f).padding(end = 5.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-        Text(materia.codigo.trim(), Modifier.width(65.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(materia.creditos.toString(), Modifier.width(24.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-        Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(materia.nombre, Modifier.weight(1.65f).padding(end = 5.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+        Text(materia.codigo.trim(), Modifier.weight(0.65f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(materia.creditos.toString(), Modifier.weight(0.25f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Column(Modifier.weight(0.45f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(materia.textoNota(), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
             if (materia.aprobo()) Icon(Icons.Default.CheckCircle, contentDescription = "Asignatura aprobada", modifier = Modifier.size(12.dp), tint = AprobadoColor)
         }
@@ -1007,17 +965,17 @@ private fun PanelFiltrosCompacto(
 ) {
     val hayFiltrosActivos = filtroArea != null || filtroAprobado != null
 
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = EstiloGui.radio14,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = EstiloGui.elevacion1()
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1040,7 +998,7 @@ private fun PanelFiltrosCompacto(
                     TextButton(
                         onClick = onLimpiar,
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                        modifier = Modifier.height(30.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text("Limpiar", style = MaterialTheme.typography.labelSmall)
                     }
@@ -1049,7 +1007,7 @@ private fun PanelFiltrosCompacto(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -1064,7 +1022,7 @@ private fun PanelFiltrosCompacto(
                     modifier = Modifier
                         .weight(1f)
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                 ) {
                     FiltroChipCompacto(
                         texto = "Todas",
@@ -1086,7 +1044,7 @@ private fun PanelFiltrosCompacto(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -1098,8 +1056,8 @@ private fun PanelFiltrosCompacto(
                 )
 
                 Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                 ) {
                     FiltroChipCompacto(
                         texto = "Todos",
@@ -1142,12 +1100,10 @@ private fun FiltroChipCompacto(
         label = {
             Text(
                 text = texto,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall
             )
         },
-        modifier = Modifier.height(29.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(9.dp),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
@@ -1180,7 +1136,7 @@ private fun FiltroChipCompacto(
 @Composable
 private fun EstadoVacioPensum() {
 
-    Card(
+    TarjetaGui(
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -1200,7 +1156,7 @@ private fun EstadoVacioPensum() {
 
             Icon(
                 imageVector =
-                    Icons.Default.School,
+                    IconosAcademicosGui.School,
 
                 contentDescription =
                     null,
@@ -1551,7 +1507,7 @@ private fun DialogoAgregarAsignaturaComplementaria(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
                 ) {
                     listOf("C.U", "E.X", "A.P").forEach { marca ->
                         val seleccionada = notaEspecialSeleccionada == marca
@@ -1996,7 +1952,7 @@ private fun DialogoEditarAsignatura(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
                 ) {
                     listOf("C.U", "E.X", "A.P").forEach { marca ->
                         val seleccionada = notaEspecialSeleccionada == marca
@@ -2144,3 +2100,10 @@ private fun DialogoEditarAsignatura(
         }
     )
 }
+
+@Composable
+private fun IconoPensum(icon: ImageVector, lado: Int) {
+    val scheme = MaterialTheme.colorScheme
+    IconoGui(icon, scheme.primary, lado.dp, (lado * 0.55f).dp, EstiloGui.radio12)
+}
+

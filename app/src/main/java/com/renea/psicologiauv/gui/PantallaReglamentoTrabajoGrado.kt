@@ -1,5 +1,13 @@
 package com.renea.psicologiauv.gui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,38 +53,14 @@ fun PantallaReglamentoTrabajoGrado(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
     ) {
 
         // ================================================================
         // ENCABEZADO (solo el título)
         // ================================================================
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Gavel,
-                    contentDescription = null,
-                    tint = colorTinta(),
-                    modifier = Modifier.size(22.dp)
-                )
-                Text(
-                    text = "Reglamento",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorTinta()
-                )
-            }
-        }
+        val scheme = MaterialTheme.colorScheme
+        EncabezadoGui("Reglamento", "Trabajo de Grado", IconosAcademicosGui.Gavel, scheme.primary, colorTinta(), scheme.onSurfaceVariant, MaterialTheme.typography.bodyLarge.copy(fontSize = EstiloGui.texto21), MaterialTheme.typography.bodyLarge.copy(fontSize = EstiloGui.texto14), 50.dp, 26.dp, CircleShape, 8.dp, 18.dp, 12.dp)
 
         // ================================================================
         // PLAZOS Y CICLO
@@ -94,6 +78,8 @@ fun PantallaReglamentoTrabajoGrado(
                 "Cuándo inicia el ciclo",
                 "Una vez el Proyecto fue sustentado y aprobado por los dos jurados lectores, es decir, con la matrícula de Trabajo de Grado I."
             )
+            var verMas by rememberSaveable { mutableStateOf(false) }
+            if (verMas) {
             Punto(
                 "Continuación de Trabajo de Grado",
                 "Hasta dos semestres adicionales, que el Comité de Programa autoriza solo en casos excepcionales y bien justificados. Debes presentar con anticipación una comunicación con tu interés de prolongar la entrega, las causas, un plan de trabajo para finalizar y un acta de compromiso, todo avalado por tu Director."
@@ -106,6 +92,15 @@ fun PantallaReglamentoTrabajoGrado(
                 "Segundo vencimiento",
                 "Si por segunda vez se vence el plazo máximo de dos años sin aprobar el trabajo, pierdes el derecho a optar por el título y se registra “No aprobó”."
             )
+            } else {
+            Punto(
+                "Continuación de Trabajo de Grado",
+                "Hasta dos semestres adicionales, que el Comité de Programa autoriza solo en casos excepcionales y bien justificados...."
+            )
+            }
+            TextButton(onClick = { verMas = !verMas }) {
+                Text(if (verMas) "Ver menos" else "Ver más", fontWeight = FontWeight.SemiBold)
+            }
         }
 
         // ================================================================
@@ -169,7 +164,7 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         SeccionTrabajoGrado(
             titulo = "Director y jurados",
-            icono = Icons.Default.Groups
+            icono = IconosAcademicosGui.Groups
         ) {
             Punto(
                 "Cómo se designa al Director",
@@ -210,7 +205,7 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         SeccionTrabajoGrado(
             titulo = "Ética, autoría y estilo",
-            icono = Icons.Default.Gavel
+            icono = IconosAcademicosGui.Gavel
         ) {
             Punto(
                 "Homologación en casos excepcionales",

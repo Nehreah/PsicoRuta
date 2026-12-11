@@ -531,6 +531,7 @@ fun PsicologiaUVApp(
                 // normalmente es 0, por lo que la app conserva toda la pantalla.
                 .navigationBarsPadding()
                 .background(fondoTematico)
+                .ondasGui(MaterialTheme.colorScheme.primary)
         ) {
             com.renea.psicologiauv.ui.theme.IlustracionFondoLinea(
                 tipo = temaPantalla.tipo,

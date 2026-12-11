@@ -1,7 +1,10 @@
 package com.renea.psicologiauv.gui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
 import com.renea.psicologiauv.ui.theme.AprobadoColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -59,8 +62,8 @@ fun PantallaPracticasIntro(
     // Mientras falten requisitos el botón usa el color de la línea;
     // cuando se cumplen todos pasa a verde.
     val colorBoton = if (requisitosCompletos) AprobadoColor else scheme.primary
-    val contenidoBoton = if (requisitosCompletos) Color.White else scheme.onPrimary
-    val estadoColor = if (requisitosCompletos) AprobadoColor else scheme.onSurfaceVariant
+    val contenidoBoton = if (requisitosCompletos) contenidoSobreGui(colorBoton) else scheme.onPrimary
+    val estadoColor = if (requisitosCompletos) scheme.tertiary else scheme.primary
 
     Box(
         modifier = modifier
@@ -73,21 +76,21 @@ fun PantallaPracticasIntro(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio16)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
             ) {
                 Surface(
                     modifier = Modifier.size(48.dp),
-                    shape = RoundedCornerShape(15.dp),
+                    shape = EstiloGui.radio15,
                     color = scheme.primary.copy(alpha = 0.10f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Filled.Work,
+                            imageVector = IconosAcademicosGui.Work,
                             contentDescription = null,
                             tint = scheme.primary,
                             modifier = Modifier.size(27.dp)
@@ -114,49 +117,53 @@ fun PantallaPracticasIntro(
                 text = "Las prácticas profesionales son el espacio en el que integras los conocimientos, habilidades y competencias desarrolladas bajo la supervisión profesional.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurface,
-                textAlign = TextAlign.Justify,
+                textAlign = TextAlign.Start,
                 modifier = Modifier.fillMaxWidth()
             )
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = scheme.surfaceVariant.copy(alpha = 0.45f),
-                border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.45f))
+                shape = EstiloGui.radio18,
+                color = scheme.surface.copy(alpha = 0.94f),
+                shadowElevation = 2.dp,
+                border = EstiloGui.borde(scheme.outlineVariant, 0.45f)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio0)
                 ) {
-                    Text(
-                        text = "Lo primero:",
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().background(scheme.primary.copy(alpha = .10f)).padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
+                    ) {
+                        Icon(IconosAcademicosGui.Medal, contentDescription = null, tint = scheme.primary)
+                        Text("Lo primero:", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                    }
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
                     Text(
                         text = "Antes de dar inicio a las prácticas profesionales, es necesario elegir una de las cuatro líneas de profesionalización en una de sus cinco modalidades:",
                         style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Justify,
+                        textAlign = TextAlign.Start,
                         color = scheme.onSurfaceVariant
                     )
 
-                    LineaRow(Icons.Filled.Groups, "Social")
-                    LineaRow(Icons.Filled.Business, "Organizacional")
-                    LineaRow(Icons.Filled.School, "Educativa")
-                    LineaRow(Icons.Filled.Psychology, "Clínica o Neuropsicología")
+                    LineaRow(IconosAcademicosGui.Groups, "Social")
+                    LineaRow(IconosAcademicosGui.CorporateFare, "Organizacional")
+                    LineaRow(IconosAcademicosGui.School, "Educativa")
+                    LineaRow(IconosAcademicosGui.Psychology, "Clínica o Neuropsicología")
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Surface(
                 modifier = Modifier
-                    .widthIn(min = 160.dp)
-                    .height(62.dp)
+                    .widthIn(min = 156.dp)
+                    .heightIn(min = 62.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onEvaluar),
+                    .clickable(role = Role.Button, onClick = onEvaluar),
                 shape = CircleShape,
                 color = colorBoton,
                 border = BorderStroke(
@@ -167,15 +174,16 @@ fun PantallaPracticasIntro(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
                     Icon(
                         imageVector = if (requisitosCompletos) {
                             Icons.Filled.CheckCircle
                         } else {
-                            Icons.Filled.Work
+                            IconosAcademicosGui.Work
                         },
-                        contentDescription = "Evaluar requisitos de prácticas",
+                        contentDescription = null,
                         tint = contenidoBoton,
                         modifier = Modifier.size(26.dp)
                     )
@@ -189,25 +197,23 @@ fun PantallaPracticasIntro(
                 }
             }
 
-            Text(
-                text = if (requisitosCompletos) {
-                    "Cumples con los requisitos"
-                } else {
-                    "Aún no cumples con los requisitos"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = estadoColor,
-                textAlign = TextAlign.Center
-            )
-
-            Text(
-                text = "Selecciona «Evaluar» para consultar el detalle completo de requisitos y líneas de profesionalización.",
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Spacer(Modifier.height(4.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = EstiloGui.radio16,
+                color = estadoColor.copy(alpha = .09f)
+            ) {
+                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)) {
+                    Icon(if (requisitosCompletos) Icons.Filled.CheckCircle else Icons.Filled.Info,
+                        contentDescription = null, tint = estadoColor, modifier = Modifier.size(26.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)) {
+                        Text(if (requisitosCompletos) "Cumples con los requisitos" else "Aún no cumples con los requisitos",
+                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                        Text("Selecciona «Evaluar» para consultar el detalle completo de requisitos y líneas de profesionalización.",
+                            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
     }
 }
@@ -220,14 +226,13 @@ private fun LineaRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
+        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio9)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
+        Box(Modifier.size(36.dp).clip(EstiloGui.radio10)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = .10f)), contentAlignment = Alignment.Center) {
+            Icon(imageVector = icon, contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,

@@ -1,5 +1,9 @@
 package com.renea.psicologiauv.gui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -51,6 +55,9 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Save
@@ -100,6 +107,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -266,31 +275,31 @@ private val LINEAS_DISPONIBLES = listOf(
 
     LineaInfo(
         nombre = "Educativa",
-        icono = Icons.Filled.School,
+        icono = IconosAcademicosGui.School,
         color = Color(0xFFD88523) // Ámbar / Dorado
     ),
 
     LineaInfo(
         nombre = "Social",
-        icono = Icons.Filled.Groups,
+        icono = IconosAcademicosGui.Groups,
         color = Color(0xFF41835A) // Verde salvia
     ),
 
     LineaInfo(
         nombre = "Organizacional",
-        icono = Icons.Filled.CorporateFare,
+        icono = IconosAcademicosGui.CorporateFare,
         color = Color(0xFF7A4FA3) // Lavanda / Violeta
     ),
 
     LineaInfo(
         nombre = "Clínica",
-        icono = Icons.Filled.Favorite,
+        icono = IconosAcademicosGui.Favorite,
         color = Color(0xFFD4465B) // Coral / Rosa clínico
     ),
 
     LineaInfo(
         nombre = "NeuroClínica",
-        icono = Icons.Filled.Psychology,
+        icono = IconosAcademicosGui.Psychology,
         color = Color(0xFF2F76B9) // Azul acero
     )
 )
@@ -376,6 +385,7 @@ private fun CirculoLinea(
 // PANTALLA EDITAR
 // ========================================================================
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PantallaPerfil(
     modifier: Modifier = Modifier,
@@ -638,15 +648,15 @@ fun PantallaPerfil(
         EstadoSira.Leyendo, EstadoSira.Guardando -> ModuloEmergente(
             onCerrar = { if (paso == EstadoSira.Leyendo) confirmarCancelacion = true }
         ) {
-            Card(shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TarjetaGui(shape = EstiloGui.radio18) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)) {
                     Text(if (paso == EstadoSira.Leyendo) "Leyendo tabulado…" else "Guardando tabulado…")
                     androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
         }
         is EstadoSira.Revision -> ModuloEmergente(onCerrar = { confirmarCancelacion = true }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
                 if (paso.error != null) {
                     Card { Text(paso.error, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
                 }
@@ -719,7 +729,7 @@ fun PantallaPerfil(
                     ),
 
             verticalArrangement =
-                Arrangement.spacedBy(6.dp)
+                Arrangement.spacedBy(EstiloGui.espacio6)
         ) {
 
 
@@ -777,101 +787,11 @@ fun PantallaPerfil(
             // ============================================================
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
             ) {
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onNavigate(PantallasApp.PENSUM) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 1.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 11.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.School,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            text = "Pensum",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onNavigate(PantallasApp.PRACTICAS_INTRO) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 1.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 11.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Work,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            text = "Prácticas",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onNavigate(PantallasApp.TRABAJO_GRADO) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 1.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 11.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            text = "Trabajo de grado",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
-                    }
-                }
+                AccesoCuadrado(IconosAcademicosGui.School, "Pensum", Modifier.weight(1f)) { onNavigate(PantallasApp.PENSUM) }
+                AccesoCuadrado(IconosAcademicosGui.Work, "Prácticas", Modifier.weight(1f)) { onNavigate(PantallasApp.PRACTICAS_INTRO) }
+                AccesoCuadrado(IconosAcademicosGui.Description, "Trabajo de grado", Modifier.weight(1f)) { onNavigate(PantallasApp.TRABAJO_GRADO) }
             }
 
             val semestreActual = viewModel.programa.semestreEnCurso()
@@ -899,7 +819,7 @@ fun PantallaPerfil(
             // CONSEJERÍA ESTUDIANTIL
             // ============================================================
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(6.dp))
 
             Surface(
                 modifier =
@@ -924,7 +844,7 @@ fun PantallaPerfil(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Psychology,
+                                imageVector = IconosAcademicosGui.Psychology,
                                 contentDescription = "Consejería e información",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(17.dp)
@@ -956,7 +876,7 @@ fun PantallaPerfil(
             // ============================================================
 
             Spacer(
-                Modifier.height(30.dp)
+                Modifier.height(80.dp)
             )
         }
 
@@ -975,7 +895,7 @@ fun PantallaPerfil(
                         bottom = 18.dp
                     ),
             horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
         ) {
 
             AnimatedVisibility(
@@ -986,7 +906,7 @@ fun PantallaPerfil(
 
                 Column(
                     horizontalAlignment = Alignment.Start,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
                 ) {
 
                     AccionFlotante(
@@ -1030,7 +950,7 @@ fun PantallaPerfil(
                     )
 
                     AccionFlotante(
-                        icono = Icons.Default.Favorite,
+                        icono = IconosAcademicosGui.Favorite,
                         etiqueta = "Agradecimientos",
                         descripcion = "Agradecimientos y Movimiento Académico Estudiantil",
                         onClick = {
@@ -1041,7 +961,7 @@ fun PantallaPerfil(
 
                     if (MOSTRAR_OPCION_ACERCA_DE) {
                         AccionFlotante(
-                            icono = Icons.Default.CorporateFare,
+                            icono = IconosAcademicosGui.CorporateFare,
                             etiqueta = "Acerca de",
                             descripcion = "Información del proyecto y su creador",
                             onClick = {
@@ -1136,7 +1056,7 @@ fun PantallaPerfil(
                 Column(
 
                     verticalArrangement =
-                        Arrangement.spacedBy(14.dp)
+                        Arrangement.spacedBy(EstiloGui.espacio14)
                 ) {
 
                     OutlinedTextField(
@@ -1162,7 +1082,7 @@ fun PantallaPerfil(
                         singleLine = true,
 
                         shape =
-                            RoundedCornerShape(12.dp),
+                            EstiloGui.radio12,
 
                         modifier =
                             Modifier.fillMaxWidth()
@@ -1184,7 +1104,7 @@ fun PantallaPerfil(
                         leadingIcon = {
 
                             Icon(
-                                Icons.Default.School,
+                                IconosAcademicosGui.School,
                                 contentDescription = null
                             )
                         },
@@ -1192,7 +1112,7 @@ fun PantallaPerfil(
                         singleLine = true,
 
                         shape =
-                            RoundedCornerShape(14.dp),
+                            EstiloGui.radio14,
 
                         modifier =
                             Modifier.fillMaxWidth()
@@ -1218,7 +1138,7 @@ fun PantallaPerfil(
                         )
                         OutlinedButton(
                             onClick = controlTema.alternar,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = EstiloGui.radio12,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                         ) {
                             Icon(
@@ -1263,7 +1183,7 @@ fun PantallaPerfil(
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
                     ) {
                         val esSinLinea = lineaSeleccionadaDialog == "Ninguna" || lineaSeleccionadaDialog.isBlank()
                         Column(
@@ -1334,7 +1254,7 @@ fun PantallaPerfil(
                     },
 
                     shape =
-                        RoundedCornerShape(14.dp),
+                        EstiloGui.radio14,
 
                     colors =
                         ButtonDefaults
@@ -1393,7 +1313,7 @@ fun PantallaPerfil(
 
             containerColor = MaterialTheme.colorScheme.surface,
 
-            shape = RoundedCornerShape(26.dp),
+            shape = EstiloGui.radio26,
 
             icon = {
                 Surface(
@@ -1403,7 +1323,7 @@ fun PantallaPerfil(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.Psychology,
+                            imageVector = IconosAcademicosGui.Psychology,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
@@ -1423,7 +1343,7 @@ fun PantallaPerfil(
 
             text = {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -1446,7 +1366,7 @@ fun PantallaPerfil(
                             abrirCorreo(contexto, "consejeriaestudiantil.psicologia@correounivalle.edu.co")
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = EstiloGui.radio14,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                             contentColor = MaterialTheme.colorScheme.primary
@@ -1461,7 +1381,7 @@ fun PantallaPerfil(
                         Text(
                             text = "consejeriaestudiantil.psicologia@correounivalle.edu.co",
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
+                            fontSize = EstiloGui.texto12,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f, fill = false)
                         )
@@ -1490,20 +1410,20 @@ fun PantallaPerfil(
     if (MOSTRAR_OPCION_ACERCA_DE && mostrandoAcercaDe) {
         ModuloEmergente(onCerrar = { mostrandoAcercaDe = false }) {
             val colores = MaterialTheme.colorScheme
-            Card(
+            TarjetaGui(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = EstiloGui.radio22,
                 colors = CardDefaults.cardColors(containerColor = colores.surface),
-                border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.65f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                border = EstiloGui.borde(colores.outlineVariant, 0.65f),
+                elevation = EstiloGui.elevacion3()
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio16)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.CorporateFare,
+                            imageVector = IconosAcademicosGui.CorporateFare,
                             contentDescription = null,
                             tint = colores.primary,
                             modifier = Modifier.size(30.dp)
@@ -1528,13 +1448,13 @@ fun PantallaPerfil(
                     )
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = EstiloGui.radio16,
                         color = colores.primaryContainer.copy(alpha = 0.42f),
                         border = BorderStroke(1.dp, colores.primary.copy(alpha = 0.14f))
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
                         ) {
                             Text(
                                 text = "Tecnología con propósito",
@@ -1556,7 +1476,7 @@ fun PantallaPerfil(
                         color = colores.onSurface
                     )
                     Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        modifier = Modifier.fillMaxWidth().clip(EstiloGui.radio12)
                             .clickable {
                                 try {
                                     contexto.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:nehreah@gmail.com".toUri()))
@@ -1565,7 +1485,7 @@ fun PantallaPerfil(
                                 }
                             }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
                     ) {
                         Icon(Icons.Default.Email, contentDescription = null, tint = colores.primary)
                         Column(modifier = Modifier.weight(1f)) {
@@ -1574,11 +1494,11 @@ fun PantallaPerfil(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        modifier = Modifier.fillMaxWidth().clip(EstiloGui.radio12)
                             .clickable { abrirEnlace(contexto, "https://nehreah.github.io/WebPage-CV/") }
                             .padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = colores.primary)
                         Column(modifier = Modifier.weight(1f)) {
@@ -1598,22 +1518,22 @@ fun PantallaPerfil(
     if (mostrandoAgradecimientos) {
         ModuloEmergente(onCerrar = { mostrandoAgradecimientos = false }) {
             val colores = MaterialTheme.colorScheme
-            Card(
+            TarjetaGui(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
+                shape = EstiloGui.radio22,
                 colors = CardDefaults.cardColors(containerColor = colores.surface),
-                border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.65f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                border = EstiloGui.borde(colores.outlineVariant, 0.65f),
+                elevation = EstiloGui.elevacion3()
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio16)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.Favorite,
+                            imageVector = IconosAcademicosGui.Favorite,
                             contentDescription = null,
                             tint = colores.primary,
                             modifier = Modifier.size(28.dp)
@@ -1634,9 +1554,9 @@ fun PantallaPerfil(
                     // Breve descripción de la app (2 líneas)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = EstiloGui.radio14,
                         color = colores.surfaceVariant.copy(alpha = 0.45f),
-                        border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.35f))
+                        border = EstiloGui.borde(colores.outlineVariant, 0.35f)
                     ) {
                         Text(
                             text = "PsicoRuta es una aplicación independiente desarrollada para que los estudiantes de Psicología de la Universidad del Valle gestionen, planifiquen y proyecten su trayectoria académica con autonomía.",
@@ -1650,13 +1570,13 @@ fun PantallaPerfil(
                     // Movimiento Académico Estudiantil (MAE)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = EstiloGui.radio16,
                         color = colores.primaryContainer.copy(alpha = 0.38f),
                         border = BorderStroke(1.dp, colores.primary.copy(alpha = 0.2f))
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
                         ) {
                             Text(
                                 text = "Movimiento Académico Estudiantil (MAE)",
@@ -1690,13 +1610,13 @@ fun PantallaPerfil(
                     // Andrea González Sánchez
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = EstiloGui.radio14,
                         color = colores.surface,
-                        border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.6f))
+                        border = EstiloGui.borde(colores.outlineVariant, 0.6f)
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -1725,17 +1645,17 @@ fun PantallaPerfil(
                     // Juan Camilo Pavi
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = EstiloGui.radio14,
                         color = colores.surface,
-                        border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.6f))
+                        border = EstiloGui.borde(colores.outlineVariant, 0.6f)
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Psychology,
+                                    imageVector = IconosAcademicosGui.Psychology,
                                     contentDescription = null,
                                     tint = colores.secondary,
                                     modifier = Modifier.size(20.dp)
@@ -1829,7 +1749,7 @@ fun PantallaPerfil(
                         ),
 
                     shape =
-                        RoundedCornerShape(14.dp)
+                        EstiloGui.radio14
                 ) {
 
                     Text(
@@ -1871,18 +1791,18 @@ internal fun TarjetaCopiaSeguridad(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = colores.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.65f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(colores.outlineVariant, 0.65f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
         ) {
             Row(
                 modifier = Modifier
@@ -1892,7 +1812,7 @@ internal fun TarjetaCopiaSeguridad(
             ) {
                 Surface(
                     modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = EstiloGui.radio10,
                     color = colores.surfaceVariant.copy(alpha = 0.65f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1933,15 +1853,15 @@ internal fun TarjetaCopiaSeguridad(
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(EstiloGui.radio10)
                         .background(colores.surfaceVariant)
                         .padding(horizontal = 10.dp, vertical = 9.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                 ) {
                     Text(
                         text = "Cómo funciona",
@@ -1956,7 +1876,7 @@ internal fun TarjetaCopiaSeguridad(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
                 ) {
                     AccionSiraCompacta(
                         modifier = Modifier.weight(1f),
@@ -1988,18 +1908,18 @@ private fun TarjetaSira(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = colores.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.65f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(colores.outlineVariant, 0.65f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
         ) {
             Row(
                 modifier = Modifier
@@ -2009,7 +1929,7 @@ private fun TarjetaSira(
             ) {
                 Surface(
                     modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = EstiloGui.radio10,
                     color = colores.surfaceVariant.copy(alpha = 0.65f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -2051,15 +1971,15 @@ private fun TarjetaSira(
             run {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(EstiloGui.radio10)
                             .background(colores.surfaceVariant)
                             .padding(horizontal = 10.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                     ) {
                         Text(
                             text = "Cómo usarlo",
@@ -2074,7 +1994,7 @@ private fun TarjetaSira(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
                     ) {
                         AccionSiraCompacta(
                             modifier = Modifier.weight(1f),
@@ -2136,18 +2056,18 @@ private fun TarjetaNoSincronizadas(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = colores.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.65f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(colores.outlineVariant, 0.65f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
         ) {
             Text(
                 text = "Asignaturas sin sincronizar",
@@ -2173,10 +2093,10 @@ private fun TarjetaNoSincronizadas(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(EstiloGui.radio14)
                         .background(colores.surfaceVariant.copy(alpha = 0.45f))
                         .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                 ) {
                     OutlinedTextField(
                         value = nombre,
@@ -2191,8 +2111,8 @@ private fun TarjetaNoSincronizadas(
                         color = colores.onSurfaceVariant
                     )
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6),
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                     ) {
                         val opciones = listOf<Pair<String, Int?>>("Guardar como extracurricular" to null) +
                             listOf("Complementaria I", "Complementaria II")
@@ -2235,8 +2155,8 @@ private fun TarjetaNoSincronizadas(
 
             Button(
                 onClick = onConfirmar,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = EstiloGui.radio14
             ) {
                 Text("Continuar", fontWeight = FontWeight.Bold)
             }
@@ -2259,18 +2179,18 @@ private fun TarjetaSemestresElectivas(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = colores.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.65f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(colores.outlineVariant, 0.65f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
         ) {
             Text(
                 text = "Electivas profesionales",
@@ -2288,10 +2208,10 @@ private fun TarjetaSemestresElectivas(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(EstiloGui.radio14)
                         .background(colores.surfaceVariant.copy(alpha = 0.45f))
                         .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                 ) {
                     Text(
                         text = electiva.nombre,
@@ -2307,8 +2227,8 @@ private fun TarjetaSemestresElectivas(
                         )
                     }
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6),
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                     ) {
                         (1..11).forEach { semestre ->
                             val seleccionado = (semestresElegidos[electiva.codigo] ?: electiva.semestre) == semestre
@@ -2345,8 +2265,8 @@ private fun TarjetaSemestresElectivas(
 
             Button(
                 onClick = onListo,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = EstiloGui.radio14
             ) {
                 Text("Listo", fontWeight = FontWeight.Bold)
             }
@@ -2379,27 +2299,27 @@ private fun DialogoBienvenida(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(28.dp))
+                .clip(EstiloGui.radio28)
                 .background(colores.surface)
                 .border(
                     1.dp,
                     colores.outlineVariant.copy(alpha = 0.45f),
-                    RoundedCornerShape(28.dp)
+                    EstiloGui.radio28
                 )
                 .padding(22.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio14)
         ) {
             Box(
                 modifier = Modifier
                     .size(76.dp)
-                    .clip(RoundedCornerShape(25.dp))
+                    .clip(EstiloGui.radio25)
                     .background(colores.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.School,
+                    imageVector = IconosAcademicosGui.School,
                     contentDescription = null,
                     tint = colores.onPrimaryContainer,
                     modifier = Modifier.size(39.dp)
@@ -2424,10 +2344,10 @@ private fun DialogoBienvenida(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(EstiloGui.radio14)
                     .background(colores.surfaceVariant.copy(alpha = 0.55f))
                     .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
             ) {
                 Text(
                     text = "Para empezar",
@@ -2458,7 +2378,7 @@ private fun DialogoBienvenida(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(EstiloGui.radio12)
                         .background(if (lineaElegida == opcion) colores.primaryContainer else colores.surfaceVariant.copy(alpha = 0.35f))
                         .clickable {
                             lineaElegida = opcion
@@ -2484,8 +2404,8 @@ private fun DialogoBienvenida(
 
             Button(
                 onClick = onComenzar,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = EstiloGui.radio16,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colores.primary,
                     contentColor = colores.onPrimary
@@ -2523,7 +2443,7 @@ private fun AccionFlotante(
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
     ) {
         FloatingActionButton(
             onClick = onClick,
@@ -2540,10 +2460,10 @@ private fun AccionFlotante(
         }
 
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = EstiloGui.radio10,
             color = colores.surface,
             shadowElevation = 3.dp,
-            border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.6f))
+            border = EstiloGui.borde(colores.outlineVariant, 0.6f)
         ) {
             Text(
                 text = etiqueta,
@@ -2567,13 +2487,13 @@ private fun ModuloAccesosRapidos(
 ) {
     var accesosRapidosExpandidos by remember { mutableStateOf(false) }
 
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        elevation = EstiloGui.elevacion3(),
         border = BorderStroke(
             1.dp,
             MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
@@ -2583,12 +2503,12 @@ private fun ModuloAccesosRapidos(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio9)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(EstiloGui.radio12)
                     .clickable {
                         accesosRapidosExpandidos = !accesosRapidosExpandidos
                     }
@@ -2597,7 +2517,7 @@ private fun ModuloAccesosRapidos(
             ) {
                 Surface(
                     modifier = Modifier.size(38.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = EstiloGui.radio12,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -2650,24 +2570,24 @@ private fun ModuloAccesosRapidos(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(EstiloGui.radio14)
                         .background(MaterialTheme.colorScheme.surface)
                         .padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                     ) {
                         AccesoCuadrado(
-                            icono = Icons.Default.Description,
+                            icono = IconosAcademicosGui.Description,
                             titulo = "Res. 091",
                             modifier = Modifier.weight(1f),
                             onClick = { abrirEnlace(contexto, ENLACE_RESOLUCION_091) }
                         )
 
                         AccesoCuadrado(
-                            icono = Icons.Default.Description,
+                            icono = IconosAcademicosGui.Description,
                             titulo = "Acuerdo 009",
                             modifier = Modifier.weight(1f),
                             onClick = { abrirEnlace(contexto, ENLACE_ACUERDO_009) }
@@ -2683,7 +2603,7 @@ private fun ModuloAccesosRapidos(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                     ) {
                         AccesoCuadrado(
                             icono = Icons.Default.Email,
@@ -2718,13 +2638,13 @@ private fun AccionSiraCompacta(
     val colores = MaterialTheme.colorScheme
 
     Surface(
-        modifier = modifier.height(60.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.heightIn(min = 60.dp).clickable(role = Role.Button, onClick = onClick),
+        shape = EstiloGui.radio10,
         color = colores.surfaceVariant,
-        border = BorderStroke(1.dp, colores.outlineVariant.copy(alpha = 0.7f))
+        border = EstiloGui.borde(colores.outlineVariant, 0.7f)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -2738,8 +2658,8 @@ private fun AccionSiraCompacta(
             Text(
                 text = texto,
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                fontSize = EstiloGui.texto10,
+                lineHeight = EstiloGui.texto12,
                 color = colores.onSurface,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
@@ -2808,7 +2728,7 @@ private fun TarjetaPerfilHero(
     val temaLinea = com.renea.psicologiauv.ui.theme.LocalTemaLinea.current
     val controlTema = com.renea.psicologiauv.ui.theme.LocalControlTema.current
     val esOscuroNeutro = controlTema.oscuro && (controlTema.neutro || temaLinea.tipo == com.renea.psicologiauv.ui.theme.TipoLinea.NINGUNA)
-    val colorAcento = if (esOscuroNeutro) Color.White else temaLinea.colorPrimario
+    val colorAcento = MaterialTheme.colorScheme.primary
     val textoLinea = linea?.nombre ?: "Selecciona tu línea"
     val progresoAnimado by animateFloatAsState(
         targetValue = (progreso / 100f).coerceIn(0f, 1f),
@@ -2816,35 +2736,39 @@ private fun TarjetaPerfilHero(
         label = "avancePerfilHero"
     )
 
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = EstiloGui.radio22,
         colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        elevation = EstiloGui.elevacion3(),
         border = BorderStroke(1.dp, scheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(scheme.surface)
-                .padding(horizontal = 14.dp, vertical = 16.dp),
+                .ondasGui(colorAcento)
+                .padding(horizontal = 14.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio14)
         ) {
             // El gráfico queda a la izquierda y funciona como acceso a la pantalla de avance.
             Box(
                 modifier = Modifier
-                    .size(94.dp)
+                    .size(104.dp)
                     .clickable { onNavigate(PantallasApp.AVANCE) },
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val strokeWidth = 8.dp.toPx()
+                    val inset = Offset(strokeWidth / 2, strokeWidth / 2)
+                    val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
                     drawArc(
                         color = if (esOscuroNeutro) Color.White.copy(alpha = 0.22f) else scheme.outlineVariant,
                         startAngle = -90f,
                         sweepAngle = 360f,
                         useCenter = false,
+                        topLeft = inset,
+                        size = arcSize,
                         style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                     )
                     drawArc(
@@ -2852,13 +2776,15 @@ private fun TarjetaPerfilHero(
                         startAngle = -90f,
                         sweepAngle = 360f * progresoAnimado,
                         useCenter = false,
+                        topLeft = inset,
+                        size = arcSize,
                         style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "${progreso.toInt().coerceIn(0, 100)}%",
-                        fontSize = 21.sp,
+                        fontSize = EstiloGui.texto24,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1
@@ -2879,7 +2805,7 @@ private fun TarjetaPerfilHero(
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 34.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -2904,14 +2830,14 @@ private fun TarjetaPerfilHero(
                         modifier = Modifier
                             .heightIn(min = 32.dp)
                             .clickable(onClick = onLineaClick),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = EstiloGui.radio16,
+                        color = colorAcento.copy(alpha = .08f),
                         border = BorderStroke(1.dp, colorAcento.copy(alpha = 0.38f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                         ) {
                             Icon(
                                 imageVector = if (linea != null) Icons.Default.Check else Icons.Default.Add,
@@ -2955,7 +2881,7 @@ private fun TarjetaPerfilHero(
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(30.dp)
+                        .size(32.dp)
                         .clickable(onClick = onSettingsClick),
                     shape = CircleShape,
                     color = scheme.surfaceVariant,
@@ -2965,7 +2891,7 @@ private fun TarjetaPerfilHero(
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Editar datos personales",
-                            tint = scheme.onSurfaceVariant,
+                            tint = colorAcento,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -2979,86 +2905,66 @@ private fun TarjetaPerfilHero(
 // SELECTOR DE LÍNEA
 // ========================================================================
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TarjetaSelectorLinea(
     lineaSeleccionada: String,
     onSeleccionar: (String) -> Unit
 ) {
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = EstiloGui.radio18,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        elevation = EstiloGui.elevacion2(),
+        border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.35f)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
         ) {
-            Text(
-                text = "Línea profesional",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Elige el área que representa tu perfil o quítala para quedar sin línea.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), modifier = Modifier.size(38.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(IconosAcademicosGui.Psychology, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Línea profesional", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("Elige el área que representa tu perfil o quítala para quedar sin línea.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
             ) {
-                // Opción explícita: Sin línea
-                val esSinLinea = lineaSeleccionada == "Ninguna" || lineaSeleccionada.isBlank()
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(54.dp).clickable { onSeleccionar("Ninguna") }
-                ) {
-                    CirculoLinea(
-                        icono = Icons.Default.Block,
-                        color = MaterialTheme.colorScheme.outline,
-                        tamano = 36.dp,
-                        seleccionado = esSinLinea
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Sin línea",
-                        style = MaterialTheme.typography.labelSmall,
-                        textAlign = TextAlign.Center,
-                        fontWeight = if (esSinLinea) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 2
-                    )
-                }
-
+                OpcionLineaCompacta("Sin línea", Icons.Default.Block, MaterialTheme.colorScheme.outline,
+                    lineaSeleccionada == "Ninguna" || lineaSeleccionada.isBlank()) { onSeleccionar("Ninguna") }
                 LINEAS_DISPONIBLES.forEach { linea ->
                     val seleccionada = linea.nombre == lineaSeleccionada
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(54.dp).clickable {
-                            val nueva = if (seleccionada) "Ninguna" else linea.nombre
-                            onSeleccionar(nueva)
-                        }
-                    ) {
-                        CirculoLinea(
-                            icono = linea.icono,
-                            color = linea.color,
-                            tamano = 36.dp,
-                            seleccionado = seleccionada
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = linea.nombre,
-                            style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center,
-                            fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 2
-                        )
+                    OpcionLineaCompacta(linea.nombre, linea.icono, linea.color, seleccionada) {
+                        onSeleccionar(if (seleccionada) "Ninguna" else linea.nombre)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OpcionLineaCompacta(nombre: String, icono: ImageVector, color: Color, seleccionada: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.widthIn(min = 52.dp, max = 96.dp).semantics { stateDescription = if (seleccionada) "Seleccionada" else "No seleccionada" }.clip(EstiloGui.radio12).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.size(42.dp).then(if (seleccionada) Modifier.border(1.5.dp, color, CircleShape).background(color.copy(alpha = 0.12f), CircleShape) else Modifier), contentAlignment = Alignment.Center) {
+            CirculoLinea(icono, color, 34.dp)
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(nombre, modifier = Modifier.fillMaxWidth().background(if (seleccionada) color.copy(alpha = 0.12f) else Color.Transparent, RoundedCornerShape(8.dp)).padding(vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = EstiloGui.texto10, lineHeight = EstiloGui.texto12),
+            textAlign = TextAlign.Center, fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
@@ -3080,24 +2986,24 @@ private fun AccesoCuadrado(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier.height(72.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.heightIn(min = 76.dp).clickable(onClick = onClick),
+        shape = EstiloGui.radio16,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(5.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(36.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(icono, contentDescription = titulo, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+                    Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -3130,18 +3036,18 @@ private fun ModuloHorarioEstudiante(
     var claseSeleccionada by remember { mutableStateOf<AsignaturaHorario?>(null) }
     // Con el 100 % de los créditos ya no hay horario que importar.
     if (candidatoAGrado) {
-        Card(
+        TarjetaGui(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = EstiloGui.radio18,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
             ) {
                 Icon(
-                    Icons.Default.School,
+                    IconosAcademicosGui.School,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
@@ -3158,20 +3064,20 @@ private fun ModuloHorarioEstudiante(
     }
 
     if (!hayGrupoMatriculado) {
-        Card(
+        TarjetaGui(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = EstiloGui.radio18,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
             ) {
                 Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
                 ) {
                     Text(
                         "Ingresa tu tabulado con tus asignaturas de este semestre",
@@ -3190,30 +3096,30 @@ private fun ModuloHorarioEstudiante(
         return
     }
 
-    Card(
+    TarjetaGui(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        shape = EstiloGui.radio18,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = EstiloGui.elevacion2(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio9)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                modifier = Modifier.fillMaxWidth().clip(EstiloGui.radio12)
                     .clickable { expandido = !expandido }
                     .padding(horizontal = 4.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     modifier = Modifier.size(38.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.GridView, contentDescription = null,
+                        Icon(Icons.Default.CalendarMonth, contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     }
                 }
@@ -3235,7 +3141,7 @@ private fun ModuloHorarioEstudiante(
                 if (horario.isEmpty()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
@@ -3262,7 +3168,7 @@ private fun ModuloHorarioEstudiante(
             onDismissRequest = { claseSeleccionada = null },
             title = { Text(clase.nombreAsignatura) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
                     DatoHorario("Código", clase.codigo)
                     DatoHorario("Grupo", clase.grupo.ifBlank { "No especificado" })
                     DatoHorario("Día de clase", nombreDiaHorario(clase.diaClase))
@@ -3294,9 +3200,10 @@ private fun MatrizHorarioSemanal(
     val densidad = androidx.compose.ui.platform.LocalDensity.current
 
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val anchoColumna = (maxWidth / 3).coerceAtLeast(100.dp)
         androidx.compose.runtime.LaunchedEffect(diaHoy, maxWidth) {
             val indice = dias.indexOf(diaHoy)
-            val anchoColumnaPx = with(densidad) { 112.dp.toPx() }
+            val anchoColumnaPx = with(densidad) { anchoColumna.toPx() }
             val centroColumna = indice * anchoColumnaPx + anchoColumnaPx / 2f
             val centroVisible = with(densidad) { maxWidth.toPx() / 2f }
             scroll.scrollTo((centroColumna - centroVisible).toInt().coerceAtLeast(0))
@@ -3306,11 +3213,11 @@ private fun MatrizHorarioSemanal(
                 dias.forEach { dia ->
                     val esHoy = dia == diaHoy
                     Box(
-                        Modifier.width(112.dp).padding(3.dp)
+                        Modifier.width(anchoColumna).padding(3.dp)
                             .background(
-                                if (esHoy) MaterialTheme.colorScheme.primaryContainer
+                                if (esHoy) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.surfaceVariant,
-                                RoundedCornerShape(9.dp)
+                                EstiloGui.radio20
                             ).padding(vertical = 9.dp, horizontal = 3.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -3318,7 +3225,7 @@ private fun MatrizHorarioSemanal(
                             nombreDiaCortoHorario(dia) + if (esHoy) " · Hoy" else "",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (esHoy) MaterialTheme.colorScheme.onPrimaryContainer
+                            color = if (esHoy) MaterialTheme.colorScheme.onPrimary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
@@ -3330,30 +3237,30 @@ private fun MatrizHorarioSemanal(
                     val clases = horario.filter { it.diaClase == dia }
                         .sortedWith(compareBy<AsignaturaHorario> { it.horaInicio }.thenBy { it.horaFin }.thenBy { it.nombreAsignatura })
                     Column(
-                        modifier = Modifier.width(112.dp).padding(horizontal = 2.dp, vertical = 3.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.width(anchoColumna).padding(horizontal = 2.dp, vertical = 3.dp),
+                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                     ) {
                         if (clases.isEmpty()) {
                             Box(
-                                Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+                                Modifier.fillMaxWidth().heightIn(min = 108.dp)
+                                    .background(MaterialTheme.colorScheme.surface, EstiloGui.radio12)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, EstiloGui.radio12),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text("Sin actividades", style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center, modifier = Modifier.padding(5.dp))
                             }
                         } else {
                             clases.forEach { clase ->
                                 Surface(
-                                    modifier = Modifier.fillMaxWidth().clickable { onClaseClick(clase) },
-                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 108.dp).clickable { onClaseClick(clase) },
+                                    shape = EstiloGui.radio12,
                                     color = if (dia == diaHoy) MaterialTheme.colorScheme.primaryContainer
                                             else MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f))
+                                    border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.8f)
                                 ) {
-                                    Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)) {
                                         Text(
                                             clase.nombreAsignatura,
                                             style = MaterialTheme.typography.labelSmall,
@@ -3363,19 +3270,27 @@ private fun MatrizHorarioSemanal(
                                             maxLines = 4,
                                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.Schedule, null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
+                                            Spacer(Modifier.width(3.dp))
                                         Text(
                                             "${horaLegible(clase.horaInicio)}–${horaLegible(clase.horaFin)}",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.Place, null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
+                                            Spacer(Modifier.width(3.dp))
                                         Text(
-                                            "Espacio: ${clase.espacio.ifBlank { "No especificado" }}",
+                                            clase.espacio.ifBlank { "Sin espacio" },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 2,
                                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
+                                        }
                                     }
                                 }
                             }
@@ -3389,7 +3304,7 @@ private fun MatrizHorarioSemanal(
 
 @Composable
 private fun DatoHorario(etiqueta: String, valor: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio1)) {
         Text(etiqueta, style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(valor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
