@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.renea.psicologiauv.model.AsignaturaHorario
 import com.renea.psicologiauv.model.Estudiante
+import com.renea.psicologiauv.model.HorarioAcademico
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -20,7 +21,7 @@ private data class RegistroHorarioSira(
 object RepositorioHorarios {
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun cargarCatalogo(context: Context): List<AsignaturaHorario> = try {
+    fun cargarCatalogo(context: Context): List<AsignaturaHorario>? = try {
         val texto = context.assets.open("data/Horarios SIRA.json")
             .bufferedReader(Charsets.UTF_8).use { it.readText() }
         json.decodeFromString<List<RegistroHorarioSira>>(texto).mapNotNull { registro ->
@@ -41,25 +42,13 @@ object RepositorioHorarios {
         }
     } catch (e: Exception) {
         Log.e("RepositorioHorarios", "No se pudo cargar Horarios SIRA.json", e)
-        emptyList()
+        null
     }
 
     /** Devuelve las sesiones del catálogo cuyos códigos y grupos coinciden con las asignaturas matriculadas del semestre actual. */
-    fun horarioDelSemestre(estudiante: Estudiante, semestreActual: Int, catalogo: List<AsignaturaHorario>): List<AsignaturaHorario> {
-        val matriculadas = estudiante.asignaturas
-            .filter { it.semestre == semestreActual && !it.aprobo() && it.grupo.isNotBlank() }
-        if (matriculadas.isEmpty()) return emptyList()
-
-        val gruposPorCodigo = matriculadas.associate {
-            it.codigo.trim().uppercase() to it.grupo.trim().uppercase().removePrefix("GR").trim()
-        }
-        return catalogo.filter { clase ->
-            val codigo = clase.codigo.trim().uppercase()
-            val grupoMatriculado = gruposPorCodigo[codigo] ?: return@filter false
-            val grupoClase = clase.grupo.trim().uppercase().removePrefix("GR").trim()
-            grupoClase == grupoMatriculado || (grupoClase.toIntOrNull() != null && grupoClase.toIntOrNull() == grupoMatriculado.toIntOrNull())
-        }.sortedWith(compareBy<AsignaturaHorario> { ordenDia(it.diaClase) }.thenBy { it.horaInicio }.thenBy { it.nombreAsignatura })
-    }
+    fun horarioDelSemestre(
+        estudiante: Estudiante, semestreActual: Int, catalogo: List<AsignaturaHorario>
+    ): List<AsignaturaHorario> = HorarioAcademico.resolver(estudiante, semestreActual, catalogo)
 
     private fun normalizarDia(dia: String): String = when (dia.trim().uppercase()) {
         "LUN", "LUNES" -> "LUN"
@@ -72,5 +61,4 @@ object RepositorioHorarios {
         else -> dia.trim().uppercase()
     }
 
-    private fun ordenDia(dia: String): Int = listOf("LUN", "MAR", "MIE", "JUE", "VIE", "SAB", "DOM").indexOf(dia).let { if (it < 0) 99 else it }
 }

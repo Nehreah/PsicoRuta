@@ -1,6 +1,6 @@
 package com.renea.psicologiauv
 
-import com.renea.psicologiauv.data.ReglaDeporteFormativo
+import com.renea.psicologiauv.academico.sira.ReglaDeporteFormativo
 import com.renea.psicologiauv.model.NotaImportada
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray

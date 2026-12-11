@@ -1,6 +1,6 @@
 package com.renea.psicologiauv
 
-import com.renea.psicologiauv.data.AnalizadorNotas
+import com.renea.psicologiauv.academico.sira.AnalizadorNotas
 import com.renea.psicologiauv.model.NotaImportada
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -184,5 +184,12 @@ class AnalizadorNotasAvanzadoTest {
     @Test fun creditosMapaVacioCuandoNoHayNotas() {
         val creditos = AnalizadorNotas.extraerCreditosPorCodigo("texto irrelevante", emptyMap())
         assertTrue(creditos.isEmpty())
+    }
+
+    @Test fun unaNotaSinColumnaDeCreditosNoModificaLosDelPerfil() {
+        val texto = "402180M MATERIA 4.2"
+        val notas = AnalizadorNotas.extraerNotasPorCodigo(texto, listOf("402180M"))
+        assertTrue(notas.containsKey("402180M"))
+        assertTrue(AnalizadorNotas.extraerCreditosPorCodigo(texto, notas).isEmpty())
     }
 }

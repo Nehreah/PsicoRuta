@@ -1,6 +1,6 @@
 package com.renea.psicologiauv
 
-import com.renea.psicologiauv.data.ReglaEspanol
+import com.renea.psicologiauv.academico.sira.ReglaEspanol
 import com.renea.psicologiauv.model.NotaImportada
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

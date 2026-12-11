@@ -1,26 +1,12 @@
 package com.renea.psicologiauv.data
 
-import android.content.ActivityNotFoundException
-import android.content.ContentUris
-import android.content.ContentValues
-import android.content.Context
-import android.content.Intent
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
-import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
-import android.widget.Toast
-import androidx.annotation.RequiresApi
-import androidx.core.content.FileProvider
 import com.renea.psicologiauv.model.Asignatura
 import com.renea.psicologiauv.model.Estudiante
 import com.renea.psicologiauv.model.ProgramaM
-import java.io.File
-import java.io.FileOutputStream
 
-class ImprimirPDF(private val context: Context) {
+internal class ImprimirPDF(private val descargas: Descargas) {
 
     private val anchoPagina = 595
     private val altoPagina = 842
@@ -60,17 +46,13 @@ class ImprimirPDF(private val context: Context) {
 
     private fun etiquetaGrupo(grupo: List<String>): String = grupo.joinToString("/")
 
-    fun generarYGuardar(programa: ProgramaM): Uri? {
-        val estudiante = programa.estudiante ?: return null
+    fun generarYGuardar(programa: ProgramaM): DocumentoGuardado {
+        val estudiante = checkNotNull(programa.estudiante)
         val documento = generarDocumento(programa, estudiante)
         val nombreArchivo = "informe_avance_${estudiante.codigo}.pdf"
 
         try {
-            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                guardarConMediaStore(documento, nombreArchivo)
-            } else {
-                guardarEnAlmacenamientoExterno(documento, nombreArchivo)
-            }
+            return descargas.escribir(nombreArchivo, "application/pdf", documento::writeTo)
         } finally {
             documento.close()
         }
@@ -659,111 +641,6 @@ class ImprimirPDF(private val context: Context) {
 
         yActual += 10f
         return yActual
-    }
-
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun eliminarInformesAnterioresEnDescargas(nombreArchivo: String) {
-        val resolver = context.contentResolver
-        val seleccion = "${MediaStore.MediaColumns.DISPLAY_NAME} = ?"
-        val argumentos = arrayOf(nombreArchivo)
-
-        resolver.query(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.MediaColumns._ID),
-            seleccion,
-            argumentos,
-            null
-        )?.use { cursor ->
-            val columnaId = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
-            while (cursor.moveToNext()) {
-                val uriExistente = ContentUris.withAppendedId(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    cursor.getLong(columnaId)
-                )
-                resolver.delete(uriExistente, null, null)
-            }
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun guardarConMediaStore(documento: PdfDocument, nombreArchivo: String): Uri {
-        eliminarInformesAnterioresEnDescargas(nombreArchivo)
-
-        val contentValues = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, nombreArchivo)
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-        }
-
-        val uri = context.contentResolver.insert(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            contentValues
-        ) ?: throw IllegalStateException(
-            "MediaStore no pudo crear el archivo en Descargas (insert() devolvió null)"
-        )
-
-        val streamAbierto = context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-            documento.writeTo(outputStream)
-        }
-        if (streamAbierto == null) {
-            throw IllegalStateException(
-                "No se pudo abrir el archivo creado en Descargas para escribir el PDF"
-            )
-        }
-
-        return uri
-    }
-
-    private fun guardarEnAlmacenamientoExterno(documento: PdfDocument, nombreArchivo: String): Uri? {
-        val descargasDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        if (!descargasDir.exists()) {
-            descargasDir.mkdirs()
-        }
-
-        val archivo = File(descargasDir, nombreArchivo)
-        FileOutputStream(archivo).use { outputStream ->
-            documento.writeTo(outputStream)
-        }
-
-        return FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            archivo
-        )
-    }
-
-    fun abrirPDF(uri: Uri) {
-        try {
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/pdf")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-
-            val packageManager = context.packageManager
-            if (intent.resolveActivity(packageManager) != null) {
-                context.startActivity(intent)
-            } else {
-                Toast.makeText(
-                    context,
-                    "No hay ninguna app instalada para abrir archivos PDF.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(
-                context,
-                "No se encontró ninguna app para abrir el PDF.",
-                Toast.LENGTH_LONG
-            ).show()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(
-                context,
-                "Error al abrir el PDF: ${e.message}",
-                Toast.LENGTH_LONG
-            ).show()
-        }
     }
 
     private fun nuevaPaginaInfo(numeroPagina: Int) =

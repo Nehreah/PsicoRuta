@@ -1,6 +1,6 @@
 package com.renea.psicologiauv
 
-import com.renea.psicologiauv.data.ReglaEspanol
+import com.renea.psicologiauv.academico.sira.ReglaEspanol
 import com.renea.psicologiauv.model.Asignatura
 import com.renea.psicologiauv.model.AsignaturaNoSincronizada
 import com.renea.psicologiauv.model.Estudiante

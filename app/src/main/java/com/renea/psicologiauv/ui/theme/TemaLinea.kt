@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.renea.psicologiauv.R
+import com.renea.psicologiauv.model.LineaProfesional
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -20,14 +21,7 @@ import kotlin.math.sin
 // ENUM DE LÍNEAS PROFESIONALES
 // ========================================================================
 
-enum class TipoLinea {
-    CLINICA,
-    ORGANIZACIONAL,
-    SOCIAL,
-    NEUROCLINICA,
-    EDUCATIVA,
-    NINGUNA
-}
+typealias TipoLinea = LineaProfesional
 
 // ========================================================================
 // CONFIGURACIÓN VISUAL POR LÍNEA
@@ -52,11 +46,8 @@ data class TemaLineaConfig(
 // ========================================================================
 
 fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
-    val normalizado = nombre?.trim()?.lowercase().orEmpty()
-
-    return when {
-        normalizado.contains("clínica") && !normalizado.contains("neuro") ||
-        normalizado.contains("clinica") && !normalizado.contains("neuro") -> {
+    return when (LineaProfesional.desde(nombre)) {
+        TipoLinea.CLINICA -> {
             TemaLineaConfig(
                 tipo = TipoLinea.CLINICA,
                 nombreVisible = "Clínica",
@@ -71,7 +62,7 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 colorTextoChipOscuro = Color(0xFFFFB8C4)
             )
         }
-        normalizado.contains("organizacional") -> {
+        TipoLinea.ORGANIZACIONAL -> {
             TemaLineaConfig(
                 tipo = TipoLinea.ORGANIZACIONAL,
                 nombreVisible = "Organizacional",
@@ -86,7 +77,7 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 colorTextoChipOscuro = Color(0xFFDCC2FF)
             )
         }
-        normalizado.contains("social") -> {
+        TipoLinea.SOCIAL -> {
             TemaLineaConfig(
                 tipo = TipoLinea.SOCIAL,
                 nombreVisible = "Social",
@@ -101,7 +92,7 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 colorTextoChipOscuro = Color(0xFFB7E8C3)
             )
         }
-        normalizado.contains("neuro") -> {
+        TipoLinea.NEUROCLINICA -> {
             TemaLineaConfig(
                 tipo = TipoLinea.NEUROCLINICA,
                 nombreVisible = "Neuroclínica",
@@ -116,7 +107,7 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 colorTextoChipOscuro = Color(0xFFB8D8FF)
             )
         }
-        normalizado.contains("educativa") -> {
+        TipoLinea.EDUCATIVA -> {
             TemaLineaConfig(
                 tipo = TipoLinea.EDUCATIVA,
                 nombreVisible = "Educativa",
@@ -131,7 +122,7 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 colorTextoChipOscuro = Color(0xFFFFD9A6)
             )
         }
-        else -> {
+        TipoLinea.NINGUNA -> {
             TemaLineaConfig(
                 tipo = TipoLinea.NINGUNA,
                 nombreVisible = "Selecciona tu línea",

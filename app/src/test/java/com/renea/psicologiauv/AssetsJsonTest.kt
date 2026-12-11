@@ -1,6 +1,6 @@
 package com.renea.psicologiauv
 
-import com.renea.psicologiauv.data.AnalizadorNotas
+import com.renea.psicologiauv.academico.sira.AnalizadorNotas
 import com.renea.psicologiauv.model.ElectivaProfesionalCatalogo
 import com.renea.psicologiauv.model.Estudiante
 import com.renea.psicologiauv.model.ProgramaM

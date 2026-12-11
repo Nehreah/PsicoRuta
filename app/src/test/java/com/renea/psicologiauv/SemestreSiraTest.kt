@@ -1,7 +1,7 @@
 package com.renea.psicologiauv
 
-import com.renea.psicologiauv.data.AnalizadorNotas
-import com.renea.psicologiauv.data.ReglaSemestreSira
+import com.renea.psicologiauv.academico.sira.AnalizadorNotas
+import com.renea.psicologiauv.academico.sira.ReglaSemestreSira
 import com.renea.psicologiauv.model.NotaImportada
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
