@@ -1,10 +1,15 @@
-package com.renea.psicologiauv.ui.grado
+package com.renea.psicologiauv.gui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Gavel
@@ -12,17 +17,16 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.renea.psicologiauv.ui.common.Pagina
-import com.renea.psicologiauv.ui.common.TextoSecundario
-import com.renea.psicologiauv.ui.common.TituloSeccion
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.sp
 
 // ========================================================================
 // REGLAMENTO DEL TRABAJO DE GRADO
@@ -32,32 +36,45 @@ import kotlinx.coroutines.launch
 // PantallaTrabajoGrado. Reutiliza los componentes SeccionTrabajoGrado,
 // Texto, Punto y Opciones definidos en PantallaTrabajoGrado.kt.
 
-private val secciones = listOf(
-    "Plazos y ciclo", "Cómo se evalúa", "Sustentación",
-    "Director y jurados", "Modalidades", "Ética, autoría y estilo"
-)
-
 @Composable
-internal fun PantallaReglamentoTrabajoGrado() {
-    var abiertas by rememberSaveable { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
-    val solicitudes = remember { List(secciones.size) { BringIntoViewRequester() } }
-    fun abierta(indice: Int) = (abiertas and (1 shl indice)) != 0
-    fun alternar(indice: Int) { abiertas = abiertas xor (1 shl indice) }
+fun PantallaReglamentoTrabajoGrado(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
 
-    Pagina(anchoMaximo = 700.dp) {
-        Text("Trabajo de grado", style = MaterialTheme.typography.headlineMedium)
-        TextoSecundario("Resolución 60-2019 · Consejo del Instituto de Psicología")
-        TituloSeccion("En esta guía")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            secciones.forEachIndexed { indice, titulo ->
-                TextButton(
-                    onClick = {
-                        abiertas = abiertas or (1 shl indice)
-                        scope.launch { solicitudes[indice].bringIntoView() }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text(titulo) }
+        // ================================================================
+        // ENCABEZADO (solo el título)
+        // ================================================================
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.primaryContainer
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Gavel,
+                    contentDescription = null,
+                    tint = colorTinta(),
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = "Reglamento",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorTinta()
+                )
             }
         }
 
@@ -65,11 +82,8 @@ internal fun PantallaReglamentoTrabajoGrado() {
         // PLAZOS Y CICLO
         // ================================================================
         SeccionTrabajoGrado(
-            titulo = secciones[0],
-            icono = Icons.Default.Schedule,
-            abierta = abierta(0),
-            alternar = { alternar(0) },
-            modifier = Modifier.bringIntoViewRequester(solicitudes[0])
+            titulo = "Plazos y ciclo",
+            icono = Icons.Default.Schedule
         ) {
             Punto(
                 "Plazo",
@@ -97,11 +111,8 @@ internal fun PantallaReglamentoTrabajoGrado() {
         // EVALUACIÓN
         // ================================================================
         SeccionTrabajoGrado(
-            titulo = secciones[1],
-            icono = Icons.Default.VerifiedUser,
-            abierta = abierta(1),
-            alternar = { alternar(1) },
-            modifier = Modifier.bringIntoViewRequester(solicitudes[1])
+            titulo = "Cómo se evalúa",
+            icono = Icons.Default.VerifiedUser
         ) {
             Punto(
                 "Seminario de Trabajo de Grado I",
@@ -134,11 +145,8 @@ internal fun PantallaReglamentoTrabajoGrado() {
         // SUSTENTACIÓN
         // ================================================================
         SeccionTrabajoGrado(
-            titulo = secciones[2],
-            icono = Icons.Default.Slideshow,
-            abierta = abierta(2),
-            alternar = { alternar(2) },
-            modifier = Modifier.bringIntoViewRequester(solicitudes[2])
+            titulo = "Sustentación",
+            icono = Icons.Default.Slideshow
         ) {
             Punto(
                 "Formato",
@@ -159,11 +167,8 @@ internal fun PantallaReglamentoTrabajoGrado() {
         // DIRECTOR Y JURADOS
         // ================================================================
         SeccionTrabajoGrado(
-            titulo = secciones[3],
-            icono = Icons.Default.Groups,
-            abierta = abierta(3),
-            alternar = { alternar(3) },
-            modifier = Modifier.bringIntoViewRequester(solicitudes[3])
+            titulo = "Director y jurados",
+            icono = Icons.Default.Groups
         ) {
             Punto(
                 "Cómo se designa al Director",
@@ -187,11 +192,8 @@ internal fun PantallaReglamentoTrabajoGrado() {
         // MODALIDADES
         // ================================================================
         SeccionTrabajoGrado(
-            titulo = secciones[4],
-            icono = Icons.Default.Category,
-            abierta = abierta(4),
-            alternar = { alternar(4) },
-            modifier = Modifier.bringIntoViewRequester(solicitudes[4])
+            titulo = "Modalidades",
+            icono = Icons.Default.Category
         ) {
             Opciones(
                 "Estudios empíricos" to "Pueden usar datos cuantitativos, cualitativos o mixtos, recolectados por ti o ya existentes en bases de datos u otros medios. Duran no más de 12 meses calendario, sin extenderse más de 18, y deben estar vinculados a un proyecto de investigación en curso de un grupo del Instituto de Psicología.",
@@ -206,11 +208,8 @@ internal fun PantallaReglamentoTrabajoGrado() {
         // CASOS EXCEPCIONALES, ÉTICA Y ESTILO
         // ================================================================
         SeccionTrabajoGrado(
-            titulo = secciones[5],
-            icono = Icons.Default.Gavel,
-            abierta = abierta(5),
-            alternar = { alternar(5) },
-            modifier = Modifier.bringIntoViewRequester(solicitudes[5])
+            titulo = "Ética, autoría y estilo",
+            icono = Icons.Default.Gavel
         ) {
             Punto(
                 "Homologación en casos excepcionales",

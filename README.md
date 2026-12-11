@@ -19,7 +19,7 @@ Requiere Android 7.0 o posterior. Esta APK usa la firma local de pruebas y se in
 ## Características principales
 
 - **Malla curricular y pénsum interactivo**: visualización ordenada por semestres, seguimiento de materias (aprobadas, pendientes, matriculadas), créditos académicos y verificación de prerrequisitos.
-- **Seguimiento de avance**: progreso de la carrera, créditos cursados frente al total y avance detallado por semestre y área curricular.
+- **Seguimiento de avance**: gráficos de anillo, créditos cursados frente al total y avance detallado por semestre y área curricular.
 - **Gestión de Prácticas Profesionales**: control del cumplimiento de requisitos previos (Ética, Diagnóstico, Fundamentaciones) y avance por niveles (I, II, III).
 - **Personalización por línea de profundización**: diseños visuales temáticos adaptados a cada línea profesional (**Clínica**, **Educativa**, **Organizacional**, **Social**, **Neuroclínica**), con soporte completo para modo claro y modo oscuro.
 - **Candidatura a grado**: monitoreo automatizado de los requisitos obligatorios para saber cuándo se está listo para el proceso de graduación.
@@ -73,8 +73,8 @@ app/src/main/
 ├── java/com/renea/psicologiauv/
 │   ├── aplicacion/                            # Operaciones de perfil, importación, tareas y documentos
 │   ├── data/                                  # Adaptadores de Android para JSON, PDF y almacenamiento
-│   ├── gui/MainActivity.kt                    # Punto de entrada Android
-│   └── ui/                                    # Navegación, pantallas, componentes y tema de Compose
+│   ├── gui/                                   # Pantallas, navegación y diálogos de la interfaz clásica
+│   └── ui/                                    # Temas y componentes compartidos de Compose
 ├── assets/data/                               # Pensum y catálogos incluidos en la app
 └── res/                                       # Textos, íconos y configuración de Android
 ```

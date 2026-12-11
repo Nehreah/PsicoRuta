@@ -4,18 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.InstallStateUpdatedListener
@@ -70,24 +59,5 @@ internal class ActualizacionesPlay(
 
     private companion object {
         var ofertaMostrada = false
-    }
-}
-
-@Composable
-internal fun AvisoActualizacion(actualizaciones: ActualizacionesPlay) {
-    if (!actualizaciones.lista) return
-    val colores = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        color = colores.inverseSurface,
-        contentColor = colores.inverseOnSurface
-    ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (actualizaciones.error) "No se pudo instalar. Puedes reintentar." else "Actualización lista para instalar",
-                Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium
-            )
-            TextButton(actualizaciones::reiniciar) { Text("Reiniciar", color = colores.inversePrimary) }
-        }
     }
 }

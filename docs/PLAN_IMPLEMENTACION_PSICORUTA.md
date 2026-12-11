@@ -260,9 +260,15 @@ Comandos de verificación al implementar, con el SDK del proyecto y dependencias
 ## Implementación
 
 - `:core:academico` contiene los modelos, las reglas de avance y el análisis de SIRA en Kotlin/JVM. `:app` coordina las operaciones y conserva los formatos locales del perfil, la agenda y las preferencias.
-- Inicio, Pensum, Avance y Más comparten navegación adaptable y componentes Material 3. Los consejos se muestran en el semestre seleccionado de Pensum: octavo enlaza a Prácticas y noveno a Trabajo de grado, que conserva la ruta de cuatro hitos y su reglamento.
+- La versión actual recupera la interfaz de `88c44a7`: Perfil como entrada, controles, diálogos, colores y navegación clásicos. Los consejos se muestran en el semestre seleccionado de Pensum: octavo enlaza a Prácticas y noveno a Trabajo de grado, que conserva sus cuatro hitos y su reglamento.
 - La importación de SIRA prepara una revisión antes de guardar. Editar el perfil, una materia o aplicar la importación constituye una sola escritura. Las copias JSON y los informes PDF se guardan en Descargas.
-- Se retiraron las tres pantallas de Historia, sus visores, sus imágenes y las referencias activas a ellas. Consejería y Agradecimientos están en Más.
+- Se retiraron las tres pantallas de Historia, sus visores, sus imágenes y las referencias activas a ellas. Consejería vuelve a Perfil y Agradecimientos a su menú flotante.
+
+### Validación de la interfaz clásica
+
+- `assembleDebug` y las 207 pruebas unitarias finalizaron correctamente. El [APK actualizado](PsicoRuta.apk) contiene las pantallas clásicas y los catálogos académicos intactos, sin las pantallas ni los recursos retirados de Historia.
+
+### Validación de la migración anterior
 - La compilación `assembleDebug` y las 207 pruebas unitarias (6 del núcleo, 201 de la app) finalizaron correctamente. El [APK para descarga directa](PsicoRuta.apk) usa la firma local de pruebas.
 - En el emulador de Android 14 se instaló la actualización sobre la versión anterior con un perfil de prueba, y se comprobó la conservación del perfil, la nota, la tarea y las preferencias. La prueba instrumentada verificó Pensum → consejo de noveno → Trabajo de grado → Reglamento → regreso al mismo semestre.
 - El selector nativo de PDF se abrió, pero el proceso de documentos del emulador dejó de responder; la lectura y aplicación de SIRA se verificaron con pruebas del núcleo. Queda pendiente completar el recorrido desde el selector, validar Android 7–9, TalkBack y fuente ampliada, y probar una pista interna de Google Play.
