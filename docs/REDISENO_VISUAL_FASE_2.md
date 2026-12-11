@@ -1,5 +1,7 @@
 # PsicoRuta UV — normalización visual, fase 2
 
+> **Registro histórico de la segunda fase visual.** La [versión actual](ARQUITECTURA.md#recorridos-de-la-interfaz) conserva las pantallas, tarjetas, diálogos, temas y navegación de la interfaz clásica recuperada de `88c44a7`. Las decisiones y limitaciones que siguen documentan esa iteración, no una lista de cambios pendientes de la APK actual.
+
 ## Cambios aplicados
 
 - El fondo temático global por línea profesional sigue en el contenedor del paginador, detrás de las pantallas.

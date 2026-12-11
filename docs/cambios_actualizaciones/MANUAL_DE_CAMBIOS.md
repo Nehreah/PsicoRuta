@@ -2,6 +2,8 @@
 
 Proyecto: **PsicoRuta / PsicologiaUV** (Kotlin + Jetpack Compose)
 
+> **Implementación actual:** `MainActivity` registra el lanzador y muestra el aviso clásico; [`ActualizacionesPlay`](../../app/src/main/java/com/renea/psicologiauv/ui/app/ActualizacionesPlay.kt) consulta a Play, escucha la descarga y solicita finalizar la instalación. El `versionCode` se consulta en [`app/build.gradle.kts`](../../app/build.gradle.kts). Para publicar y probar el flujo flexible, usa la [guía vigente](../../PUBLICAR_EN_PLAY.md). Los pasos, fragmentos y el [diagrama](diagrama_clases.mmd) de abajo describen la integración original.
+
 ## Qué se pidió
 Que la app detecte si hay una versión más reciente en Google Play y la ofrezca al usuario.
 Se implementó el modo **flexible**: Play descarga la actualización en segundo plano y la app muestra un aviso

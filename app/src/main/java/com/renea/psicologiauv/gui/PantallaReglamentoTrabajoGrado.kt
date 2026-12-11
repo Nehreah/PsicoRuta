@@ -54,7 +54,7 @@ fun PantallaReglamentoTrabajoGrado(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.primaryContainer
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -83,7 +83,8 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         SeccionTrabajoGrado(
             titulo = "Plazos y ciclo",
-            icono = Icons.Default.Schedule
+            icono = Icons.Default.Schedule,
+            inicialmenteAbierta = true
         ) {
             Punto(
                 "Plazo",

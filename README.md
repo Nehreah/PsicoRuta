@@ -1,6 +1,8 @@
-# PsicologiaUV
+# PsicoRuta UV
 
 Aplicación Android para estudiantes de la carrera de **Psicología** de la **Universidad del Valle (UV)**, desarrollada de forma nativa con **Kotlin** y **Jetpack Compose**.
+
+La versión actual conserva la interfaz clásica: Perfil es la pantalla principal, con accesos a Pensum, Avance, Prácticas y Trabajo de grado. Por dentro, el núcleo académico está separado de Android y el guardado y la importación tienen una capa de aplicación propia. El módulo Historia fue retirado; Agradecimientos sigue disponible en el menú flotante de Perfil.
 
 > **Proyecto independiente**: esta aplicación fue creada de forma independiente para facilitar el acceso a la información académica y ayudar a los estudiantes a gestionar y planificar su trayectoria universitaria.
 >
@@ -22,9 +24,10 @@ Requiere Android 7.0 o posterior. Esta APK usa la firma local de pruebas y se in
 - **Seguimiento de avance**: gráficos de anillo, créditos cursados frente al total y avance detallado por semestre y área curricular.
 - **Gestión de Prácticas Profesionales**: control del cumplimiento de requisitos previos (Ética, Diagnóstico, Fundamentaciones) y avance por niveles (I, II, III).
 - **Personalización por línea de profundización**: diseños visuales temáticos adaptados a cada línea profesional (**Clínica**, **Educativa**, **Organizacional**, **Social**, **Neuroclínica**), con soporte completo para modo claro y modo oscuro.
-- **Candidatura a grado**: monitoreo automatizado de los requisitos obligatorios para saber cuándo se está listo para el proceso de graduación.
-- **Integración con SIRA y reportes PDF**: importación de calificaciones oficiales directamente desde el PDF del SIRA y exportación de informes académicos en PDF.
-- **Horario y tareas**: consulta la matrícula por día o semana y organiza entregas por asignatura.
+- **Trabajo de grado**: consulta los requisitos de inicio, los cuatro hitos y el reglamento. El consejo de noveno semestre enlaza a este recorrido; el de octavo abre Prácticas.
+- **Candidatura a grado**: cálculo de los requisitos académicos para saber si se cumplen las condiciones de candidatura.
+- **Datos y documentos**: desde el menú flotante de Perfil puedes importar el tabulado SIRA, exportar o restaurar el perfil en JSON y generar un informe PDF. Si SIRA requiere asignar una materia o ubicar una electiva, esas decisiones se revisan antes de guardar.
+- **Horario y tareas**: consulta la matriz semanal según la matrícula reconocida del tabulado y organiza entregas por asignatura. Las tareas y sus adjuntos se almacenan aparte del respaldo JSON.
 - **Accesos rápidos**: consulta directa de normativas universitarias (Resolución 091, Acuerdo 009, malla oficial y enlaces institucionales).
 
 ---
@@ -34,11 +37,11 @@ Requiere Android 7.0 o posterior. Esta APK usa la firma local de pruebas y se in
 | Tecnología | Rol en el proyecto |
 |---|---|
 | **Kotlin** | Lenguaje de desarrollo principal |
-| **Jetpack Compose & Material 3** | Interfaz de usuario moderna y reactiva |
+| **Jetpack Compose y Material 3** | Interfaz clásica y temas por línea profesional |
 | **Kotlinx Serialization** | Persistencia y serialización de datos académicos |
 | **PdfBox Android** | Procesamiento y generación de documentos PDF |
 | **Android min SDK** | 24 (Android 7.0 Nougat) |
-| **Target SDK** | 37 |
+| **SDK de compilación y objetivo** | 37 |
 
 ---
 
@@ -46,22 +49,33 @@ Requiere Android 7.0 o posterior. Esta APK usa la firma local de pruebas y se in
 
 ### Requisitos previos
 
-- [Android Studio](https://developer.android.com/studio) Hedgehog o superior
-- JDK 17+
-- Android SDK instalado
+- [Android Studio](https://developer.android.com/studio) compatible con el Android Gradle Plugin del [catálogo del proyecto](gradle/libs.versions.toml).
+- Java 25 para el daemon de Gradle, según [`gradle-daemon-jvm.properties`](gradle/gradle-daemon-jvm.properties).
+- Plataforma Android SDK 37 instalada. Para ejecutar la app, un dispositivo o emulador con Android 7.0 o posterior.
 
 ### Pasos
 
 1. Clona el repositorio:
    ```bash
-   git clone https://github.com/tu-usuario/PsicologiaUV.git
+   git clone https://github.com/Nehreah/PsicoRuta.git
+   cd PsicoRuta
    ```
 
 2. Abre el proyecto en Android Studio.
 
 3. Sincroniza las dependencias con Gradle.
 
-4. Ejecuta la aplicación en un dispositivo físico o emulador (Android 7.0+).
+4. Ejecuta `:app` desde Android Studio o compila la APK de pruebas:
+
+   ```bash
+   ./gradlew :app:assembleDebug
+   ```
+
+   Gradle genera la APK en `app/build/outputs/apk/debug/app-debug.apk`. Para compilar y ejecutar las pruebas unitarias:
+
+   ```bash
+   ./gradlew :core:academico:test :app:testDebugUnitTest
+   ```
 
 ---
 
@@ -78,6 +92,14 @@ app/src/main/
 ├── assets/data/                               # Pensum y catálogos incluidos en la app
 └── res/                                       # Textos, íconos y configuración de Android
 ```
+
+## Documentación
+
+- [Arquitectura actual y recorridos de la interfaz clásica](docs/ARQUITECTURA.md).
+- [Publicación y actualizaciones en Google Play](PUBLICAR_EN_PLAY.md).
+- [Descarga y política de privacidad](docs/index.html).
+- [Plan original de arquitectura y rediseño](docs/PLAN_IMPLEMENTACION_PSICORUTA.md): registro histórico de la propuesta y de lo que quedó implementado.
+- Manuales históricos de cambios: [Trabajo de grado](docs/cambios_trabajo_grado/MANUAL_DE_CAMBIOS.md), [Horario](docs/cambios_horario/MANUAL_DE_CAMBIOS.md), [Semestre SIRA](docs/cambios_semestre_sira/MANUAL_DE_CAMBIOS.md) y [Actualizaciones Play](docs/cambios_actualizaciones/MANUAL_DE_CAMBIOS.md).
 
 ---
 

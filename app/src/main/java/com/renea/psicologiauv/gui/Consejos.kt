@@ -125,7 +125,7 @@ fun ModuloConsejoPensum(
                     Text(
                         text = "Ir a prácticas profesionales",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF2F76B9),
+                        color = scheme.primary,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.clickable { onIrPracticas() }
@@ -143,7 +143,7 @@ fun ModuloConsejoPensum(
                     Text(
                         text = "Ir a Trabajo de grado",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF2F76B9),
+                        color = scheme.primary,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.clickable { onIrTrabajoGrado() }

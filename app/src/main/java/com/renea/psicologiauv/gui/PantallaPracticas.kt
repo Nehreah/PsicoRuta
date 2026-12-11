@@ -124,6 +124,12 @@ fun PantallaPracticas(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Prácticas Profesionales", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = primary)
+                    Text("Estado y requisitos", style = MaterialTheme.typography.bodySmall, color = secondaryText)
+                }
+            }
             // Estado de candidatura: usa exactamente el mismo criterio del botón verde de Prácticas Intro.
             BannerEstado(
                 texto = "Candidato a prácticas: " + if (programa.requisitosInicioPracticasCompletos(otraLineaSeleccionada)) "Cumple requisitos" else "No cumple requisitos",

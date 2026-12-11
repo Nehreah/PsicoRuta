@@ -2,6 +2,8 @@
 
 Proyecto: **PsicoRuta / PsicologiaUV** (Kotlin + Jetpack Compose)
 
+> **Implementación actual:** [`HorarioAcademico`](../../core/academico/src/main/kotlin/com/renea/psicologiauv/model/HorarioAcademico.kt) cruza el catálogo local por código y grupo. Usa las matrículas sin nota y con grupo del último periodo reconocido de SIRA; si no se pueden determinar, recurre al semestre en curso y a los grupos del perfil. Así, una materia recursada puede aparecer en la matriz aunque su semestre en el pénsum sea otro. Véase [SIRA y horario](../ARQUITECTURA.md#sira-y-horario). El resto del manual y su [diagrama](diagrama_clases.mmd) conservan la implementación anterior.
+
 ## Qué se pidió
 Al sincronizar (importar el tabulado SIRA), buscar las asignaturas que **no tienen nota** y **no están canceladas**.
 Esas se están cursando ahora, así que se les cambia el semestre al **semestre actual** (el mismo que usa el programa:

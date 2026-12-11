@@ -1,8 +1,10 @@
-# PsicoRuta UV — Plan de arquitectura y rediseño
+# PsicoRuta UV — Plan histórico de arquitectura y rediseño
 
-**Base de la revisión:** `88c44a7` (`Fix GUI`), módulo Android `:app` (Kotlin, Jetpack Compose y Material 3; `minSdk` 24 y `targetSdk` 37). El diagnóstico y sus enlaces describen esa versión; el estado actual se recoge en [Implementación](#implementación).
+> **Estado actual:** se adoptó el refactor interno y se recuperó la interfaz clásica de Perfil, con su navegación y sus diálogos. Las propuestas de Inicio y Más como pestañas nuevas son históricas; no describen el APK actual. Consulta la [arquitectura vigente](ARQUITECTURA.md) y el [resumen de implementación](#implementación).
 
-La prioridad es **proteger los datos académicos y recuperar los recorridos poco visibles**. El rediseño convierte el Perfil actual en un **Inicio académico**: allí se retoma el semestre, se consulta el horario o se importa el tabulado; Pensum y Avance quedan a un toque. Las pantallas que permanecen conservan sus acciones y tienen una jerarquía propia: Inicio orienta, Pensum permite trabajar, Avance ayuda a interpretar y el reglamento prioriza la lectura. El módulo **Historia del movimiento estudiantil** se retira por completo.
+**Base de la revisión:** `88c44a7` (`Fix GUI`), módulo Android `:app` (Kotlin, Jetpack Compose y Material 3; `minSdk` 24 y `targetSdk` 37). El diagnóstico y sus enlaces describen esa versión.
+
+La propuesta original buscaba proteger los datos académicos, hacer visibles los recorridos y convertir Perfil en una pestaña de Inicio académico. Se conserva aquí como referencia de las decisiones consideradas. La retirada del módulo Historia sí forma parte de la versión actual.
 
 - [Diagnóstico y prioridades](#diagnóstico-y-prioridades)
 - [Arquitectura propuesta](#arquitectura-propuesta)
@@ -261,7 +263,7 @@ Comandos de verificación al implementar, con el SDK del proyecto y dependencias
 
 - `:core:academico` contiene los modelos, las reglas de avance y el análisis de SIRA en Kotlin/JVM. `:app` coordina las operaciones y conserva los formatos locales del perfil, la agenda y las preferencias.
 - La versión actual recupera la interfaz de `88c44a7`: Perfil como entrada, controles, diálogos, colores y navegación clásicos. Los consejos se muestran en el semestre seleccionado de Pensum: octavo enlaza a Prácticas y noveno a Trabajo de grado, que conserva sus cuatro hitos y su reglamento.
-- La importación de SIRA prepara una revisión antes de guardar. Editar el perfil, una materia o aplicar la importación constituye una sola escritura. Las copias JSON y los informes PDF se guardan en Descargas.
+- La importación de SIRA prepara una propuesta; si quedan decisiones pendientes, se revisan antes de guardarla. Editar el perfil, una materia o aplicar la importación usa una sola operación de persistencia. Las copias JSON y los informes PDF se guardan en Descargas.
 - Se retiraron las tres pantallas de Historia, sus visores, sus imágenes y las referencias activas a ellas. Consejería vuelve a Perfil y Agradecimientos a su menú flotante.
 
 ### Validación de la interfaz clásica
@@ -270,5 +272,5 @@ Comandos de verificación al implementar, con el SDK del proyecto y dependencias
 
 ### Validación de la migración anterior
 - La compilación `assembleDebug` y las 207 pruebas unitarias (6 del núcleo, 201 de la app) finalizaron correctamente. El [APK para descarga directa](PsicoRuta.apk) usa la firma local de pruebas.
-- En el emulador de Android 14 se instaló la actualización sobre la versión anterior con un perfil de prueba, y se comprobó la conservación del perfil, la nota, la tarea y las preferencias. La prueba instrumentada verificó Pensum → consejo de noveno → Trabajo de grado → Reglamento → regreso al mismo semestre.
+- En el emulador de Android 14 se instaló la actualización sobre la versión anterior con un perfil de prueba, y se comprobó la conservación del perfil, la nota, la tarea y las preferencias. La prueba instrumentada `NavegacionAcademicaTest` cubre Pensum → consejo de noveno → Trabajo de grado → Reglamento → regreso al mismo semestre.
 - El selector nativo de PDF se abrió, pero el proceso de documentos del emulador dejó de responder; la lectura y aplicación de SIRA se verificaron con pruebas del núcleo. Queda pendiente completar el recorrido desde el selector, validar Android 7–9, TalkBack y fuente ampliada, y probar una pista interna de Google Play.

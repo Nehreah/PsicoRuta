@@ -4,6 +4,9 @@ import com.renea.psicologiauv.ui.theme.AprobadoColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,12 +65,13 @@ fun PantallaPracticasIntro(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(scheme.surface.copy(alpha = 0.94f))
+            .background(Color.Transparent)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -149,7 +153,8 @@ fun PantallaPracticasIntro(
 
             Surface(
                 modifier = Modifier
-                    .size(126.dp)
+                    .widthIn(min = 160.dp)
+                    .height(62.dp)
                     .clip(CircleShape)
                     .clickable(onClick = onEvaluar),
                 shape = CircleShape,
@@ -158,11 +163,11 @@ fun PantallaPracticasIntro(
                     width = 2.dp,
                     color = colorBoton
                 ),
-                shadowElevation = 8.dp
+                shadowElevation = 3.dp
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         imageVector = if (requisitosCompletos) {
@@ -172,9 +177,9 @@ fun PantallaPracticasIntro(
                         },
                         contentDescription = "Evaluar requisitos de prácticas",
                         tint = contenidoBoton,
-                        modifier = Modifier.size(43.dp)
+                        modifier = Modifier.size(26.dp)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.size(10.dp))
                     Text(
                         text = "Evaluar",
                         style = MaterialTheme.typography.titleMedium,

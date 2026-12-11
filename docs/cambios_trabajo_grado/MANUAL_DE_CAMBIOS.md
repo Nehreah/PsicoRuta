@@ -3,6 +3,8 @@
 Proyecto: **PsicoRuta / PsicologiaUV** (Kotlin + Jetpack Compose)
 Ruta de los archivos: `app/src/main/java/com/renea/psicologiauv/gui/`
 
+> **Implementación actual:** Perfil y el consejo de noveno semestre en Pensum abren Trabajo de grado. En la pantalla clásica se conservan el encuadre del requisito inicial, la orientación para elegir director, los cuatro hitos y el botón **Ver reglamento completo**. El Reglamento usa la navegación de `MainActivity` para regresar a su pantalla de origen. Revisa el [recorrido vigente](../ARQUITECTURA.md#recorridos-de-la-interfaz). Los fragmentos y diagramas [Mermaid](diagrama_clases.mmd), [PNG](diagrama_clases.png) y [SVG](diagrama_clases.svg) que siguen son históricos.
+
 ## Archivos entregados
 
 | Archivo | Estado | Carpeta |

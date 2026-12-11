@@ -329,8 +329,8 @@ private fun CirculoLinea(
                     if (seleccionado) {
 
                         Modifier.border(
-                            width = 3.dp,
-                            color = White,
+                            width = 2.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
                             shape = CircleShape
                         )
 
@@ -1277,7 +1277,7 @@ fun PantallaPerfil(
                             CirculoLinea(
                                 icono = Icons.Default.Block,
                                 color = MaterialTheme.colorScheme.outline,
-                                tamano = 40.dp,
+                                tamano = 36.dp,
                                 seleccionado = esSinLinea
                             )
                             Spacer(Modifier.height(5.dp))
@@ -1305,7 +1305,7 @@ fun PantallaPerfil(
                                 CirculoLinea(
                                     icono = linea.icono,
                                     color = linea.color,
-                                    tamano = 40.dp,
+                                    tamano = 36.dp,
                                     seleccionado = seleccionada
                                 )
                                 Spacer(Modifier.height(5.dp))
@@ -3008,18 +3008,18 @@ private fun TarjetaSelectorLinea(
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Opción explícita: Sin línea
                 val esSinLinea = lineaSeleccionada == "Ninguna" || lineaSeleccionada.isBlank()
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(58.dp).clickable { onSeleccionar("Ninguna") }
+                    modifier = Modifier.width(54.dp).clickable { onSeleccionar("Ninguna") }
                 ) {
                     CirculoLinea(
                         icono = Icons.Default.Block,
                         color = MaterialTheme.colorScheme.outline,
-                        tamano = 40.dp,
+                        tamano = 36.dp,
                         seleccionado = esSinLinea
                     )
                     Spacer(Modifier.height(4.dp))
@@ -3036,7 +3036,7 @@ private fun TarjetaSelectorLinea(
                     val seleccionada = linea.nombre == lineaSeleccionada
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(58.dp).clickable {
+                        modifier = Modifier.width(54.dp).clickable {
                             val nueva = if (seleccionada) "Ninguna" else linea.nombre
                             onSeleccionar(nueva)
                         }
@@ -3044,7 +3044,7 @@ private fun TarjetaSelectorLinea(
                         CirculoLinea(
                             icono = linea.icono,
                             color = linea.color,
-                            tamano = 40.dp,
+                            tamano = 36.dp,
                             seleccionado = seleccionada
                         )
                         Spacer(Modifier.height(4.dp))
@@ -3080,9 +3080,10 @@ private fun AccesoCuadrado(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier.height(52.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(13.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier.height(72.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
     ) {
         Column(
@@ -3091,15 +3092,15 @@ private fun AccesoCuadrado(
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
-                modifier = Modifier.size(25.dp),
+                modifier = Modifier.size(32.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(icono, contentDescription = titulo, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                    Icon(icono, contentDescription = titulo, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
                 }
             }
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = titulo,
                 style = MaterialTheme.typography.labelSmall,

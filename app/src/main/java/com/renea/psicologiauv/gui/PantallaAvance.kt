@@ -470,7 +470,7 @@ private fun TarjetaEstadisticasAcademicas(
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Estadísticas académicas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Tu recorrido, resumido", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Text("Tu recorrido, resumen y desempeño", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
             }
 
@@ -491,7 +491,7 @@ private fun TarjetaEstadisticasAcademicas(
                                 semestreSeleccionado = if (seleccionado) null else semestre
                             },
                         shape = RoundedCornerShape(7.dp),
-                        color = if (completo) verde else rojo,
+                        color = if (completo) verde else if (semestre == programa.semestreEnCurso()) scheme.primary else rojo,
                         contentColor = Color.White,
                         border = if (seleccionado) BorderStroke(2.dp, scheme.onSurface) else null
                     ) {
@@ -515,10 +515,14 @@ private fun TarjetaEstadisticasAcademicas(
                     onCambiarEstado = { onCambiarEstadoSemestre(semestre, it) }
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Surface(Modifier.size(8.dp), shape = RoundedCornerShape(50), color = verde) {}
                     Text("Completado", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Surface(Modifier.size(8.dp), shape = RoundedCornerShape(50), color = scheme.primary) {}
+                    Text("En curso", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Surface(Modifier.size(8.dp), shape = RoundedCornerShape(50), color = rojo) {}
@@ -574,7 +578,7 @@ private fun TarjetaEstadisticasAcademicas(
             avances.forEach { (area, porcentaje) ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(area, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(area, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text("${porcentaje.toInt().coerceIn(0, 100)}%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                     LinearProgressIndicator(

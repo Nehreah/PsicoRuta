@@ -134,7 +134,7 @@ fun PantallaPensum(
                     bottom = 20.dp
                 ),
             verticalArrangement =
-                Arrangement.spacedBy(9.dp)
+                Arrangement.spacedBy(10.dp)
         ) {
 
             /* ========================================================== */
@@ -193,6 +193,7 @@ fun PantallaPensum(
             /* CRÉDITOS COMPLEMENTARIOS — 5 CRÉDITOS                     */
             /* ========================================================== */
 
+            Text("Requisitos del plan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             BarraProgresoComplementariosPensum(
                 creditosAprobados = programa.creditosComplementariosAprobados(),
                 creditosTotales = programa.creditosComplementarios,
@@ -913,17 +914,13 @@ private fun CaraCuboSemestre(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
 
-                Spacer(Modifier.height(11.dp))
-
-                ModuloConsejoPensum(
-                    programa = programa,
-                    semestre = semestre,
-                    onIrPracticas = { onNavigate(PantallasApp.PRACTICAS_INTRO) },
-                    onIrTrabajoGrado = { onNavigate(PantallasApp.TRABAJO_GRADO) }
-                )
-
             }
         }
+        ModuloConsejoPensum(
+            programa = programa, semestre = semestre,
+            onIrPracticas = { onNavigate(PantallasApp.PRACTICAS_INTRO) },
+            onIrTrabajoGrado = { onNavigate(PantallasApp.TRABAJO_GRADO) }
+        )
 
         // Las asignaturas quedan separadas visualmente del hero.
         if (materias.isEmpty()) {
@@ -949,15 +946,22 @@ private fun CaraCuboSemestre(
                 }
             }
         } else {
-            Column(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             ) {
-                materias.forEach { materia ->
-                    MateriaCompacta(
-                        materia = materia,
-                        onClick = { onMateriaClick(materia) }
-                    )
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)).padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Asignatura", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("Código", Modifier.width(65.dp), style = MaterialTheme.typography.labelSmall)
+                    Text("Cr", Modifier.width(24.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                    Text("Nota", Modifier.width(44.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                }
+                materias.forEachIndexed { index, materia ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 10.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    MateriaCompacta(materia = materia, onClick = { onMateriaClick(materia) })
                 }
             }
         }
@@ -973,70 +977,16 @@ private fun MateriaCompacta(
     materia: Asignatura,
     onClick: () -> Unit
 ) {
-    val aprobada = materia.aprobo()
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Nombre de la asignatura con su código al lado, en letra más pequeña.
-            val colorCodigo = MaterialTheme.colorScheme.onSurfaceVariant
-            Text(
-                text = buildAnnotatedString {
-                    append(materia.nombre)
-                    append("  ")
-                    withStyle(
-                        SpanStyle(
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colorCodigo
-                        )
-                    ) {
-                        if (materia.codigo.trim().length > 2) {
-                            append(materia.codigo.trim())
-                            append("  Cr: ${materia.creditos}")
-                        } else {
-                            append("Cr: ${materia.creditos}")
-                        }
-                    }
-                },
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(Modifier.width(10.dp))
-
-            Text(
-                text = materia.textoNota(),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
-            )
-
-            if (aprobada) {
-                Spacer(Modifier.width(5.dp))
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Asignatura aprobada",
-                    modifier = Modifier.size(13.dp),
-                    tint = AprobadoColor
-                )
-            }
+        Text(materia.nombre, Modifier.weight(1f).padding(end = 5.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+        Text(materia.codigo.trim(), Modifier.width(65.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(materia.creditos.toString(), Modifier.width(24.dp), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(materia.textoNota(), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            if (materia.aprobo()) Icon(Icons.Default.CheckCircle, contentDescription = "Asignatura aprobada", modifier = Modifier.size(12.dp), tint = AprobadoColor)
         }
     }
 }

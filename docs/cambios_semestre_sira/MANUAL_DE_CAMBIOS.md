@@ -2,6 +2,8 @@
 
 Proyecto: **PsicoRuta / PsicologiaUV** (Kotlin + Jetpack Compose)
 
+> **Implementación actual:** `AnalizadorNotas`, `ReglaSemestreSira` e `ImportacionSira` viven en [`:core:academico`](../../core/academico/src/main/kotlin/com/renea/psicologiauv/academico/sira/). `DocumentosAcademicos` extrae el texto, `FlujoSira` coordina la propuesta y la revisión si hay decisiones pendientes, y `PerfilAcademico` guarda el resultado en una sola operación. El semestre de una materia y el horario vigente se calculan por separado. Consulta [el flujo actual](../ARQUITECTURA.md#sira-y-horario). Los diffs y los diagramas [Mermaid](diagrama_clases.mmd), [PNG](diagrama_clases.png) y [SVG](diagrama_clases.svg) son históricos.
+
 ## Qué se pidió
 Que al importar el PDF del SIRA la app refleje el historial académico real. El PDF no trae el semestre del estudiante, pero **cada `PERIODO:` equivale a un semestre**: el primero es el 1, el segundo el 2, y así hasta el último. Antes de generar el import final, cada asignatura recibe el semestre de su periodo y el pensum la muestra en ese semestre. Normalmente el semestre SIRA y el del pensum coinciden; cuando no, **gana el del SIRA**.
 
