@@ -410,12 +410,22 @@ fun PantallaPracticas(
                                     TarjetaNivelMateria(
                                         nivel = nivel,
                                         aprobada = materia.aprobo(),
-                                        modifier = Modifier.width(108.dp),
+                                        modifier = Modifier.weight(1f),
                                         onClick = { materiaSeleccionada = materia }
                                     )
                                 }
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Selecciona una línea de prácticas para consultar sus requisitos.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondaryText,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+
                     }
                 }
             }
@@ -995,27 +1005,26 @@ private fun TarjetaNivelMateria(
     onClick: (() -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
-    val colorTarjeta = scheme.surfaceContainerLow
-    val colorEncabezado =
+    val colorFondo =
         if (aprobada) AprobadoColor.copy(alpha = 0.15f) else scheme.secondaryContainer
-    val colorTextoEncabezado =
+    val colorTexto =
         if (aprobada) scheme.tertiary else scheme.onSecondaryContainer
 
     TarjetaGui(
-        modifier = if (onClick != null) modifier.heightIn(min = 52.dp).clickable { onClick() } else modifier.heightIn(min = 52.dp),
+        modifier = if (onClick != null) modifier.heightIn(min = 44.dp).clickable { onClick() } else modifier.heightIn(min = 44.dp),
         shape = EstiloGui.radio16,
         elevation = EstiloGui.elevacion1(),
         border = BorderStroke(
             width = 0.8.dp,
             color = scheme.outlineVariant.copy(alpha = 0.60f)
         ),
-        colors = CardDefaults.cardColors(containerColor = colorTarjeta)
+        colors = CardDefaults.cardColors(containerColor = colorFondo)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .background(colorEncabezado)
-                .padding(horizontal = 8.dp),
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1023,7 +1032,7 @@ private fun TarjetaNivelMateria(
                 Icon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
-                    tint = colorTextoEncabezado,
+                    tint = colorTexto,
                     modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -1033,7 +1042,7 @@ private fun TarjetaNivelMateria(
                 text = nivel,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = colorTextoEncabezado,
+                color = colorTexto,
                 textAlign = TextAlign.Center
             )
 
@@ -1042,7 +1051,7 @@ private fun TarjetaNivelMateria(
             Text(
                 text = "›",
                 style = MaterialTheme.typography.labelSmall,
-                color = colorTextoEncabezado.copy(alpha = 0.60f),
+                color = colorTexto.copy(alpha = 0.60f),
                 fontWeight = FontWeight.Bold
             )
         }

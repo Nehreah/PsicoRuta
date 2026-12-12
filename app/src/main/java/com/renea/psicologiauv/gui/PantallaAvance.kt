@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.renea.psicologiauv.model.Asignatura
 import com.renea.psicologiauv.model.DatosIdiomas
 import com.renea.psicologiauv.model.ProgramaM
@@ -345,30 +346,30 @@ private fun TarjetaEstadisticasAcademicas(
         border = EstiloGui.borde(scheme.outlineVariant, 0.45f)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio13)
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconoAvance(Icons.Filled.BarChart)
-                Spacer(Modifier.width(9.dp))
+                IconoGui(Icons.Filled.BarChart, scheme.primary, 26.dp, 16.dp)
+                Spacer(Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Estadísticas académicas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Tu recorrido, resumen y desempeño", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Text("Estadísticas académicas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("Tu recorrido, resumen y desempeño", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = scheme.onSurfaceVariant)
                 }
             }
 
             Text("Semestres", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 (1..10).forEach { semestre ->
                     val completo = programa.semestreCompletado(semestre)
                     val seleccionado = semestreSeleccionado == semestre
                     Surface(
                         modifier = Modifier
-                            .widthIn(min = 48.dp)
-                            .heightIn(min = 48.dp)
+                            .weight(1f)
+                            .heightIn(min = 30.dp)
                             .semantics { stateDescription = when { completo -> "Completado"; semestre == programa.semestreEnCurso() -> "En curso"; else -> "Pendiente" } + if (seleccionado) ", seleccionado" else "" }
                             .clip(RoundedCornerShape(7.dp))
                             .clickable(role = Role.Button) {
@@ -382,8 +383,8 @@ private fun TarjetaEstadisticasAcademicas(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = semestre.toString(),
-                                modifier = Modifier.padding(8.dp),
-                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(vertical = 5.dp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1
                             )
@@ -400,18 +401,18 @@ private fun TarjetaEstadisticasAcademicas(
                     onCambiarEstado = { onCambiarEstadoSemestre(semestre, it) }
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)) {
-                    Surface(Modifier.size(8.dp), shape = RoundedCornerShape(50), color = verde) {}
-                    Text("Completado", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Surface(Modifier.size(6.dp), shape = RoundedCornerShape(50), color = verde) {}
+                    Text("Completado", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = scheme.onSurfaceVariant)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)) {
-                    Surface(Modifier.size(8.dp), shape = RoundedCornerShape(50), color = scheme.primary) {}
-                    Text("En curso", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Surface(Modifier.size(6.dp), shape = RoundedCornerShape(50), color = scheme.primary) {}
+                    Text("En curso", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = scheme.onSurfaceVariant)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)) {
-                    Surface(Modifier.size(8.dp), shape = RoundedCornerShape(50), color = rojo) {}
-                    Text("Pendiente", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Surface(Modifier.size(6.dp), shape = RoundedCornerShape(50), color = rojo) {}
+                    Text("Pendiente", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = scheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.weight(1f))
                 Text("$semestresCompletados/10", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -593,19 +594,19 @@ private fun EstadisticaMini(
         color = scheme.primary.copy(alpha = 0.045f),
         border = EstiloGui.borde(scheme.outlineVariant, 0.35f)
     ) {
-        Row(Modifier.fillMaxWidth().padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconoAvance(when (titulo) {
+        Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconoGui(when (titulo) {
                 "Promedio general" -> IconosAcademicosGui.School
                 "Nota más alta" -> IconosAcademicosGui.Star
                 "Nota más baja" -> Icons.Filled.KeyboardArrowDown
                 "Asignaturas aprobadas" -> Icons.Filled.Layers
                 "Créditos aprobados" -> IconosAcademicosGui.EmojiEvents
                 else -> Icons.Filled.TrackChanges
-            })
-            Spacer(Modifier.width(8.dp))
+            }, scheme.primary, 25.dp, 15.dp)
+            Spacer(Modifier.width(5.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio2)) {
-                Text(titulo, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, minLines = 2)
-                Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = if (destacado) scheme.primary else scheme.onSurface)
+                Text(titulo, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp), color = scheme.onSurfaceVariant, minLines = 1)
+                Text(valor, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 21.sp), fontWeight = FontWeight.ExtraBold, color = if (destacado) scheme.primary else scheme.onSurface)
             }
         }
     }

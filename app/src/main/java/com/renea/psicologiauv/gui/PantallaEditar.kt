@@ -729,7 +729,7 @@ fun PantallaPerfil(
                     ),
 
             verticalArrangement =
-                Arrangement.spacedBy(EstiloGui.espacio6)
+                Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
 
 
@@ -780,8 +780,6 @@ fun PantallaPerfil(
             )
 
 
-            Spacer(Modifier.height(6.dp))
-
             // ============================================================
             // ATAJOS A PENSUM, PRÁCTICAS Y TRABAJO DE GRADO
             // ============================================================
@@ -804,7 +802,6 @@ fun PantallaPerfil(
                 onGestionarTareas = { asignaturaTareasSolicitada = it }
             )
 
-            Spacer(Modifier.height(8.dp))
             ModuloTareas(
                 contexto = contexto,
                 viewModel = viewModel,

@@ -911,11 +911,11 @@ private fun CaraCuboSemestre(
                 elevation = EstiloGui.elevacion2(),
                 border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.4f)
             ) {
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)).padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Asignatura", Modifier.weight(1.65f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Text("Código", Modifier.weight(0.65f), style = MaterialTheme.typography.labelSmall)
-                    Text("Cr", Modifier.weight(0.25f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                    Text("Nota", Modifier.weight(0.45f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Asignatura", Modifier.weight(1.80f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("Código", Modifier.weight(0.65f), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp))
+                    Text("Cr", Modifier.weight(0.20f), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp), textAlign = TextAlign.Center)
+                    Text("Nota", Modifier.weight(0.35f), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp), textAlign = TextAlign.Center)
                 }
                 materias.forEachIndexed { index, materia ->
                     if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 10.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
@@ -936,14 +936,14 @@ private fun MateriaCompacta(
     onClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(materia.nombre, Modifier.weight(1.65f).padding(end = 5.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-        Text(materia.codigo.trim(), Modifier.weight(0.65f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(materia.creditos.toString(), Modifier.weight(0.25f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-        Column(Modifier.weight(0.45f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(materia.textoNota(), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+        Text(materia.nombre, Modifier.weight(1.80f).padding(end = 5.dp), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp), fontWeight = FontWeight.Medium)
+        Text(materia.codigo.trim(), Modifier.weight(0.65f), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(materia.creditos.toString(), Modifier.weight(0.20f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp), textAlign = TextAlign.Center)
+        Column(Modifier.weight(0.35f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(materia.textoNota(), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp), fontWeight = FontWeight.SemiBold)
             if (materia.aprobo()) Icon(Icons.Default.CheckCircle, contentDescription = "Asignatura aprobada", modifier = Modifier.size(12.dp), tint = AprobadoColor)
         }
     }

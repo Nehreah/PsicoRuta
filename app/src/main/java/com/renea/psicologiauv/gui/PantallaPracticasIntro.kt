@@ -78,40 +78,12 @@ fun PantallaPracticasIntro(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio16)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
-            ) {
-                Surface(
-                    modifier = Modifier.size(48.dp),
-                    shape = EstiloGui.radio15,
-                    color = scheme.primary.copy(alpha = 0.10f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = IconosAcademicosGui.Work,
-                            contentDescription = null,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(27.dp)
-                        )
-                    }
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Prácticas Profesionales",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface
-                    )
-                    Text(
-                        text = "Aprovecha tu formación",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant
-                    )
-                }
-            }
+            EncabezadoGui(
+                "Prácticas Profesionales", "Aprovecha tu formación", IconosAcademicosGui.Work,
+                scheme.primary, scheme.onSurface, scheme.onSurfaceVariant,
+                MaterialTheme.typography.bodyLarge.copy(fontSize = EstiloGui.texto20), TextoCuerpo,
+                48.dp, 28.dp, EstiloGui.radio14, 8.dp, 18.dp, 12.dp
+            )
 
             Text(
                 text = "Las prácticas profesionales son el espacio en el que integras los conocimientos, habilidades y competencias desarrolladas bajo la supervisión profesional.",

@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -257,15 +258,16 @@ fun PantallaTrabajoGrado(
 @Composable
 private fun RequisitoInicial(pendientes: List<String>) {
     val scheme = MaterialTheme.colorScheme
-    val tinta = colorTinta()
+    val oscuro = scheme.surface.luminance() < 0.5f
     val cumple = pendientes.isEmpty()
+    val tinta = if (cumple) { if (oscuro) Color(0xFFB9EAC7) else Color(0xFF205C35) } else scheme.onErrorContainer
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = EstiloGui.radio16,
-        color = if (cumple) colorEstado(true).copy(alpha = .10f) else scheme.surface,
-        border = EstiloGui.borde(scheme.outlineVariant, 0.45f),
-        shadowElevation = 2.dp
+        color = if (cumple) { if (oscuro) Color(0xFF203C2B) else Color(0xFFE4F3E8) } else scheme.errorContainer,
+        contentColor = tinta,
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -279,14 +281,14 @@ private fun RequisitoInicial(pendientes: List<String>) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Cumples",
-                        tint = colorEstado(true),
+                        tint = tinta,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = "Cumples con todas las asignaturas básicas para iniciar el ciclo de Trabajo de Grado",
                         modifier = Modifier.weight(1f),
                         style = TextoCuerpo,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         color = tinta
                     )
                 }
@@ -294,11 +296,14 @@ private fun RequisitoInicial(pendientes: List<String>) {
                 Text(
                     text = if (pendientes.size == 1) "Te falta aprobar:" else "Te faltan por aprobar:",
                     style = TextoCuerpo,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     color = tinta
                 )
                 pendientes.forEach { nombre ->
-                    FilaRequisito(nombre = nombre, aprobada = false)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Pendiente", tint = tinta, modifier = Modifier.size(16.dp))
+                        Text(nombre, modifier = Modifier.weight(1f), style = TextoCuerpo, color = tinta)
+                    }
                 }
             }
         }
