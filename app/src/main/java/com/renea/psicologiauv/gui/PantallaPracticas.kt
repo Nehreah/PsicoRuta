@@ -25,6 +25,9 @@ import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -134,6 +137,7 @@ fun PantallaPracticas(
             // ================================================================
             // ASIGNATURAS NECESARIAS — lista compacta y editable
             // ================================================================
+            var expandidoBasicas by rememberSaveable { mutableStateOf(true) }
             TarjetaGui(
                 modifier = Modifier.fillMaxWidth(),
                 shape = EstiloGui.radio18,
@@ -148,7 +152,7 @@ fun PantallaPracticas(
                     verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().clickable { expandidoBasicas = !expandidoBasicas },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconoPracticas(IconosAcademicosGui.School)
@@ -163,8 +167,14 @@ fun PantallaPracticas(
                         IconButton(onClick = { moduloInformacion = "Asignaturas básicas" }) {
                             Icon(Icons.Filled.Info, contentDescription = "Información sobre asignaturas básicas", tint = scheme.primary)
                         }
+                    Icon(
+                        imageVector = if (expandidoBasicas) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = if (expandidoBasicas) "Contraer módulo" else "Desplegar módulo",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     }
 
+                if (expandidoBasicas) {
                 val requisitos = listOf(
                     Triple("Ética del ejercicio profesional", programa.requisitosPracticasEtica(), asignaturasEstudiante.find { it.codigo == "402203M" }),
                     Triple("Eval. y Diagnóstico Psicológico", programa.requisitosPracticasDiagnostico(), asignaturasEstudiante.find { it.codigo == "402204M" }),
@@ -208,6 +218,7 @@ fun PantallaPracticas(
                             }
                         }
                     }
+                }
                 }
             }
             }
@@ -297,11 +308,7 @@ fun PantallaPracticas(
 
                             }
 
-                            Text(
-                                text = "›",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = secondaryText
-                            )
+
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -543,6 +550,7 @@ private fun BarrasLineasProfesionalesPracticas(
     onMateriaClick: (Asignatura) -> Unit,
     onInfoClick: () -> Unit
 ) {
+    var expandido by rememberSaveable { mutableStateOf(true) }
     val scheme = MaterialTheme.colorScheme
     val lineas = listOf(
         "Social",
@@ -566,7 +574,7 @@ private fun BarrasLineasProfesionalesPracticas(
                 .padding(horizontal = 11.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.fillMaxWidth().clickable { expandido = !expandido }, verticalAlignment = Alignment.CenterVertically) {
                 IconoPracticas(IconosAcademicosGui.Groups)
                 Spacer(Modifier.width(9.dp))
                 Text(
@@ -579,9 +587,15 @@ private fun BarrasLineasProfesionalesPracticas(
                 IconButton(onClick = onInfoClick) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre líneas profesionales", tint = scheme.primary)
                 }
+                    Icon(
+                        imageVector = if (expandido) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = if (expandido) "Contraer módulo" else "Desplegar módulo",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
             }
 
-            Row(
+            if (expandido) {
+                Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
             ) {
@@ -615,6 +629,7 @@ private fun BarrasLineasProfesionalesPracticas(
                     }
                 }
             }
+                }
         }
     }
 }
@@ -628,6 +643,7 @@ private fun BarrasElectivasPracticas(
     onMateriaClick: (Asignatura) -> Unit,
     onInfoClick: () -> Unit
 ) {
+    var expandido by rememberSaveable { mutableStateOf(true) }
     val scheme = MaterialTheme.colorScheme
     val estados = (estadosComplementarias + estadosProfesionales).take(6).let { lista ->
         if (lista.size >= 6) lista else lista + List(6 - lista.size) { false }
@@ -649,7 +665,7 @@ private fun BarrasElectivasPracticas(
                 .padding(horizontal = 11.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.fillMaxWidth().clickable { expandido = !expandido }, verticalAlignment = Alignment.CenterVertically) {
                 IconoPracticas(IconosAcademicosGui.Description)
                 Spacer(Modifier.width(9.dp))
                 Text(
@@ -662,9 +678,15 @@ private fun BarrasElectivasPracticas(
                 IconButton(onClick = onInfoClick) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre asignaturas electivas", tint = scheme.primary)
                 }
+                    Icon(
+                        imageVector = if (expandido) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = if (expandido) "Contraer módulo" else "Desplegar módulo",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
             }
 
-            Row(
+            if (expandido) {
+                Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
             ) {
@@ -707,6 +729,7 @@ private fun BarrasElectivasPracticas(
                 color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+                }
         }
     }
 }
@@ -722,6 +745,7 @@ private fun BarrasProgresoPracticas(
     onBarClick: ((Int) -> Unit)? = null,
     onInfoClick: () -> Unit
 ) {
+    var expandido by rememberSaveable { mutableStateOf(true) }
     val scheme = MaterialTheme.colorScheme
     val progreso = creditos.coerceIn(0, creditosTotales)
     val completo = creditos >= creditosTotales && creditosTotales > 0
@@ -741,7 +765,7 @@ private fun BarrasProgresoPracticas(
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().clickable { expandido = !expandido },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -764,9 +788,15 @@ private fun BarrasProgresoPracticas(
                 IconButton(onClick = onInfoClick) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre $titulo", tint = scheme.primary)
                 }
+                    Icon(
+                        imageVector = if (expandido) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = if (expandido) "Contraer módulo" else "Desplegar módulo",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
             }
-            Text(
+            if (expandido) {
+                Text(
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.End,
                     text = "$progreso / $creditosTotales",
@@ -795,6 +825,7 @@ private fun BarrasProgresoPracticas(
                     ) {}
                 }
             }
+                }
         }
     }
 }
