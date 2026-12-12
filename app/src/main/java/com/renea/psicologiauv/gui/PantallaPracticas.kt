@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -137,7 +138,7 @@ fun PantallaPracticas(
             // ================================================================
             // ASIGNATURAS NECESARIAS — lista compacta y editable
             // ================================================================
-            var expandidoBasicas by rememberSaveable { mutableStateOf(true) }
+            var expandidoBasicas by rememberSaveable { mutableStateOf(false) }
             TarjetaGui(
                 modifier = Modifier.fillMaxWidth(),
                 shape = EstiloGui.radio18,
@@ -164,7 +165,8 @@ fun PantallaPracticas(
                             color = text,
                             modifier = Modifier.weight(1f)
                         )
-                        IconButton(onClick = { moduloInformacion = "Asignaturas básicas" }) {
+                        if (!expandidoBasicas) IndicadorModuloPracticas(programa.requisitosPracticasEtica() && programa.requisitosPracticasDiagnostico() && programa.requisitosPracticasFundamentacionI() && programa.requisitosPracticasFundamentacionII())
+                IconButton(onClick = { moduloInformacion = "Asignaturas básicas" }) {
                             Icon(Icons.Filled.Info, contentDescription = "Información sobre asignaturas básicas", tint = scheme.primary)
                         }
                     Icon(
@@ -550,7 +552,7 @@ private fun BarrasLineasProfesionalesPracticas(
     onMateriaClick: (Asignatura) -> Unit,
     onInfoClick: () -> Unit
 ) {
-    var expandido by rememberSaveable { mutableStateOf(true) }
+    var expandido by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val lineas = listOf(
         "Social",
@@ -584,6 +586,7 @@ private fun BarrasLineasProfesionalesPracticas(
                     color = scheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
+                if (!expandido) IndicadorModuloPracticas(lineas.all { avanceLineas.containsKey(if (it == "Clínica") "Clínica/NeuroClínica" else it) })
                 IconButton(onClick = onInfoClick) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre líneas profesionales", tint = scheme.primary)
                 }
@@ -643,7 +646,7 @@ private fun BarrasElectivasPracticas(
     onMateriaClick: (Asignatura) -> Unit,
     onInfoClick: () -> Unit
 ) {
-    var expandido by rememberSaveable { mutableStateOf(true) }
+    var expandido by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val estados = (estadosComplementarias + estadosProfesionales).take(6).let { lista ->
         if (lista.size >= 6) lista else lista + List(6 - lista.size) { false }
@@ -675,6 +678,7 @@ private fun BarrasElectivasPracticas(
                     color = scheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
+                if (!expandido) IndicadorModuloPracticas(estados.count { it } >= 4)
                 IconButton(onClick = onInfoClick) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre asignaturas electivas", tint = scheme.primary)
                 }
@@ -745,7 +749,7 @@ private fun BarrasProgresoPracticas(
     onBarClick: ((Int) -> Unit)? = null,
     onInfoClick: () -> Unit
 ) {
-    var expandido by rememberSaveable { mutableStateOf(true) }
+    var expandido by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val progreso = creditos.coerceIn(0, creditosTotales)
     val completo = creditos >= creditosTotales && creditosTotales > 0
@@ -785,6 +789,7 @@ private fun BarrasProgresoPracticas(
                     )
                 }
 
+                if (!expandido) IndicadorModuloPracticas(completo)
                 IconButton(onClick = onInfoClick) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre $titulo", tint = scheme.primary)
                 }
@@ -982,6 +987,30 @@ private fun calcularDatosPracticas(
 // ========================================================================
 // BANNER DE ESTADO (cumple / no cumple)
 // ========================================================================
+
+@Composable
+private fun IndicadorModuloPracticas(cumple: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val oscuro = scheme.surface.luminance() < 0.5f
+    val fondo = if (cumple) {
+        if (oscuro) Color(0xFF173D29) else Color(0xFFDCEFE2)
+    } else scheme.errorContainer
+    val tinta = if (cumple) {
+        if (oscuro) Color(0xFF9DE5B4) else Color(0xFF146C36)
+    } else scheme.onErrorContainer
+    Surface(shape = RoundedCornerShape(50), color = fondo) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Icon(if (cumple) Icons.Filled.CheckCircle else Icons.Filled.Close,
+                contentDescription = null, tint = tinta, modifier = Modifier.size(13.dp))
+            Text(if (cumple) "Cumple" else "No cumple", color = tinta,
+                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
 
 @Composable
 private fun BannerEstado(texto: String, cumple: Boolean) {
