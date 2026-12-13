@@ -83,7 +83,7 @@ fun PantallaPensum(
         programa.areasDelEstudiante()
     }
 
-    val asignaturasFiltradas = programa.asignaturasFiltradas(
+    val asignaturasFiltradas = programa.asignaturasVisualesPensum(
         filtroArea = filtroArea,
         soloAprobadas = filtroAprobado
     )
@@ -159,7 +159,7 @@ fun PantallaPensum(
 
             if (
                 porSemestre
-                    .filterKeys { it in 1..11 }
+                    .filterKeys { it > 0 && it != 99 }
                     .isEmpty()
             ) {
 
@@ -268,6 +268,7 @@ internal fun RequisitosPlanInicio(viewModel: ControlV) {
             BarrasIdiomasPensum(
                 materiaIdiomaI = programa.materiaIdiomaActiva(datosIdiomas.idiomasICandidatas),
                 materiaIdiomaII = programa.materiaIdiomaActiva(datosIdiomas.idiomasIICandidatas),
+                idiomasAdicionales = programa.estudiante?.asignaturas.orEmpty().filter { it.esIdioma() && it.nivelIdiomaReal() !in listOf(1, 2) },
                 onInfoClick = { moduloInformacion = "Idiomas" },
                 onMateriaClick = { materia -> materiaSeleccionada = materia }
             )
@@ -454,11 +455,11 @@ private fun CuboSemestres(
     // Al entrar al Pensum, abrir el semestre que todavía está en curso.
     // Si el progreso cambia y el semestre inicial calculado cambia, actualizarlo.
     var semestreActual by rememberSaveable(semestreInicial) {
-        mutableIntStateOf(semestreInicial.coerceIn(1, 11))
+        mutableIntStateOf(semestreInicial.coerceIn(1, programa.semestresDelPlan().last()))
     }
 
     fun seleccionarSemestre(semestre: Int) {
-        semestreActual = semestre.coerceIn(1, 11)
+        semestreActual = semestre.coerceIn(1, programa.semestresDelPlan().last())
     }
 
     val materiasActuales = porSemestre[semestreActual].orEmpty()
@@ -598,7 +599,7 @@ private fun CaraCuboSemestre(
                         }
                     }
                 }
-                Text("${materias.size} Asignaturas · ${materias.sumOf { it.creditos }} Créditos",
+                Text("${materias.size} Asignaturas · ${programa.creditosEncabezadoSemestre(semestre)} Créditos",
                     style = TipografiaGui.secundario, color = scheme.onSurfaceVariant)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -653,7 +654,7 @@ private fun CaraCuboSemestre(
                 }
             }
         } else {
-            TablaPensumGui(materias, onMateriaClick)
+            TablaPensumGui(materias, onMateriaClick, esHistorica = programa::esIdiomaHistoricoPensum)
         }
     }
 }
@@ -1471,7 +1472,7 @@ private fun DialogoEditarAsignatura(
     ) {
 
         mutableStateOf(
-            materia.semestre.toString()
+            materia.textoSemestre()
         )
     }
 
@@ -1519,7 +1520,7 @@ private fun DialogoEditarAsignatura(
     ) {
 
         mutableStateOf(
-            materia.creditos.toString()
+            if (materia.esIdioma() && materia.codigo.isBlank()) "" else materia.creditos.toString()
         )
     }
 
@@ -1791,7 +1792,7 @@ private fun DialogoEditarAsignatura(
                         ?: if (notaTexto.isBlank() && materia.notaEspecial != null) 0f else materia.nota
                     viewModel.editarMateria(
                         materia = materia,
-                        semestre = semestreTexto.toIntOrNull() ?: materia.semestre,
+                        semestre = if (semestreTexto.trim() == "-") materia.semestre.takeIf { it <= 0 } ?: -1 else semestreTexto.toIntOrNull() ?: materia.semestre,
                         nota = nota,
                         marca = notaEspecialSeleccionada,
                         nombre = if (esElectiva) nombreTexto else materia.nombre,

@@ -22,10 +22,12 @@ internal class DocumentosAcademicos(
     fun carpetaInicial(): Uri? = descargas.uriInicial()
 
     suspend fun leerTabulado(uri: Uri, programa: ProgramaM): PropuestaSira? {
-        val (texto, electivas, deporte) = withContext(Dispatchers.IO) {
-            Triple(lector.extraerTexto(uri), json.leerElectivasProfesionales(), json.leerDeporteFormativo())
+        val texto = withContext(Dispatchers.IO) { lector.extraerTexto(uri) }
+        val (electivas, deporte, ingles) = withContext(Dispatchers.IO) {
+            Triple(json.leerElectivasProfesionales(), json.leerDeporteFormativo(), json.leerAsignaturasIngles())
         }
-        return withContext(Dispatchers.Default) { prepararImportacionSira(texto, programa, electivas, deporte) }
+        val constitucion = withContext(Dispatchers.IO) { json.leerAsignaturasConstitucion() }
+        return withContext(Dispatchers.Default) { prepararImportacionSira(texto, programa, electivas, deporte, ingles, constitucion) }
     }
 
     suspend fun leerRespaldo(uri: Uri): Estudiante =

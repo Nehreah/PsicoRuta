@@ -85,7 +85,7 @@ internal class PerfilAcademico(
     }
 
     private fun calcularEstado(estudiante: Estudiante): EstadoPerfil.Disponible {
-        val sincronizado = estudiante.sincronizarComplementarias()
+        val sincronizado = com.renea.psicologiauv.academico.sira.ReglaIngles.normalizar(estudiante).sincronizarComplementarias()
         val programa = ProgramaM(estudiante = sincronizado)
         val horario = resolverHorario(sincronizado, programa.semestreEnCurso()) ?: sincronizado.horario
         val conHorario = sincronizado.copy(horario = horario)

@@ -259,7 +259,8 @@ private fun TarjetaEstadisticasAcademicas(
     val aprobadas = asignaturas.count { it.aprobo() }
     // Misma fuente que la tarjeta héroe: créditos que cuentan para la carrera (con topes por área).
     val creditosAprobados = programa.creditosQueSirvenParaCarrera()
-    val semestresCompletados = (1..10).count { programa.semestreCompletado(it) }
+    val semestres = programa.semestresDelPlan()
+    val semestresCompletados = semestres.count { programa.semestreCompletado(it) }
     val rojo = Color(0xFFC62828)
     val verde = Color(0xFF2E7D32)
     val enCurso = if (scheme.surface.luminance() < .5f) Color(0xFFF4F2F6) else Color(0xFF4C4C56)
@@ -282,7 +283,8 @@ private fun TarjetaEstadisticasAcademicas(
 
             Text("Semestres", style = TipografiaGui.tituloFila)
             SemestresAvanceGui(
-                completados = (1..10).filter { programa.semestreCompletado(it) }.toSet(),
+                semestres = semestres,
+                completados = semestres.filter { programa.semestreCompletado(it) }.toSet(),
                 semestreActual = semestreActual,
                 seleccionado = semestreSeleccionado,
                 verde = verde, rojo = rojo, enCurso = enCurso,
@@ -302,7 +304,7 @@ private fun TarjetaEstadisticasAcademicas(
                 LeyendaAvanceGui("Completado", verde)
                 LeyendaAvanceGui("En curso", enCurso)
                 LeyendaAvanceGui("Pendiente", rojo)
-                Text("$semestresCompletados/10", style = TipografiaGui.estado, fontWeight = FontWeight.Bold)
+                Text("$semestresCompletados/${semestres.size}", style = TipografiaGui.estado, fontWeight = FontWeight.Bold)
             }
 
             val estadisticas = listOf(
@@ -740,7 +742,7 @@ private fun DialogoEditarIdioma(
     }
 
     var semestreTexto by remember(materia.semestre) {
-        mutableStateOf(materia.semestre.toString())
+        mutableStateOf(materia.textoSemestre())
     }
 
     var notaTexto by remember(materia.nota) {
@@ -931,7 +933,7 @@ private fun DialogoEditarIdioma(
             Button(
                 shape = RoundedCornerShape(50),
                 onClick = {
-                    val nuevoSemestre = semestreTexto.toIntOrNull()
+                    val nuevoSemestre = if (semestreTexto.trim() == "-") materia.semestre.takeIf { it <= 0 } ?: -1 else semestreTexto.toIntOrNull()
                     val nuevaNota = notaTexto.toFloatOrNull()
                     val codigoValido = codigoTexto.isNotBlank()
 

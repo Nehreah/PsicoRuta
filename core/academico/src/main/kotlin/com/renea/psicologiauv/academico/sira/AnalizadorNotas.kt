@@ -403,17 +403,86 @@ object AnalizadorNotas {
             } else if (codigo !in enCurso) {
                 continue
             }
+            val creditos = extraerCreditosTrasCodigo(textoNormalizado, codigo)
             resultado.add(
                 AsignaturaNoSincronizada(
                     codigo = codigo,
-                    nombre = extraerNombreTrasCodigo(textoNormalizado, codigo) ?: "Asignatura $codigo",
+                    nombre = extraerNombreTrasCodigo(textoNormalizado, codigo)
+                        ?.let(::formatearNombreAsignatura) ?: "Asignatura $codigo",
                     nota = nota,
                     semestre = semestres[codigo],
-                    creditos = extraerCreditosTrasCodigo(textoNormalizado, codigo) ?: 3
+                    creditos = creditos ?: 3,
+                    creditosConfirmados = creditos != null
                 )
             )
         }
         return resultado
+    }
+
+    // Conserva los números romanos de niveles y aplica inicial mayúscula al resto.
+    private val palabraNombre = Regex("""[\p{L}\p{M}]+""")
+    private val nivelRomano = Regex("""(?:I{1,3}|IV|VI{0,3}|IX|X(?:I{1,3}|IV|VI{0,3}|IX)?|XX)""")
+
+    fun nombreAsignatura(texto: String, codigo: String): String? =
+        extraerNombreTrasCodigo(texto.replace(',', '.'), codigo)?.let(::formatearNombreAsignatura)
+
+    fun creditosAsignatura(texto: String, codigo: String): Int? =
+        extraerCreditosTrasCodigo(texto.replace(',', '.'), codigo)
+
+    /** Códigos con formato de asignatura, incluidos los que aún no figuran en el catálogo. */
+    fun codigosDeAsignatura(texto: String): List<String> = patronCodigoGenerico.findAll(texto)
+        .map { it.value }.filter { it.last().isLetter() }.distinct().toList()
+
+    fun normalizarCodigosDeAsignatura(texto: String): String = patronCodigoGenerico.replace(texto) {
+        it.value.uppercase()
+    }
+
+    fun cantidadPeriodos(texto: String): Int = patronPeriodo.findAll(texto).count()
+
+    /** Bloques independientes del tabulado, con el mismo índice que los créditos SIRA. */
+    internal fun bloquesPorSemestre(texto: String): List<Pair<Int, String>> {
+        val limpio = normalizarCodigosDeAsignatura(texto).replace(',', '.')
+        val periodos = patronPeriodo.findAll(limpio).toList()
+        return periodos.mapIndexed { indice, periodo ->
+            (indice + 1) to limpio.substring(periodo.range.last + 1,
+                periodos.getOrNull(indice + 1)?.range?.first ?: limpio.length)
+                .substringBefore(MARCADOR_RESUMEN_PERIODO).substringBefore(MARCADOR_TOTALES)
+        }
+    }
+
+    /** Totales por periodo, sin perder las asignaturas repetidas. */
+    fun extraerCreditosMatriculadosPorSemestre(
+        texto: String, creditosConocidos: Map<String, Int> = emptyMap()
+    ): Map<Int, Int> {
+        val limpio = normalizarCodigosDeAsignatura(texto).replace(',', '.')
+        val periodos = patronPeriodo.findAll(limpio).toList()
+        return buildMap {
+            for ((indice, periodo) in periodos.withIndex()) {
+                val bloque = limpio.substring(periodo.range.last + 1,
+                    periodos.getOrNull(indice + 1)?.range?.first ?: limpio.length)
+                    .substringBefore(MARCADOR_RESUMEN_PERIODO).substringBefore(MARCADOR_TOTALES)
+                val codigos = (codigosDeAsignatura(bloque) + creditosConocidos.keys.filter {
+                    it.length >= LONGITUD_MINIMA_CODIGO && bloque.contains(it)
+                }).distinct()
+                if (codigos.isEmpty()) continue
+                val notas = extraerNotasPorCodigo(bloque, codigos)
+                val presentes = extraerCodigosPresentes(bloque, codigos).toSet()
+                val matriculadas = codigos.filter {
+                    it in notas || (indice == periodos.lastIndex && it in presentes)
+                }
+                val creditos = matriculadas.map { codigo ->
+                    if ((notas[codigo] as? NotaImportada.Especial)?.esEximida() == true) 0
+                    else creditosAsignatura(bloque, codigo) ?: creditosConocidos[codigo]
+                }
+                if (creditos.all { it != null }) put(indice + 1, creditos.filterNotNull().sum())
+            }
+        }
+    }
+
+    private fun formatearNombreAsignatura(nombre: String): String = palabraNombre.replace(nombre) {
+        val palabra = it.value
+        if (nivelRomano.matches(palabra.uppercase())) palabra.uppercase()
+        else palabra.lowercase().replaceFirstChar { inicial -> inicial.titlecase() }
     }
 
     // Líneas del tabulado que no forman parte del nombre de una asignatura.
@@ -461,23 +530,26 @@ object AnalizadorNotas {
         val fragmento = texto.substring(desde, maxOf(desde, hasta))
 
         fun compactar(crudo: String): String? =
-            // Los nombres de asignaturas solo tienen letras: se corta en el primer número.
-            crudo.takeWhile { !it.isDigit() }
-                .replace(Regex("""\s+"""), " ")
+            crudo.replace(Regex("""\s+"""), " ")
                 .trim(' ', '-', '.', ':', ',')
                 .takeIf { it.length >= 4 }
                 ?.take(80)
 
-        // 1. Patrón completo de la fila (sobre un tramo más largo, por si la
-        //    siguiente fila empieza antes de las columnas).
-        val tramoLargo = texto.substring(desde, minOf(texto.length, desde + 250))
-        patronNombreFila.find(tramoLargo)?.groupValues?.get(1)?.let { crudo ->
+        // 1. Patrón completo de la fila, sin tomar columnas de otra asignatura.
+        patronNombreFila.find(fragmento)?.groupValues?.get(1)?.let { crudo ->
             compactar(crudo)?.let { return it }
         }
 
         // 2. Líneas con letras después del código.
-        val despues = fragmento.lines().mapNotNull { limpiarLineaNombre(it) }.take(2)
-        compactar(despues.joinToString(" "))?.let { return it }
+        val despues = fragmento.substringBefore(MARCADOR_RESUMEN_PERIODO)
+            .substringBefore(MARCADOR_TOTALES).substringBefore("PERIODO:")
+            .lines().mapNotNull { limpiarLineaNombre(it) }.take(2)
+        val candidato = despues.joinToString(" ")
+            .replace(Regex("""(?i)\s+GR(?:UPO)?[.:\s]*\d.*$"""), "")
+            .replace(Regex("""\s+\d{2}\s+\d{2}\s+.*$"""), "")
+            .replace(Regex("""\s+(?:\d+\s+)?(?:[0-5]\.\d{1,2}|C\.U|E\.?X|A\.P)$""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s+\d+$"""), "")
+        compactar(candidato)?.let { return it }
 
         // 3. Líneas con letras antes del código (nombre impreso encima de la fila).
         val anterior = patronCodigoGenerico.findAll(texto.substring(0, inicio)).lastOrNull()
@@ -485,12 +557,12 @@ object AnalizadorNotas {
         val antes = texto.substring(desdeAnterior, inicio).lines()
             .mapNotNull { limpiarLineaNombre(it) }
             .takeLast(2)
-        return compactar(antes.joinToString(" "))
+        return compactar(antes.joinToString(" ").takeWhile { !it.isDigit() })
     }
 
-    private val patronCreditosConNota = Regex("""\b([0-9])\s+(?:[0-5]\.\d{1,2}|C\.U|E\.?X|A\.P)\b""", RegexOption.IGNORE_CASE)
-    private val patronCreditosColumnas = Regex("""\d{2}\s+[A-Za-z]\s+[A-Za-z]{2}\s+([1-9])\b""")
-    private val patronCreditosFinFila = Regex("""(?<![\w.])([1-9])\s*$""", RegexOption.MULTILINE)
+    private val patronCreditosConNota = Regex("""(?<![\w.])([0-9])\s+(?:[0-5]\.\d{1,2}|C\.U|E\.?X|A\.P)\b""", RegexOption.IGNORE_CASE)
+    private val patronCreditosColumnas = Regex("""\d{2}\s+[A-Za-z]\s+[A-Za-z]{2}\s+([0-9])\b""")
+    private val patronCreditosFinFila = Regex("""(?<![\w.])([0-9])\s*$""")
 
     private fun extraerCreditosTrasCodigo(texto: String, codigo: String): Int? {
         val inicio = texto.lastIndexOf(codigo)
@@ -501,10 +573,14 @@ object AnalizadorNotas {
         val fragmento = texto.substring(desde, maxOf(desde, hasta))
             .substringBefore(MARCADOR_RESUMEN_PERIODO)
             .substringBefore(MARCADOR_TOTALES)
+            .substringBefore("PERIODO:")
 
-        return patronCreditosConNota.find(fragmento)?.groupValues?.get(1)?.toIntOrNull()
-            ?: patronCreditosColumnas.find(fragmento)?.groupValues?.get(1)?.toIntOrNull()
-            ?: patronCreditosFinFila.find(fragmento)?.groupValues?.get(1)?.toIntOrNull()
+        return patronCreditosColumnas.find(fragmento)?.groupValues?.get(1)?.toIntOrNull()
+            ?: patronCreditosConNota.find(fragmento)?.groupValues?.get(1)?.toIntOrNull()
+            ?: patronCreditosFinFila.find(fragmento)?.takeUnless {
+                patronGrupoExplicito.find(fragmento)?.range?.last == it.range.first ||
+                    patronGrupoPrefijado.find(fragmento)?.range?.last == it.range.first
+            }?.groupValues?.get(1)?.toIntOrNull()
     }
 
     /**

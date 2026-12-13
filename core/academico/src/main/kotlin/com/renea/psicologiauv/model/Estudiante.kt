@@ -2,9 +2,8 @@ package com.renea.psicologiauv.model
 
 import kotlinx.serialization.Serializable
 import com.renea.psicologiauv.academico.sira.ReglaEspanol
+import com.renea.psicologiauv.academico.sira.ReglaConstitucion
 
-/** Último semestre que muestra la grilla del pensum. */
-private const val SEMESTRE_MAXIMO_PENSUM = 11
 
 @Serializable
 data class Estudiante(
@@ -15,7 +14,11 @@ data class Estudiante(
     val asignaturas: List<Asignatura>,
     val horario: List<AsignaturaHorario> = emptyList(),
     val semestresManuales: Map<Int, Boolean> = emptyMap(),
-    val matriculaSira: Map<String, String>? = null
+    val matriculaSira: Map<String, String>? = null,
+    val semestreSiraMaximo: Int = 0,
+    val creditosMatriculadosSira: Map<Int, Int> = emptyMap(),
+    // Historial de idiomas para la matriz únicamente. Nunca se agrega a asignaturas.
+    val historialIdiomasSira: List<Asignatura> = emptyList()
 ) {
 
     fun cambiarNombre(nuevoNombre: String): Estudiante =
@@ -60,6 +63,7 @@ data class Estudiante(
         nota: NotaImportada?,
         creditos: Int = 3
     ): Estudiante {
+        require(!ReglaConstitucion.esReservada(codigo, nombre)) { "Constitución Política no puede ocupar una electiva complementaria." }
         val indices = asignaturas.indices.filter {
             asignaturas[it].componente.equals("Electiva complementaria", ignoreCase = true)
         }
@@ -140,7 +144,7 @@ data class Estudiante(
         var movidas = 0
         val nuevasAsignaturas = asignaturas.map { asignatura ->
             val cursando = asignatura.codigo.trim().uppercase() in enCurso && asignatura.sinNota()
-            if (cursando && asignatura.semestre != semestreActual) {
+            if (cursando && !asignatura.esIdioma() && asignatura.semestre > 0 && asignatura.semestre != 99 && asignatura.semestre != semestreActual) {
                 val movida = asignatura.cambiarSemestre(semestreActual)
                 if (movida.semestre != asignatura.semestre) movidas++
                 movida
@@ -155,11 +159,7 @@ data class Estudiante(
      * Ubica cada asignatura en el semestre SIRA en el que se cursó (cada
      * periodo del tabulado es un semestre, contando desde 1).
      *
-     * - Solo se tocan las asignaturas que hoy viven en la grilla del pensum
-     *   (semestre 1..11). Las que usan semestres estructurales (0 = trabajo de
-     *   grado y actividades complementarias, 99 = idiomas) se respetan.
-     * - Un semestre SIRA mayor a [SEMESTRE_MAXIMO_PENSUM] se ubica en el último
-     *   semestre del pensum, para que la asignatura no desaparezca de la grilla.
+     * Se conservan las asignaturas estructurales; los periodos reales no se recortan.
      * - Cuando el semestre SIRA coincide con el del pensum no cambia nada.
      *
      * Devuelve el nuevo [Estudiante] y la cantidad de asignaturas que cambiaron
@@ -172,10 +172,13 @@ data class Estudiante(
         var cambiadas = 0
         val nuevas = asignaturas.map { asignatura ->
             val semestreSira = porCodigo[asignatura.codigo.trim().uppercase()]
-            if (semestreSira == null || asignatura.semestre !in 1..SEMESTRE_MAXIMO_PENSUM) {
+            if (asignatura.semestre == 99) {
+                cambiadas++
+                asignatura.copy(semestre = -1)
+            } else if (semestreSira == null || asignatura.semestre == 0 || asignatura.esIdioma()) {
                 asignatura
             } else {
-                val movida = asignatura.cambiarSemestre(semestreSira.coerceAtMost(SEMESTRE_MAXIMO_PENSUM))
+                val movida = asignatura.cambiarSemestre(semestreSira)
                 if (movida.semestre != asignatura.semestre) cambiadas++
                 movida
             }

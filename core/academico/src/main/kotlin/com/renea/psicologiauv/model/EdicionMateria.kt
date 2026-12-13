@@ -1,5 +1,7 @@
 package com.renea.psicologiauv.model
 
+import com.renea.psicologiauv.academico.sira.ReglaConstitucion
+
 data class EdicionMateria(
     val nombre: String,
     val codigo: String,
@@ -11,7 +13,7 @@ data class EdicionMateria(
 fun Estudiante.editarMateria(original: Asignatura, edicion: EdicionMateria): Estudiante {
     val indice = asignaturas.indexOfFirst { it === original }
     require(indice >= 0) { "La asignatura cambió. Vuelve a abrirla antes de guardar." }
-    require(edicion.semestre == original.semestre || edicion.semestre in 0..15) { "Semestre fuera de rango." }
+    require(edicion.semestre == original.semestre || (edicion.semestre >= -1 && edicion.semestre != 99)) { "Semestre fuera de rango." }
     require(edicion.creditos == original.creditos || edicion.creditos >= 0) { "Los créditos no pueden ser negativos." }
 
     val nombre = if (edicion.nombre == original.nombre) original.nombre else edicion.nombre.trim()
@@ -24,12 +26,16 @@ fun Estudiante.editarMateria(original: Asignatura, edicion: EdicionMateria): Est
     }
 
     var editada = original.cambiarNombre(nombre).cambiarCodigo(codigo)
+    require(!editada.componente.equals("Electiva complementaria", true) ||
+        !ReglaConstitucion.esReservada(editada.codigo, editada.nombre)) {
+        "Constitución Política no puede ocupar una electiva complementaria."
+    }
     if (!editada.codigo.equals(original.codigo, ignoreCase = true)) {
         require(asignaturas.none { it !== original && it.codigo.trim().equals(editada.codigo, ignoreCase = true) }) {
             "Ya existe una asignatura con ese código."
         }
     }
-    editada = editada.cambiarSemestre(edicion.semestre)
+    editada = editada.cambiarSemestre(if (edicion.semestre == 99) -1 else edicion.semestre)
     if (original.esElectivaOIdioma() && edicion.creditos != original.creditos) {
         editada = editada.cambiarCreditos(edicion.creditos)
     }
@@ -72,7 +78,7 @@ fun Estudiante.agregarComplemento(
 ): Estudiante {
     val clave = codigo?.trim() ?: siguienteCodigoComplementario()
     require(nombre.isNotBlank() && clave.isNotEmpty()) { "Completa el nombre y el código." }
-    require(creditos >= 0 && semestre in 0..15) { "Revisa los créditos y el semestre." }
+    require(creditos >= 0 && semestre >= 0 && semestre != 99) { "Revisa los créditos y el semestre." }
     require(asignaturas.none { it.codigo.trim().equals(clave, ignoreCase = true) }) {
         "Ya existe una asignatura con ese código."
     }

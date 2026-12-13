@@ -147,7 +147,8 @@ internal fun BarrasIdiomasPensum(
     materiaIdiomaI: Asignatura?,
     materiaIdiomaII: Asignatura?,
     onInfoClick: () -> Unit,
-    onMateriaClick: (Asignatura) -> Unit
+    onMateriaClick: (Asignatura) -> Unit,
+    idiomasAdicionales: List<Asignatura> = emptyList()
 ) {
     val idiomas = listOf("Idiomas I" to materiaIdiomaI, "Idiomas II" to materiaIdiomaII)
     TarjetaRequisitoPensum("Idiomas", "Nivel de competencia en segunda lengua.",
@@ -156,6 +157,23 @@ internal fun BarrasIdiomasPensum(
             idiomas.forEachIndexed { indice, (nombre, materia) ->
                 if (indice > 0) VerticalDivider(Modifier.fillMaxHeight(), color = MaterialTheme.colorScheme.outlineVariant)
                 NivelIdiomaPensum(nombre, materia, onMateriaClick, Modifier.weight(1f))
+            }
+        }
+        if (idiomasAdicionales.isNotEmpty()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("Idiomas adicionales", style = TipografiaGui.etiqueta)
+            idiomasAdicionales.chunked(2).forEach { fila ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    fila.forEach { materia ->
+                        val titulo = when (materia.nivelIdiomaReal()) {
+                            3 -> "Idiomas III"
+                            4 -> "Idiomas IV"
+                            else -> materia.nombre
+                        }
+                        NivelIdiomaPensum(titulo, materia, onMateriaClick, Modifier.weight(1f))
+                    }
+                    if (fila.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
@@ -168,6 +186,10 @@ private fun NivelIdiomaPensum(nombre: String, materia: Asignatura?, onMateriaCli
     Column(modifier.then(if (materia != null) Modifier.clickable(role = Role.Button) { onMateriaClick(materia) } else Modifier)
         .heightIn(min = 34.dp).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(nombre, style = TipografiaGui.tituloFila)
+        if (materia != null && materia.codigo.isNotBlank()) {
+            if (materia.nombre != nombre) Text(materia.nombre, style = TipografiaGui.etiqueta)
+            Text("${materia.codigo} · ${materia.creditos} cr.", style = TipografiaGui.etiqueta)
+        }
         // El avance aprobado es binario; la matrícula no mide un porcentaje de aprendizaje.
         SegmentoProgresoGui(if (estado == EstadoIdiomaPensum.COMPLETADO) 1f else 0f)
         val oscuro = scheme.surface.luminance() < .5f

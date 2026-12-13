@@ -1,5 +1,7 @@
 package com.renea.psicologiauv.model
 
+import com.renea.psicologiauv.academico.sira.ReglaConstitucion
+
 import com.renea.psicologiauv.academico.sira.ReglaEspanol
 
 /**
@@ -158,14 +160,16 @@ data class ProgramaM(
     fun asignaturasPorSemestre(): Map<Int, List<Asignatura>> =
         estudiante?.asignaturas
             .orEmpty()
-            .filter { it.semestre in 1..11 }
+            .filter { it.semestre > 0 && it.semestre != 99 && !it.esIdioma() }
             .groupBy { it.semestre }
 
     /** Semestres que realmente existen en los datos del estudiante. */
     fun semestresDelPlan(): List<Int> {
         val porSemestre = asignaturasPorSemestre()
-        return (1..10).toList() +
-            if (porSemestre[11].orEmpty().isNotEmpty()) listOf(11) else emptyList()
+        val ultimoIdioma = (estudiante?.asignaturas.orEmpty() + estudiante?.historialIdiomasSira.orEmpty())
+            .filter { it.esIdioma() && it.semestre > 0 && it.semestre != 99 && it.codigo.isNotBlank() }
+            .maxOfOrNull { it.semestre } ?: 0
+        return (1..maxOf(10, porSemestre.keys.maxOrNull() ?: 0, estudiante?.semestreSiraMaximo ?: 0, ultimoIdioma)).toList()
     }
 
     /**
@@ -239,6 +243,23 @@ data class ProgramaM(
     /** Créditos totales del semestre. */
     fun creditosTotalesSemestre(semestre: Int): Int =
         asignaturasPorSemestre()[semestre].orEmpty().sumOf { it.creditos }
+
+    /** Matrícula real si existe, total previsto si todavía no se ha cursado. */
+    fun creditosEncabezadoSemestre(semestre: Int): Int {
+        val perfil = estudiante ?: return 0
+        perfil.creditosMatriculadosSira[semestre]?.let { return it }
+        val materias = perfil.asignaturas.filter { it.semestre == semestre && semestre > 0 && semestre != 99 }
+        val matricula = perfil.matriculaSira?.keys?.map { it.trim().uppercase() }?.toSet()
+        val semestreMatricula = perfil.semestreSiraMaximo.takeIf { it > 0 } ?: semestreEnCurso()
+        val registradas = materias.filter { materia ->
+            !materia.sinNota() || if (matricula != null) {
+                semestre == semestreMatricula && materia.codigo.trim().uppercase() in matricula
+            } else materia.grupo.isNotBlank()
+        }
+        val iniciado = registradas.isNotEmpty() || semestre <= perfil.semestreSiraMaximo ||
+            estadoSemestreManual(semestre) == true
+        return (if (iniciado) registradas else materias).sumOf { it.creditos }
+    }
 
     /** Créditos aprobados del semestre. */
     fun creditosAprobadosSemestre(semestre: Int): Int =
@@ -525,6 +546,32 @@ data class ProgramaM(
         }
 
 
+    /** Proyección de la matriz: no alimenta los cálculos ni modifica el perfil. */
+    fun asignaturasVisualesPensum(filtroArea: String? = null, soloAprobadas: Boolean? = null): List<Asignatura> {
+        val perfil = estudiante ?: return emptyList()
+        fun clave(m: Asignatura) = m.semestre to m.codigo.trim().uppercase()
+        fun visible(m: Asignatura) = m.semestre > 0 && m.semestre != 99 && (!m.esIdioma() || m.codigo.isNotBlank())
+        val reales = perfil.asignaturas.filter(::visible)
+        val historial = perfil.historialIdiomasSira.filter { it.esIdioma() && visible(it) }.distinctBy(::clave)
+        val porClave = historial.associateBy(::clave)
+        val cursos = reales.filter { it.esIdioma() }.distinctBy(::clave).map { materia ->
+            val fila = porClave[clave(materia)]
+            // Una repetición en curso puede conservar la nota de la tentativa anterior
+            // en el registro académico. Para la matriz se muestra el intento de SIRA.
+            if (fila != null && fila.sinNota() && !materia.sinNota() && historial.any {
+                    it.codigo.equals(materia.codigo, true) && it.semestre < materia.semestre
+                }) fila else materia
+        }
+        val clavesReales = cursos.map(::clave).toSet()
+        val filas = reales.filterNot { it.esIdioma() } + cursos + historial.filter { clave(it) !in clavesReales }
+        return filas.filter { (filtroArea == null || it.area == filtroArea) &&
+            (soloAprobadas == null || it.aprobo() == soloAprobadas) }
+    }
+
+    /** Las filas de solo lectura no se editan por código: podrían ser intentos anteriores. */
+    fun esIdiomaHistoricoPensum(materia: Asignatura): Boolean = materia.esIdioma() &&
+        estudiante?.asignaturas.orEmpty().none { it === materia }
+
     // ========================================================================
     // IDIOMAS
     // ========================================================================
@@ -535,8 +582,8 @@ data class ProgramaM(
      */
     fun datosIdiomas(): DatosIdiomas {
         val asignaturas = estudiante?.asignaturas.orEmpty()
-        val candidatasI = asignaturas.filter { it.nombre == "Idiomas I" }
-        val candidatasII = asignaturas.filter { it.nombre == "Idiomas II" }
+        val candidatasI = asignaturas.filter { it.nivelIdiomaReal() == 1 }
+        val candidatasII = asignaturas.filter { it.nivelIdiomaReal() == 2 }
         return DatosIdiomas(
             idiomasICandidatas = candidatasI,
             idiomasIICandidatas = candidatasII,
@@ -558,12 +605,11 @@ data class ProgramaM(
             ?: candidatas.firstOrNull()
 
     fun cursosInglesAprobados(): Set<String> {
-        val nombresAprobados = estudiante?.asignaturas
-            ?.filter { it.aprobo() }
-            ?.map { it.nombre }
-            ?.toSet()
-            .orEmpty()
-        return NOMBRES_IDIOMAS.filter { it in nombresAprobados }.toSet()
+        val datos = datosIdiomas()
+        return buildSet {
+            if (datos.idiomasIAprobado) add("Idiomas I")
+            if (datos.idiomasIIAprobado) add("Idiomas II")
+        }
     }
 
     // ========================================================================
@@ -751,7 +797,8 @@ data class ProgramaM(
 
     fun creditoselectivasComplementarias(): Int =
         estudiante?.asignaturas.orEmpty()
-            .filter { it.aprobo() && it.componente.contains("Electiva complementaria", ignoreCase = true) }
+            .filter { it.aprobo() && it.componente.contains("Electiva complementaria", ignoreCase = true) &&
+                !ReglaConstitucion.esReservada(it.codigo, it.nombre) }
             .sumOf { it.creditos }
 
     fun creditoselectivasProfesionales(): Int =
@@ -768,7 +815,7 @@ data class ProgramaM(
      */
     fun estadosElectivasComplementarias(): List<Boolean> {
         val slots = electivasComplementarias()
-        return (0 until 2).map { i -> slots.getOrNull(i)?.aprobo() == true }
+        return (0 until 2).map { i -> slots.getOrNull(i)?.let { it.aprobo() && !ReglaConstitucion.esReservada(it.codigo, it.nombre) } == true }
     }
 
     /**

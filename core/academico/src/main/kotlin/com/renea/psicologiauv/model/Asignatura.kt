@@ -15,7 +15,8 @@ data class Asignatura (
     val notaEspecial: String? = null,
     val complementaria: Boolean = false,
     // Grupo matriculado según el tabulado SIRA; se usa internamente para filtrar el horario.
-    val grupo: String = ""
+    val grupo: String = "",
+    val nivelIdioma: Int? = null
     /**
      * Marca especial del tabulado cuando la materia no tiene nota numérica
      * (por ejemplo "C.U", "E.X", "A.P"). Si es distinta de null, la materia
@@ -45,12 +46,12 @@ data class Asignatura (
         else
             this
     fun cambiarSemestre(nuevoSemestre: Int): Asignatura =
-        if((nuevoSemestre in 0..15)) copy(semestre = nuevoSemestre)
+        if(nuevoSemestre >= -1 && nuevoSemestre != 99) copy(semestre = nuevoSemestre)
         else
             this
 
     fun permiteCambiarNombre(): Boolean =
-        componente == "Electiva complementaria" || componente == "Electiva profesional"
+        componente == "Electiva complementaria" || componente == "Electiva profesional" || componente == "Idioma"
 
     fun permiteCambiarCodigo(): Boolean = permiteCambiarNombre() || componente == "Idioma"
 
@@ -75,6 +76,19 @@ data class Asignatura (
                 componente.contains("Extracurricular", ignoreCase = true) ||
                 area.contains("Extracurricular", ignoreCase = true) ||
                 complementaria
+
+    fun esIdioma(): Boolean = componente.equals("Idioma", ignoreCase = true) || nivelIdioma != null
+
+    fun nivelIdiomaReal(): Int? = nivelIdioma ?: when {
+        esIdioma() || nombre in NOMBRES_IDIOMAS -> when {
+            nombre.equals("Idiomas I", true) || nombre.equals("Inglés I", true) -> 1
+            nombre.equals("Idiomas II", true) || nombre.equals("Inglés II", true) -> 2
+            else -> null
+        }
+        else -> null
+    }
+
+    fun textoSemestre(): String = if (semestre == 99 || semestre <= 0) "-" else semestre.toString()
 
     fun esIdiomaOEspanol(): Boolean =
         codigo.trim().uppercase() in setOf("204001M", "402180M") ||

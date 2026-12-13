@@ -5,6 +5,10 @@ import android.net.Uri
 import android.util.AtomicFile
 import android.util.Log
 import com.renea.psicologiauv.academico.sira.ReglaDeporteFormativo
+import com.renea.psicologiauv.academico.sira.ReglaIngles
+import com.renea.psicologiauv.academico.sira.ReglaConstitucion
+import com.renea.psicologiauv.academico.sira.AsignaturaConstitucionCatalogo
+import com.renea.psicologiauv.academico.sira.AsignaturaInglesCatalogo
 import com.renea.psicologiauv.aplicacion.AlmacenPerfil
 import com.renea.psicologiauv.model.ElectivaProfesionalCatalogo
 import com.renea.psicologiauv.model.Estudiante
@@ -57,6 +61,16 @@ internal class Serializador(private val context: Context) : AlmacenPerfil {
 
     fun leerElectivasProfesionales(): List<ElectivaProfesionalCatalogo> =
         leerAsset("ElectivasProfesionales.json")
+
+    fun leerAsignaturasIngles(): List<AsignaturaInglesCatalogo> =
+        runCatching { leerAsset<List<AsignaturaInglesCatalogo>>("Asignaturas de inglés.json") }
+            .onFailure { Log.w("PsicoRuta", "Se usa el catálogo integrado de inglés", it) }
+            .getOrDefault(ReglaIngles.catalogoBase)
+
+    fun leerAsignaturasConstitucion(): List<AsignaturaConstitucionCatalogo> =
+        runCatching { leerAsset<List<AsignaturaConstitucionCatalogo>>("Asignaturas de constitución política.json") }
+            .onFailure { Log.w("PsicoRuta", "Se usa el catálogo integrado de Constitución Política", it) }
+            .getOrDefault(ReglaConstitucion.catalogoBase)
 
     fun leerDeporteFormativo(): List<String> =
         runCatching { leerAsset<List<String>>("DeporteFormativo.json") }

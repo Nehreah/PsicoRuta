@@ -43,5 +43,7 @@ data class AsignaturaNoSincronizada(
      * si el tabulado no permitió calcularlo.
      */
     val semestre: Int? = null,
-    val creditos: Int = 3
+    val creditos: Int = 3,
+    /** False si se conserva el valor provisional al no poder leer la columna Crd. */
+    val creditosConfirmados: Boolean = true
 )

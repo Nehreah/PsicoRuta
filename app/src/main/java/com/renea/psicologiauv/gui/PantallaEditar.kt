@@ -554,7 +554,14 @@ fun PantallaPerfil(
         when (val paso = estadoSira) {
             is EstadoSira.Aplicado -> {
                 seleccionSiraPendiente = false
-                viewModel.avisar("Se importaron ${paso.resumen.notas} nota(s).")
+                val resumen = paso.resumen
+                val identidad = when {
+                    resumen.nombreActualizado && resumen.codigoActualizado -> " Nombre y código estudiantil actualizados."
+                    resumen.nombreActualizado -> " Nombre actualizado."
+                    resumen.codigoActualizado -> " Código estudiantil actualizado."
+                    else -> ""
+                }
+                viewModel.avisar("Se importaron ${resumen.notas} nota(s).$identidad")
                 flujo.cerrar()
             }
             is EstadoSira.Error -> {
@@ -666,6 +673,7 @@ fun PantallaPerfil(
                 } else {
                     TarjetaSemestresElectivas(
                         electivas = propuesta.electivasPorUbicar,
+                        semestresDisponibles = ProgramaM(estudiante = propuesta.previsto).semestresDelPlan(),
                         semestresElegidos = paso.semestres,
                         onSemestreSeleccionado = flujo::elegirSemestre,
                         onListo = flujo::confirmar
@@ -1727,6 +1735,8 @@ private fun TarjetaNoSincronizadas(
                     is NotaImportada.Especial -> n.marca
                     null -> "En curso"
                 }
+                val creditosTexto = if (item.creditos == 1) "1 crédito" else "${item.creditos} créditos"
+                val creditosDetalle = if (item.creditosConfirmados) creditosTexto else "$creditosTexto (provisionales)"
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1743,7 +1753,8 @@ private fun TarjetaNoSincronizadas(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = if (item.nota == null) "${item.codigo} · En curso" else "${item.codigo} · Nota: $notaTexto",
+                        text = if (item.nota == null) "${item.codigo} · $creditosDetalle · En curso"
+                            else "${item.codigo} · $creditosDetalle · Nota: $notaTexto",
                         style = MaterialTheme.typography.bodySmall,
                         color = colores.onSurfaceVariant
                     )
@@ -1810,6 +1821,7 @@ private fun TarjetaNoSincronizadas(
 @Composable
 private fun TarjetaSemestresElectivas(
     electivas: List<com.renea.psicologiauv.model.Asignatura>,
+    semestresDisponibles: List<Int>,
     semestresElegidos: Map<String, Int>,
     onSemestreSeleccionado: (codigo: String, semestre: Int) -> Unit,
     onListo: () -> Unit
@@ -1861,7 +1873,7 @@ private fun TarjetaSemestresElectivas(
                         horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6),
                         verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                     ) {
-                        (1..11).forEach { semestre ->
+                        semestresDisponibles.forEach { semestre ->
                             val seleccionado = (semestresElegidos[electiva.codigo] ?: electiva.semestre) == semestre
                             Box(
                                 modifier = Modifier

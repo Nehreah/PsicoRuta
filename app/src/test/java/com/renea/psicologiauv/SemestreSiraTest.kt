@@ -102,15 +102,15 @@ class SemestreSiraTest {
         val (nuevo, cambiadas) = estudiante.aplicarSemestresSira(
             mapOf("402181M" to 2, "204355M" to 1, "402226M" to 5, "402204M" to 8)
         )
-        assertEquals(1, cambiadas)
+        assertEquals(2, cambiadas)
         assertEquals(2, nuevo.asignaturas.first { it.codigo == "402181M" }.semestre)
-        assertEquals(99, nuevo.asignaturas.first { it.codigo == "204355M" }.semestre)
+        assertEquals(-1, nuevo.asignaturas.first { it.codigo == "204355M" }.semestre)
         assertEquals(0, nuevo.asignaturas.first { it.codigo == "402226M" }.semestre)
     }
 
-    @Test fun semestreSiraMayorAlDelPensumSeLimitaAlUltimo() {
+    @Test fun semestreSiraMayorAlDelPensumSeConserva() {
         val estudiante = crearEstudiante(crearAsignatura("402181M", semestre = 4))
         val (nuevo, _) = estudiante.aplicarSemestresSira(mapOf("402181M" to 13))
-        assertEquals(11, nuevo.asignaturas.first().semestre)
+        assertEquals(13, nuevo.asignaturas.first().semestre)
     }
 }

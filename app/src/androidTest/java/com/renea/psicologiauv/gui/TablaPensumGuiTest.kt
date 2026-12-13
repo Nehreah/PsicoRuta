@@ -36,4 +36,14 @@ class TablaPensumGuiTest {
         compose.onNodeWithText("A.P", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("Asignatura aprobada", useUnmergedTree = true).assertExists()
     }
+    @Test fun idiomaHistoricoEnTablaComunUnaVezYSinEditar() {
+        val idioma = materia.copy(nombre = "Inglés III", codigo = "204027C", componente = "Idioma", area = "Idiomas", nota = 4.2f)
+        compose.setContent {
+            MaterialTheme { TablaPensumGui(listOf(materia, idioma), {}, esHistorica = { it == idioma }) }
+        }
+        compose.onNodeWithText("Idiomas · cursados o matriculados").assertDoesNotExist()
+        compose.onAllNodesWithText("Inglés III", useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithText("Historial SIRA").assertDoesNotExist()
+        compose.onNodeWithText("Inglés III").assertHasNoClickAction()
+    }
 }

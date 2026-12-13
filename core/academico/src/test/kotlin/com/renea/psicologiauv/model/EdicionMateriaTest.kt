@@ -18,7 +18,7 @@ class EdicionMateriaTest {
         val estudiante = Estudiante(asignaturas = listOf(idioma))
         val edicion = EdicionMateria(idioma.nombre, idioma.codigo, 99, 3, NotaImportada.Especial("E.X"))
         val editada = estudiante.editarMateria(idioma, edicion).asignaturas.single()
-        assertEquals(99, editada.semestre)
+        assertEquals(-1, editada.semestre)
         assertEquals(0, editada.creditos)
         assertTrue(editada.aprobo())
         assertEquals(3, idioma.creditos)

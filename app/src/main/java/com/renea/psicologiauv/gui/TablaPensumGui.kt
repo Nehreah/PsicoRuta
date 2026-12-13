@@ -27,7 +27,8 @@ import com.renea.psicologiauv.ui.theme.TipografiaGui
 internal fun TablaPensumGui(
     materias: List<Asignatura>,
     onMateriaClick: (Asignatura) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    esHistorica: (Asignatura) -> Boolean = { false }
 ) {
     val scheme = MaterialTheme.colorScheme
     // Mantener las filas compactas de la referencia en escala normal; ofrecer una
@@ -47,15 +48,19 @@ internal fun TablaPensumGui(
             Text("Nota", Modifier.weight(13f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
         }
         materias.forEachIndexed { indice, materia ->
+            val historica = esHistorica(materia)
             if (indice > 0) HorizontalDivider(Modifier.padding(horizontal = 10.dp),
                 color = scheme.outlineVariant.copy(alpha = .65f))
             Row(
-                Modifier.fillMaxWidth().heightIn(min = alturaFila).clickable(role = Role.Button) { onMateriaClick(materia) }
+                Modifier.fillMaxWidth().heightIn(min = alturaFila)
+                    .then(if (historica) Modifier else Modifier.clickable(role = Role.Button) { onMateriaClick(materia) })
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val estilo = TipografiaGui.celdaTabla.copy(fontSize = 13.sp, lineHeight = 16.sp)
-                Text(materia.nombre, Modifier.weight(55f).padding(end = 5.dp), style = estilo, color = scheme.onSurface)
+                Column(Modifier.weight(55f).padding(end = 5.dp)) {
+                    Text(materia.nombre, style = estilo, color = scheme.onSurface)
+                }
                 Text(materia.codigo.trim(), Modifier.weight(24f), style = estilo.copy(fontSize = 12.sp),
                     color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 Text(materia.creditos.toString(), Modifier.weight(8f), style = estilo,

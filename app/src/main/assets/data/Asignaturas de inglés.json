@@ -1,0 +1,50 @@
+[
+  {
+    "nombre": "Inglés Con Fines Generales Y Académicos I",
+    "codigo": "204355M",
+    "nivel": 1,
+    "creditos": 3
+  },
+  {
+    "nombre": "Inglés Con Fines Generales Y Académicos I",
+    "codigo": "204025C",
+    "nivel": 1,
+    "creditos": 2
+  },
+  {
+    "nombre": "Inglés Con Fines Generales Y Académicos II",
+    "codigo": "204357M",
+    "nivel": 2,
+    "creditos": 3
+  },
+  {
+    "nombre": "Inglés Con Fines Generales Y Académicos II",
+    "codigo": "204026C",
+    "nivel": 2,
+    "creditos": 2
+  },
+  {
+    "nombre": "Inglés Con Fines Generales Y Académicos III",
+    "codigo": "204363M",
+    "nivel": 3,
+    "creditos": 3
+  },
+  {
+    "nombre": "Inglés Con Fines Generales Y Académicos III",
+    "codigo": "204027C",
+    "nivel": 3,
+    "creditos": 2
+  },
+  {
+    "nombre": "Inglés Con Fines Generales Y Académicos IV",
+    "codigo": "204368M",
+    "nivel": 4,
+    "creditos": 3
+  },
+  {
+    "nombre": "Inglés Con Fines Generales Y Académicos IV",
+    "codigo": "204028C",
+    "nivel": 4,
+    "creditos": 2
+  }
+]

@@ -776,7 +776,7 @@ private fun DialogoInformacionMateria(
                         )
                         FichaInformacionTile(
                             etiqueta = "Semestre",
-                            valor = if (materia.semestre > 0) "Semestre ${materia.semestre}" else "-",
+                            valor = if (materia.semestre > 0 && materia.semestre != 99) "Semestre ${materia.semestre}" else "-",
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -895,7 +895,7 @@ private fun DialogoEditarMateria(
     }
 
     var semestreTexto by remember(materia.semestre) {
-        mutableStateOf(materia.semestre.toString())
+        mutableStateOf(materia.textoSemestre())
     }
 
     var notaTexto by remember(materia.nota) {
@@ -1086,7 +1086,7 @@ private fun DialogoEditarMateria(
             Button(
                 shape = RoundedCornerShape(50),
                 onClick = {
-                    val nuevoSemestre = semestreTexto.toIntOrNull()
+                    val nuevoSemestre = if (semestreTexto.trim() == "-") materia.semestre.takeIf { it <= 0 } ?: -1 else semestreTexto.toIntOrNull()
                     val nuevaNota = notaTexto.toFloatOrNull()
                     val codigoValido = codigoTexto.isNotBlank()
 

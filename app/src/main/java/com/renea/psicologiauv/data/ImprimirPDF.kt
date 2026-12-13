@@ -148,7 +148,7 @@ internal class ImprimirPDF(private val descargas: Descargas) {
             y += 25f
 
             val cursadasPorSemestre = estudiante.asignaturas
-                .filter { (it.nota > 0f || it.notaEspecial != null) && it.semestre != 99 }
+                .filter { (it.nota > 0f || it.notaEspecial != null) && it.semestre != 99 && !it.esIdioma() && it.semestre >= 0 }
                 .groupBy { it.semestre }
                 .toSortedMap()
 
@@ -513,14 +513,14 @@ internal class ImprimirPDF(private val descargas: Descargas) {
 
         // 2. Idiomas I y II (única asignatura buscada por nombre, no por código)
         val idiomasICandidatas = asignaturas.filter {
-            it.nombre.equals("Idiomas I", ignoreCase = true) || it.nombre.equals("Inglés I", ignoreCase = true)
+            it.nivelIdiomaReal() == 1
         }
         val idiomaI = idiomasICandidatas.firstOrNull { it.aprobo() }
             ?: idiomasICandidatas.firstOrNull { it.nota > 0f || it.notaEspecial != null }
             ?: idiomasICandidatas.firstOrNull()
 
         val idiomasIICandidatas = asignaturas.filter {
-            it.nombre.equals("Idiomas II", ignoreCase = true) || it.nombre.equals("Inglés II", ignoreCase = true)
+            it.nivelIdiomaReal() == 2
         }
         val idiomaII = idiomasIICandidatas.firstOrNull { it.aprobo() }
             ?: idiomasIICandidatas.firstOrNull { it.nota > 0f || it.notaEspecial != null }

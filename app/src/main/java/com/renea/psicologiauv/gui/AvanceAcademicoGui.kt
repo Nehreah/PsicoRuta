@@ -80,11 +80,14 @@ internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, to
 
 @Composable
 internal fun SemestresAvanceGui(completados: Set<Int>, semestreActual: Int,
-    seleccionado: Int?, verde: Color, rojo: Color, enCurso: Color, onSeleccion: (Int) -> Unit) {
+    seleccionado: Int?, verde: Color, rojo: Color, enCurso: Color,
+    semestres: List<Int> = (1..10).toList(), onSeleccion: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     // La referencia exige diez indicadores en una sola fila, también en teléfonos.
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    semestres.chunked(10).forEach { bloque ->
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        (1..10).forEach { semestre ->
+        bloque.forEach { semestre ->
             val estado = when {
                 semestre in completados -> "Completado"
                 semestre == semestreActual -> "En curso"
@@ -125,6 +128,9 @@ internal fun SemestresAvanceGui(completados: Set<Int>, semestreActual: Int,
                 }
             }
         }
+        repeat(10 - bloque.size) { Spacer(Modifier.weight(1f)) }
+    }
+    }
     }
 }
 

@@ -49,10 +49,11 @@ class AsignaturaTest {
         assertEquals("C.U", asignatura(notaEspecial = "C.U").textoNota())
     }
 
-    @Test fun cambioDeSemestreRespetaRangoExistente() {
+    @Test fun cambioDeSemestreAdmitePeriodosAdicionalesYValorSinSemestre() {
         assertEquals(5, asignatura().cambiarSemestre(5).semestre)
-        assertEquals(1, asignatura().cambiarSemestre(16).semestre)
-        assertEquals(1, asignatura().cambiarSemestre(-1).semestre)
+        assertEquals(16, asignatura().cambiarSemestre(16).semestre)
+        assertEquals(-1, asignatura().cambiarSemestre(-1).semestre)
+        assertEquals(1, asignatura().cambiarSemestre(99).semestre)
     }
 
     @Test fun soloComponentesEditablesPermitenCambiarNombre() {
