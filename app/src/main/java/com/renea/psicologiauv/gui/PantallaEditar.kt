@@ -2009,6 +2009,7 @@ internal fun PantallaConsejeria() {
                 }
             }
         }
+        DirectorioBienestarGui(onAbrirEnlace = { abrirEnlace(contexto, it) })
         ModuloAccesosRapidos(contexto = contexto)
     }
 }

@@ -28,7 +28,8 @@ internal fun TablaPensumGui(
     materias: List<Asignatura>,
     onMateriaClick: (Asignatura) -> Unit,
     modifier: Modifier = Modifier,
-    esHistorica: (Asignatura) -> Boolean = { false }
+    esHistorica: (Asignatura) -> Boolean = { false },
+    materiaResaltada: Asignatura? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     // Mantener las filas compactas de la referencia en escala normal; ofrecer una
@@ -53,6 +54,7 @@ internal fun TablaPensumGui(
                 color = scheme.outlineVariant.copy(alpha = .65f))
             Row(
                 Modifier.fillMaxWidth().heightIn(min = alturaFila)
+                    .then(if (materia == materiaResaltada) Modifier.background(scheme.primaryContainer.copy(alpha = .65f)) else Modifier)
                     .then(if (historica) Modifier else Modifier.clickable(role = Role.Button) { onMateriaClick(materia) })
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically

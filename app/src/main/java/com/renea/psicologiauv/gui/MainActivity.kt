@@ -288,6 +288,8 @@ enum class PantallasApp(
         icono = Icons.Filled.Description
     ),
 
+    GUIA_TRABAJO_GRADO("Cómo hacer tu trabajo de grado", IconosAcademicosGui.BookOpen),
+
     LINEA_SOCIAL("Psicología Social", IconosAcademicosGui.Groups),
     LINEA_ORGANIZACIONAL("Psicología Organizacional", IconosAcademicosGui.CorporateFare),
     LINEA_EDUCATIVA("Psicología Educativa", IconosAcademicosGui.School),
@@ -482,7 +484,8 @@ fun PsicologiaUVApp(
                                 programa = viewModel.programa,
                                 onVerReglamento = {
                                     navegar(PantallasApp.REGLAMENTO_TRABAJO_GRADO)
-                                }
+                                },
+                                onVerGuia = { navegar(PantallasApp.GUIA_TRABAJO_GRADO) }
                             )
                         }
 
@@ -490,6 +493,10 @@ fun PsicologiaUVApp(
                         // ====================================================
                         // REGLAMENTO DEL TRABAJO DE GRADO
                         // ====================================================
+
+                        PantallasApp.GUIA_TRABAJO_GRADO -> {
+                            PantallaGuiaTrabajoGrado()
+                        }
 
                         PantallasApp.REGLAMENTO_TRABAJO_GRADO -> {
 

@@ -82,13 +82,19 @@ internal val TextoCuerpo = TextStyle(fontSize = EstiloGui.texto12, lineHeight = 
 internal val TextoChico = TextStyle(fontSize = EstiloGui.texto11, lineHeight = EstiloGui.texto14)
 internal val TextoEtiqueta = TextStyle(fontSize = EstiloGui.texto12, lineHeight = EstiloGui.texto15, fontWeight = FontWeight.Bold)
 
-private data class Hito(val periodo: String, val titulo: String, val descripcion: String)
+private data class Hito(
+    val periodo: String,
+    val titulo: String,
+    val descripcion: String,
+    val detalles: List<Pair<String, String>>
+)
 
 @Composable
 fun PantallaTrabajoGrado(
     modifier: Modifier = Modifier,
     programa: ProgramaM,
-    onVerReglamento: () -> Unit = {}
+    onVerReglamento: () -> Unit = {},
+    onVerGuia: () -> Unit = {}
 ) {
     val tinta = colorTinta()
     var mostrarDirector by remember { mutableStateOf(false) }
@@ -153,28 +159,60 @@ fun PantallaTrabajoGrado(
             Hito(
                 periodo = "Semestre VII",
                 titulo = "Seminario de Trabajo de Grado I",
-                descripcion = "Exploras temas y enfoques según las líneas del Instituto. Cierras con el Anteproyecto, avalado por tu Director."
+                descripcion = "Etapa de preparación: defines qué investigar, por qué es pertinente y cómo podrías abordarlo.",
+                detalles = listOf(
+                    "Antes de iniciar" to "Debes aprobar las cinco asignaturas prerrequisito indicadas arriba. Se recomienda trabajar en equipos de dos o tres estudiantes; para hacerlo individualmente, el estudiante y el Director tramitan el aval del Coordinador del Área Académica y lo entregan a la Dirección del Programa.",
+                    "Durante el semestre" to "Vincúlate a una línea de investigación del Instituto, dialoga con los docentes, delimita el tema y revisa literatura especializada para construir los antecedentes, el marco conceptual y la pregunta de investigación. Define la modalidad con tu Director.",
+                    "Entregable" to "Anteproyecto de Trabajo de Grado: planteamiento del problema y justificación conceptual y metodológica, sustentados en la revisión de literatura. Debe contar con el aval del Director.",
+                    "Evaluación" to "El Director valora los avances y registra su concepto de Cumplió o No cumplió mediante el acta que se entrega a la Dirección del Programa.",
+                    "Referencia" to "Resolución 60-2019, artículos 5, 6 y 9 (pp. 3–6)."
+                )
             ),
             Hito(
                 periodo = "Semestre VIII",
                 titulo = "Seminario de Trabajo de Grado II",
-                descripcion = "Elaboras el Proyecto con tu Director, lo entregas a la Dirección del Programa y lo sustentas ante dos jurados."
+                descripcion = "Transformas el anteproyecto en una propuesta de investigación completa y la sometes a evaluación antes de comenzar su ejecución.",
+                detalles = listOf(
+                    "Requisitos" to "Haber aprobado Seminario I y presentar el anteproyecto avalado por un docente del Instituto que acepte dirigir el proyecto.",
+                    "Durante el semestre" to "Desarrolla el problema, la fundamentación conceptual y el diseño metodológico de acuerdo con la modalidad elegida, con el acompañamiento del Director.",
+                    "Entregable y sustentación" to "Proyecto de Trabajo de Grado, entregado a la Dirección del Programa y sustentado públicamente ante dos jurados lectores. La presentación dura de 20 a 25 minutos; después de las observaciones de los jurados se destinan 10 minutos a preguntas y comentarios del público.",
+                    "Evaluación" to "Aprobado, aprobado con recomendaciones, aplazado para nueva sustentación o rechazado. El acta firmada se entrega a la Dirección para registrar Cumplió o No cumplió.",
+                    "Plazos" to "Las recomendaciones deben cumplirse en máximo un mes calendario. Si se aplaza, la nueva sustentación debe realizarse dentro de un mes calendario no prorrogable. El incumplimiento puede generar No cumplió.",
+                    "Referencia" to "Resolución 60-2019, artículos 6, 10 y 13 (pp. 4, 6–9)."
+                )
             ),
             Hito(
                 periodo = "Semestre IX",
                 titulo = "Trabajo de Grado I",
-                descripcion = "Ejecutas el proyecto y entregas “Avances del Trabajo de Grado”; el Director conceptúa Aprobado o Desaprobado."
+                descripcion = "Comienza formalmente el ciclo de Trabajo de Grado: ejecutas el proyecto aprobado y avanzas hacia sus resultados.",
+                detalles = listOf(
+                    "Requisitos" to "Proyecto sustentado y aprobado al finalizar Seminario II, y matrícula de Trabajo de Grado I.",
+                    "Durante el semestre" to "Implementa el proyecto con la asesoría del Director. Según la modalidad, desarrolla la recolección, sistematización y análisis preliminar de información, atendiendo los compromisos y las exigencias éticas aplicables.",
+                    "Entregable" to "Documento de Avances del Trabajo de Grado, que permita valorar el progreso respecto al plan de trabajo.",
+                    "Evaluación" to "El Director emite un concepto de cumplimiento o incumplimiento del plan de trabajo dentro del calendario institucional.",
+                    "Duración del ciclo" to "El plazo ordinario es de dos semestres, contados desde la primera matrícula de Trabajo de Grado I hasta finalizar Trabajo de Grado II.",
+                    "Referencia" to "Resolución 60-2019, artículos 6, 7, 11 y 20 (pp. 4, 7 y 14)."
+                )
             ),
             Hito(
                 periodo = "Semestre X",
                 titulo = "Trabajo de Grado II",
-                descripcion = "Entregas el “Informe final” a los dos jurados para su sustentación."
+                descripcion = "Finalizas la investigación, consolidas el informe y sustentas el trabajo realizado ante los jurados.",
+                detalles = listOf(
+                    "Requisitos" to "Haber aprobado los niveles anteriores, incluido Trabajo de Grado I.",
+                    "Entregable" to "Informe final de Trabajo de Grado, elaborado con la tutoría y el aval del Director, remitido a los dos jurados lectores para su evaluación y sustentación.",
+                    "Sustentación" to "Sesión pública con los autores, el Director y los jurados. Dispones de 20 a 25 minutos de exposición; tras las observaciones de los jurados se abren 10 minutos de participación del público.",
+                    "Evaluación" to "Aprobado, aprobado con recomendaciones o aplazado para nueva sustentación. Las recomendaciones tienen un mes calendario de plazo y una nueva sustentación debe realizarse en un mes no prorrogable. El acta se entrega a la Dirección para registrar Cumplió o No cumplió.",
+                    "Si necesitas más tiempo" to "El Comité de Programa puede autorizar hasta dos semestres adicionales de Continuación de Trabajo de Grado en casos excepcionales justificados. Solicita la prórroga con anticipación, indicando sus causas, un plan para terminar y un acta de compromiso avalada por el Director. Consulta las consecuencias del vencimiento de los plazos en el artículo 8.",
+                    "Referencia" to "Resolución 60-2019, artículos 6–8, 12 y 13 (pp. 4–5, 7–9)."
+                )
             )
         )
         Column {
             hitos.forEachIndexed { indice, hito ->
                 HitoTrabajoGradoGui(hito.periodo, hito.titulo, hito.descripcion,
-                    esPrimero = indice == 0, esUltimo = indice == hitos.lastIndex)
+                    esPrimero = indice == 0, esUltimo = indice == hitos.lastIndex,
+                    detalles = hito.detalles)
             }
         }
 
@@ -209,6 +247,21 @@ fun PantallaTrabajoGrado(
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )
+        }
+        OutlinedButton(
+            onClick = onVerGuia,
+            modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = 20.dp).heightIn(min = 48.dp),
+            shape = CircleShape,
+            border = BorderStroke(1.dp, accent),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface)
+        ) {
+            Icon(IconosAcademicosGui.BookOpen, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Cómo hacer tu trabajo de grado", Modifier.weight(1f, fill = false),
+                style = TipografiaGui.accion, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(18.dp))
         }
     }
 

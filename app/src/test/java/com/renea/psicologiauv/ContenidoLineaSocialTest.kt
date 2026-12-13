@@ -19,4 +19,14 @@ class ContenidoLineaSocialTest {
         assertTrue(social.formacion.contains("no un listado oficial"))
         assertTrue(social.contextos.contains("convenios del programa"))
     }
+    @Test fun integraPerspectivasSinAgregarApartados() {
+        val social = contenidoLineaSocial()
+        assertTrue(social.formacion.contains("de la liberación"))
+        assertTrue(social.formacion.contains("empíricas y experimentales"))
+        assertTrue(social.competencias.contains("cuantitativas"))
+        assertTrue(social.actividades.contains("encuestas electorales"))
+        assertTrue(social.apartados.single().texto.contains("transformación social"))
+        assertTrue(social.competencias.contains("reconocer sesgos"))
+        assertTrue(listOf(social.descripcion, social.campos, social.competencias, social.actividades, social.contextos, social.formacion, social.apartados.single().texto).all { it.length < 500 })
+    }
 }

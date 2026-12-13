@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.School
@@ -138,6 +139,11 @@ fun PantallaPensum(
                 },
 
                 onNavigate = onNavigate,
+                onLimpiarFiltrosParaBusqueda = {
+                    filtroArea = null
+                    filtroAprobado = null
+                    mostrarFiltros = false
+                },
                 filtrosActivos = filtroArea != null || filtroAprobado != null,
                 panelFiltros = {
                     if (mostrarFiltros) {
@@ -444,6 +450,7 @@ private fun CuboSemestres(
     materiaSeleccionada: (Asignatura) -> Unit,
     onFiltros: () -> Unit,
     onNavigate: (PantallasApp) -> Unit,
+    onLimpiarFiltrosParaBusqueda: () -> Unit,
     filtrosActivos: Boolean,
     panelFiltros: @Composable () -> Unit
 ) {
@@ -453,7 +460,11 @@ private fun CuboSemestres(
         mutableIntStateOf(semestreInicial.coerceIn(1, programa.semestresDelPlan().last()))
     }
 
+    var mostrarBusqueda by rememberSaveable { mutableStateOf(false) }
+    var materiaResaltada by remember { mutableStateOf<Asignatura?>(null) }
+
     fun seleccionarSemestre(semestre: Int) {
+        materiaResaltada = null
         semestreActual = semestre.coerceIn(1, programa.semestresDelPlan().last())
     }
 
@@ -508,6 +519,8 @@ private fun CuboSemestres(
             programa = programa,
             onMateriaClick = materiaSeleccionada,
             onFiltros = onFiltros,
+            onBuscar = { mostrarBusqueda = true },
+            materiaResaltada = materiaResaltada,
             semestresDisponibles = semestresDisponibles,
             porSemestre = porSemestre,
             selectorAbierto = selectorAbierto,
@@ -517,6 +530,18 @@ private fun CuboSemestres(
             onNavigate = onNavigate,
             filtrosActivos = filtrosActivos,
             panelFiltros = panelFiltros
+        )
+    }
+    if (mostrarBusqueda) {
+        DialogoBuscarAsignaturaPensum(
+            materias = programa.asignaturasVisualesPensum(),
+            onCerrar = { mostrarBusqueda = false },
+            onSeleccionar = { materia ->
+                onLimpiarFiltrosParaBusqueda()
+                seleccionarSemestre(materia.semestre)
+                materiaResaltada = materia
+                mostrarBusqueda = false
+            }
         )
     }
 }
@@ -532,6 +557,8 @@ private fun CaraCuboSemestre(
     programa: ProgramaM,
     onMateriaClick: (Asignatura) -> Unit,
     onFiltros: () -> Unit,
+    onBuscar: () -> Unit,
+    materiaResaltada: Asignatura?,
     semestresDisponibles: List<Int>,
     porSemestre: Map<Int, List<Asignatura>>,
     selectorAbierto: Boolean,
@@ -607,13 +634,24 @@ private fun CaraCuboSemestre(
                             color = if (todasAprobadas) scheme.onSurface else estadoColor)
                     }
                 }
-                IconButton(onClick = onFiltros, modifier = Modifier.size(48.dp)) {
-                    Box(Modifier.size(34.dp).clip(CircleShape)
-                        .background(if (filtrosActivos) scheme.primaryContainer else scheme.surface)
-                        .border(.8.dp, if (filtrosActivos) scheme.primary else scheme.outlineVariant, CircleShape),
-                        contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.FilterList, "Filtrar pensum", tint = if (filtrosActivos) scheme.onPrimaryContainer else scheme.onSurface,
-                            modifier = Modifier.size(20.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onFiltros, modifier = Modifier.size(48.dp)) {
+                        Box(Modifier.size(34.dp).clip(CircleShape)
+                            .background(if (filtrosActivos) scheme.primaryContainer else scheme.surface)
+                            .border(.8.dp, if (filtrosActivos) scheme.primary else scheme.outlineVariant, CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.FilterList, "Filtrar pensum", tint = if (filtrosActivos) scheme.onPrimaryContainer else scheme.onSurface,
+                                modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    IconButton(onClick = onBuscar, modifier = Modifier.size(48.dp)) {
+                        Box(Modifier.size(34.dp).clip(CircleShape)
+                            .background(scheme.surface)
+                            .border(.8.dp, scheme.outlineVariant, CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Search, "Buscar asignatura", tint = scheme.onSurface,
+                                modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }
@@ -649,7 +687,7 @@ private fun CaraCuboSemestre(
                 }
             }
         } else {
-            TablaPensumGui(materias, onMateriaClick, esHistorica = programa::esIdiomaHistoricoPensum)
+            TablaPensumGui(materias, onMateriaClick, esHistorica = programa::esIdiomaHistoricoPensum, materiaResaltada = materiaResaltada)
         }
     }
 }

@@ -27,7 +27,8 @@ internal fun HitoTrabajoGradoGui(
     descripcion: String,
     esPrimero: Boolean,
     esUltimo: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    detalles: List<Pair<String, String>> = emptyList()
 ) {
     val scheme = MaterialTheme.colorScheme
     var abierto by remember(periodo) { mutableStateOf(false) }
@@ -69,8 +70,18 @@ internal fun HitoTrabajoGradoGui(
                 }
             }
             ContenidoDesplegableGui(abierto) {
-                Text(descripcion, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-                    style = TipografiaGui.cuerpo, color = scheme.onSurface)
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(descripcion, style = TipografiaGui.cuerpo, color = scheme.onSurface)
+                    detalles.forEach { (etiqueta, contenido) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(etiqueta, style = TipografiaGui.tituloFila, color = scheme.primary)
+                            Text(contenido, style = TipografiaGui.cuerpo, color = scheme.onSurface)
+                        }
+                    }
+                }
             }
         }
     }

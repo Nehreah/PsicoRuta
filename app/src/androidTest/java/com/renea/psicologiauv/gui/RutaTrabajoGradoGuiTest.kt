@@ -33,4 +33,22 @@ class RutaTrabajoGradoGuiTest {
         compose.onNodeWithText("Anteproyecto").assertDoesNotExist()
         compose.onNodeWithText("Proyecto").assertIsDisplayed()
     }
+
+    @Test fun detallesDeEtapaSoloVisiblesAlDesplegar() {
+        compose.setContent {
+            MaterialTheme {
+                HitoTrabajoGradoGui("Semestre VII", "Seminario I", "Preparación", true, true,
+                    detalles = listOf("Entregable" to "Anteproyecto avalado"))
+            }
+        }
+        compose.onNodeWithText("Entregable").assertDoesNotExist()
+        compose.onNodeWithText("Seminario I").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Preparación").assertIsDisplayed()
+        compose.onNodeWithText("Entregable").assertIsDisplayed()
+        compose.onNodeWithText("Anteproyecto avalado").assertIsDisplayed()
+        compose.onNodeWithText("Seminario I").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Anteproyecto avalado").assertDoesNotExist()
+    }
 }
