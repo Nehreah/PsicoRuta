@@ -41,18 +41,18 @@ internal fun SeccionTrabajoGrado(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 .background(Brush.verticalGradient(listOf(inicio, fin)))
                 .encabezadoDesplegableGui(abierta) { abierta = !abierta }
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .padding(horizontal = 8.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconoTematicoGui(icono, tamano = 34.dp, tamanoIcono = 22.dp)
-            Text(titulo, Modifier.weight(1f), style = TipografiaGui.tituloModulo, color = scheme.onSurface)
+            IconoTematicoGui(icono, tamano = 28.dp, tamanoIcono = 18.dp)
+            Text(titulo, Modifier.weight(1f), style = TipografiaCompacta.tituloModulo, color = scheme.onSurface)
             Icon(if (abierta) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(24.dp))
+                contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
         }
         ContenidoDesplegableGui(abierta) {
             HorizontalDivider(color = scheme.outlineVariant)
-            Column(Modifier.fillMaxWidth().padding(12.dp),
+            Column(Modifier.fillMaxWidth().padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 contenido()
             }

@@ -41,15 +41,15 @@ internal fun PresentacionPracticasIntroGui(modifier: Modifier = Modifier) {
     val colores = MaterialTheme.colorScheme
     TarjetaTematicaGui(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(TokensVisuales.rellenoTarjeta),
-            horizontalArrangement = Arrangement.spacedBy(TokensVisuales.separacionModulos),
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(TokensVisuales.rellenoTarjetaCompacta),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconoTematicoGui(IconosAcademicosGui.School, tamano = 44.dp, tamanoIcono = 26.dp)
+            IconoTematicoGui(IconosAcademicosGui.School, tamano = 34.dp, tamanoIcono = 20.dp)
             SeparadorVerticalIntroGui(colores.outlineVariant)
             Text(
                 "Las prácticas profesionales son el espacio en el que integras los conocimientos, habilidades y competencias desarrolladas bajo la supervisión profesional.",
-                modifier = Modifier.weight(1f), style = TipografiaGui.cuerpoAmplio, color = colores.onSurface
+                modifier = Modifier.weight(1f), style = TipografiaGui.cuerpo, color = colores.onSurface
             )
         }
     }
@@ -67,19 +67,19 @@ internal fun SelectorLineasPracticasIntroGui(
             Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(
                 colores.primaryContainer,
                 lerp(colores.primaryContainer, colores.surfaceContainerHigh, .35f)
-            ))).padding(TokensVisuales.rellenoTarjeta),
-            horizontalArrangement = Arrangement.spacedBy(TokensVisuales.separacionModulos),
+            ))).padding(TokensVisuales.rellenoTarjetaCompacta),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(IconosAcademicosGui.Medal, null, Modifier.size(26.dp), tint = colores.onPrimaryContainer)
+            Icon(IconosAcademicosGui.Medal, null, Modifier.size(20.dp), tint = colores.onPrimaryContainer)
             Text("Lo primero:", Modifier.weight(1f).semantics { heading() },
-                style = TipografiaGui.tituloModulo, color = colores.onPrimaryContainer)
+                style = TipografiaCompacta.tituloModulo, color = colores.onPrimaryContainer)
         }
-        Column(Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjeta),
-            verticalArrangement = Arrangement.spacedBy(TokensVisuales.separacionContenido)) {
+        Column(Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjetaCompacta),
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(
                 "Antes de dar inicio a las prácticas profesionales, es necesario elegir una de las cuatro líneas de profesionalización en una de sus cinco modalidades:",
-                style = TipografiaGui.cuerpoAmplio, color = colores.onSurface
+                style = TipografiaGui.cuerpo, color = colores.onSurface
             )
             LineaInformativaPracticas.entries.forEach { linea ->
                 FilaLineaPracticasIntroGui(linea, onLineaSeleccionada?.let { seleccionar -> { seleccionar(linea) } })
@@ -98,12 +98,12 @@ private fun FilaLineaPracticasIntroGui(linea: LineaInformativaPracticas, onClick
             .border(TokensVisuales.bordeSutil, colores.outlineVariant, forma)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(TokensVisuales.separacionContenido),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconoTematicoGui(iconoLineaInformativa(linea), tamano = 36.dp, tamanoIcono = 24.dp)
+        IconoTematicoGui(iconoLineaInformativa(linea), tamano = 30.dp, tamanoIcono = 20.dp)
         Text(linea.titulo, Modifier.weight(1f), style = TipografiaGui.tituloFila, color = colores.onSurface)
-        Icon(Icons.Filled.ChevronRight, null, Modifier.size(24.dp), tint = colores.primary)
+        Icon(Icons.Filled.ChevronRight, null, Modifier.size(20.dp), tint = colores.primary)
     }
 }
 
@@ -117,18 +117,18 @@ internal fun BotonEvaluarPracticasGui(
     val fondo = if (requisitosCompletos) AprobadoColor else colores.primary
     val tinta = if (requisitosCompletos) contenidoSobreGui(fondo) else colores.onPrimary
     Surface(
-        modifier = modifier.widthIn(min = 156.dp).heightIn(min = TokensVisuales.alturaBotonPrincipal)
+        modifier = modifier.widthIn(min = 136.dp).heightIn(min = 48.dp)
             .clip(TokensVisuales.formaCapsula).clickable(role = Role.Button, onClick = onEvaluar),
         shape = TokensVisuales.formaCapsula,
         color = fondo, contentColor = tinta, shadowElevation = TokensVisuales.elevacionSutil
     ) {
         Row(Modifier.background(Brush.horizontalGradient(listOf(fondo,
-            lerp(fondo, tinta, .04f)))).padding(horizontal = 24.dp, vertical = 12.dp),
+            lerp(fondo, tinta, .04f)))).padding(horizontal = 18.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally)) {
             Icon(if (requisitosCompletos) Icons.Filled.CheckCircle else IconosAcademicosGui.Work,
-                null, Modifier.size(26.dp), tint = tinta)
-            Text("Evaluar", style = TipografiaGui.tituloModulo, color = tinta)
+                null, Modifier.size(20.dp), tint = tinta)
+            Text("Evaluar", style = TipografiaCompacta.tituloModulo, color = tinta)
         }
     }
 }
@@ -144,20 +144,20 @@ internal fun EstadoPracticasIntroGui(requisitosCompletos: Boolean, modifier: Mod
         border = BorderStroke(TokensVisuales.bordeNormal, lerp(colores.outlineVariant, acento, .60f))) {
         Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(
             lerp(colores.surfaceContainerLow, fondo, .35f), colores.surfaceContainerLow
-        ))).height(IntrinsicSize.Min).padding(TokensVisuales.rellenoTarjeta),
-            horizontalArrangement = Arrangement.spacedBy(TokensVisuales.separacionContenido),
+        ))).height(IntrinsicSize.Min).padding(TokensVisuales.rellenoTarjetaCompacta),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.Top) {
             if (requisitosCompletos) {
-                IconoGui(icono, acento, 36.dp, 24.dp, TokensVisuales.formaIcono)
+                IconoGui(icono, acento, 28.dp, 18.dp, TokensVisuales.formaIcono)
             } else {
-                IconoTematicoGui(icono, tamano = 36.dp, tamanoIcono = 24.dp)
+                IconoTematicoGui(icono, tamano = 30.dp, tamanoIcono = 20.dp)
             }
             SeparadorVerticalIntroGui(lerp(colores.outlineVariant, acento, .25f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(if (requisitosCompletos) "Cumples con los requisitos" else "Aún no cumples con los requisitos",
                     style = TipografiaGui.tituloFila, color = colores.onSurface)
                 Text("Selecciona «Evaluar» para consultar el detalle completo de requisitos y líneas de profesionalización.",
-                    style = TipografiaGui.cuerpoAmplio, color = colores.onSurfaceVariant)
+                    style = TipografiaGui.cuerpo, color = colores.onSurfaceVariant)
             }
         }
     }

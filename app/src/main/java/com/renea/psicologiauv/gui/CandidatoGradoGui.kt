@@ -29,13 +29,13 @@ internal fun EstadoCandidaturaGradoGui(cumple: Boolean, modifier: Modifier = Mod
     } else scheme.onErrorContainer
     Surface(modifier.fillMaxWidth(), shape = TokensVisuales.formaTarjeta,
         color = fondo, contentColor = tinta, border = BorderStroke(1.dp, tinta.copy(alpha = .65f))) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(if (cumple) IconosAcademicosGui.EmojiEvents else IconosAcademicosGui.Clock,
-                contentDescription = null, modifier = Modifier.size(38.dp))
+                contentDescription = null, modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (cumple) "Eres candidato a grado" else "Aún no eres candidato a grado",
-                    style = TipografiaGui.tituloModulo)
+                    style = TipografiaCompacta.tituloModulo)
                 Text(if (cumple) "Ahora puedes dirigirte con tu director de programa y empezar el proceso."
                     else "Todavía tienes requisitos pendientes para iniciar el proceso de grado.",
                     style = TipografiaGui.cuerpo)
@@ -48,24 +48,24 @@ internal fun EstadoCandidaturaGradoGui(cumple: Boolean, modifier: Modifier = Mod
 internal fun RequisitosGradoGui(requisitos: List<RequisitoGradoGui>, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     TarjetaTematicaGui(modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconoTematicoGui(IconosAcademicosGui.Medal, tamano = 34.dp, tamanoIcono = 22.dp)
+        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                IconoTematicoGui(IconosAcademicosGui.Medal, tamano = 28.dp, tamanoIcono = 18.dp)
                 Column(Modifier.weight(1f)) {
-                    Text("Requisitos de grado", style = TipografiaGui.tituloModulo)
+                    Text("Requisitos de grado", style = TipografiaCompacta.tituloModulo)
                     Text("${requisitos.count { it.cumple }} / ${requisitos.size} cumplidos",
                         style = TipografiaGui.secundario, color = scheme.onSurfaceVariant)
                 }
             }
             requisitos.forEach { requisito ->
                 TarjetaTematicaGui(Modifier.fillMaxWidth(), VarianteTarjetaGui.INTERNA) {
-                    Row(Modifier.fillMaxWidth().padding(10.dp),
+                    Row(Modifier.fillMaxWidth().padding(7.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val tinta = if (requisito.cumple) {
                             if (scheme.surface.luminance() < .5f) Color(0xFF9DE5B4) else Color(0xFF146C36)
                         } else scheme.error
                         Icon(if (requisito.cumple) Icons.Filled.CheckCircle else Icons.Filled.Close,
-                            contentDescription = null, tint = tinta, modifier = Modifier.size(22.dp))
+                            contentDescription = null, tint = tinta, modifier = Modifier.size(18.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(requisito.titulo, style = TipografiaGui.tituloFila)
                             requisito.detalle?.let { Text(it, style = TipografiaGui.secundario, color = scheme.onSurfaceVariant) }

@@ -42,7 +42,7 @@ internal fun HorarioSemanalGui(
     onClaseClick: (AsignaturaHorario) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TokensVisuales.separacionModulosCompacta)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         agruparHorarioGui(horario).forEach { dia ->
             BloqueDiaHorarioGui(dia, dia.codigo == diaHoy, onClaseClick)
         }
@@ -57,7 +57,7 @@ private fun BloqueDiaHorarioGui(
 ) {
     val scheme = MaterialTheme.colorScheme
     val forma = TokensVisuales.formaTarjetaInterna
-    val anchoDia = 66.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
+    val anchoDia = 58.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
     val inicioDia = lerp(scheme.surfaceContainerHigh, scheme.primaryContainer, if (hoy) .80f else .48f)
     val finDia = lerp(scheme.surfaceContainerHigh, scheme.primaryContainer, if (hoy) .60f else .28f)
     Surface(
@@ -81,7 +81,7 @@ private fun BloqueDiaHorarioGui(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(dia.nombreCorto, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    Text(dia.nombreCorto, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                         color = scheme.onSurface, textAlign = TextAlign.Center)
                     Text(dia.etiquetaSesiones, style = TipografiaGui.secundario,
                         color = scheme.onSurface, textAlign = TextAlign.Center)
@@ -108,9 +108,9 @@ private fun BloqueDiaHorarioGui(
 private fun FilaSesionHorarioGui(sesion: AsignaturaHorario, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val acento = scheme.primary
-    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(
         role = Role.Button, onClickLabel = "Ver detalles de clase", onClick = onClick
-    ).padding(horizontal = 8.dp, vertical = 9.dp)) {
+    ).padding(horizontal = 8.dp, vertical = 6.dp)) {
         Column(
             Modifier.fillMaxWidth().drawBehind {
                 val ancho = 4.dp.toPx().coerceAtMost(size.width)
@@ -123,7 +123,7 @@ private fun FilaSesionHorarioGui(sesion: AsignaturaHorario, onClick: () -> Unit)
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(sesion.nombreAsignatura, style = TipografiaGui.tituloFila, color = scheme.onSurface)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp),
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 MetadatoHorarioGui(Icons.Default.Schedule,
                     "${horaHorarioGui(sesion.horaInicio)} – ${horaHorarioGui(sesion.horaFin)}")

@@ -110,8 +110,8 @@ fun PantallaPracticas(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
         ) {
             EncabezadoGui("Prácticas Profesionales", "Estado y requisitos", IconosAcademicosGui.Work)
             // Estado de candidatura: usa exactamente el mismo criterio del botón verde de Prácticas Intro.
@@ -156,7 +156,7 @@ fun PantallaPracticas(
                                 imageVector = if (cumple) Icons.Filled.CheckCircle else Icons.Filled.Close,
                                 contentDescription = if (cumple) "Cumple" else "No cumple",
                                 tint = if (cumple) AprobadoColor else scheme.error,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -642,7 +642,7 @@ private fun BannerEstado(texto: String, cumple: Boolean) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -653,7 +653,7 @@ private fun BannerEstado(texto: String, cumple: Boolean) {
                 },
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(16.dp)
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -741,7 +741,7 @@ private fun DialogoInformacionMateria(
                         color = colorEstado.copy(alpha = 0.12f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                         ) {
@@ -863,7 +863,7 @@ private fun FichaInformacionTile(
         border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.35f)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio3)
         ) {
             Text(
@@ -1001,7 +1001,7 @@ private fun DialogoEditarMateria(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
                 ) {
                     listOf("C.U", "E.X", "A.P").forEach { marca ->
                         val seleccionada =
@@ -1284,7 +1284,7 @@ private fun TarjetaMateriaBanner(
                     .weight(1f)
                     .padding(horizontal = 13.dp)
                     .padding(top = 13.dp),
-                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
+                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
             ) {
                 // PASTILLA DE ESTADO
                 Surface(

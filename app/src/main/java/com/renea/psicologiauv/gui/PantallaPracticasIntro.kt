@@ -28,9 +28,9 @@ fun PantallaPracticasIntro(
         val margen = TokensVisuales.margenHorizontal(maxWidth)
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = margen, vertical = TokensVisuales.separacionModulos),
+                .padding(horizontal = margen, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(TokensVisuales.separacionModulos)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             EncabezadoGui("Prácticas Profesionales", "Aprovecha tu formación", IconosAcademicosGui.Work)
             PresentacionPracticasIntroGui()

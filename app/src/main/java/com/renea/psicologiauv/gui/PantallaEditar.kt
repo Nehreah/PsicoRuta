@@ -816,13 +816,11 @@ fun PantallaPerfil(
                 onClaseInicialConsumida = { asignaturaTareasSolicitada = null }
             )
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(2.dp))
 
             // ============================================================
             // CONSEJERÍA ESTUDIANTIL
             // ============================================================
-
-            Spacer(Modifier.height(6.dp))
 
             Surface(
                 modifier =
@@ -837,11 +835,11 @@ fun PantallaPerfil(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(24.dp),
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
                     ) {
@@ -864,7 +862,7 @@ fun PantallaPerfil(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(2.dp))
 
             Text(
                 text = "Un espacio TUYO para acompañarte.",
@@ -879,7 +877,7 @@ fun PantallaPerfil(
             // ============================================================
 
             Spacer(
-                Modifier.height(32.dp)
+                Modifier.height(16.dp)
             )
         }
 
@@ -2537,7 +2535,7 @@ private fun TarjetaSelectorLinea(
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconoTematicoGui(IconosAcademicosGui.Psychology, tamano = TokensVisuales.iconoEncabezadoCompacto)
+                IconoTematicoGui(IconosAcademicosGui.Psychology, tamano = 30.dp, tamanoIcono = 18.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Línea profesional", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -2678,17 +2676,17 @@ private fun ModuloHorarioEstudiante(
 
     TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio9)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().clip(EstiloGui.radio12)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EstiloGui.radio12)
                     .encabezadoDesplegableGui(expandido) { expandido = !expandido }
-                    .padding(horizontal = 4.dp, vertical = 5.dp),
+                    .padding(horizontal = 4.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconoTematicoGui(Icons.Default.CalendarMonth, tamano = 40.dp, tamanoIcono = 24.dp)
-                Spacer(Modifier.width(9.dp))
+                IconoTematicoGui(Icons.Default.CalendarMonth, tamano = 30.dp, tamanoIcono = 19.dp)
+                Spacer(Modifier.width(6.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Horario de clases", style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
@@ -2699,7 +2697,7 @@ private fun ModuloHorarioEstudiante(
                 Icon(
                     imageVector = if (expandido) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp)
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
                 )
             }
             ContenidoDesplegableGui(expandido) {

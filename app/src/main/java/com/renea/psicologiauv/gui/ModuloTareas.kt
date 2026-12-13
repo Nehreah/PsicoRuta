@@ -87,10 +87,10 @@ internal fun ModuloTareas(
         .distinctBy { it.claveAgenda() }.sortedBy { it.nombreAsignatura }
 
     TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-            Row(Modifier.fillMaxWidth().clip(EstiloGui.radio12).encabezadoDesplegableGui(expandido) { expandido = !expandido }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = EstiloGui.radio20, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)) { Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary) } }
-                Spacer(Modifier.width(9.dp))
+        Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EstiloGui.radio12).encabezadoDesplegableGui(expandido) { expandido = !expandido }.padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = EstiloGui.radio20, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)) { Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) } }
+                Spacer(Modifier.width(6.dp))
                 Column(Modifier.weight(1f)) { Text("Tareas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold); Text(when (estado) {
                     EstadoTareas.Cargando -> "Cargando agenda…"
                     EstadoTareas.NoDisponible -> "Agenda no disponible"

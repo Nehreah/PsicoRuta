@@ -24,7 +24,7 @@ fun PantallaGrado(modifier: Modifier = Modifier, programa: ProgramaM) {
     )
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(horizontal = TokensVisuales.margenPantalla, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
         EncabezadoGui("Candidato a grado", "Estado y requisitos", IconosAcademicosGui.School)
         EstadoCandidaturaGradoGui(cumpleTodo)
         RequisitosGradoGui(requisitos)

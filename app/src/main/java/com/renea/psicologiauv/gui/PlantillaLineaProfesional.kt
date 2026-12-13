@@ -38,8 +38,8 @@ internal fun PlantillaLineaProfesional(
         val margen = TokensVisuales.margenHorizontal(maxWidth)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = margen, vertical = TokensVisuales.separacionModulos),
-            verticalArrangement = Arrangement.spacedBy(TokensVisuales.separacionModulos)
+                .padding(horizontal = margen, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             EncabezadoGui(contenido.titulo, "Línea de profesionalización", icono)
             BloqueLineaGui("¿En qué consiste?", contenido.descripcion, IconosAcademicosGui.BookOpen)
@@ -62,15 +62,15 @@ internal fun PlantillaLineaProfesional(
 private fun BloqueLineaGui(titulo: String, texto: String, icono: ImageVector) {
     val colores = MaterialTheme.colorScheme
     TarjetaTematicaGui(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjeta),
-            verticalArrangement = Arrangement.spacedBy(TokensVisuales.separacionContenido)) {
+        Column(Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjetaCompacta),
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(TokensVisuales.separacionContenido)) {
-                IconoTematicoGui(icono, tamano = 36.dp, tamanoIcono = 22.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                IconoTematicoGui(icono, tamano = 30.dp, tamanoIcono = 18.dp)
                 Text(titulo, Modifier.weight(1f).semantics { heading() },
-                    style = TipografiaGui.tituloModulo, color = colores.onSurface)
+                    style = TipografiaCompacta.tituloModulo, color = colores.onSurface)
             }
-            Text(texto, style = TipografiaGui.cuerpoAmplio, color = colores.onSurface)
+            Text(texto, style = TipografiaGui.cuerpo, color = colores.onSurface)
         }
     }
 }
@@ -82,18 +82,18 @@ private fun ModuloLineaGui(titulo: String, texto: String, icono: ImageVector) {
     TarjetaTematicaGui(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = TokensVisuales.objetivoTactilMinimo)
             .encabezadoDesplegableGui(abierto) { abierto = !abierto }
-            .padding(TokensVisuales.rellenoTarjeta),
+            .padding(horizontal = 8.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TokensVisuales.separacionContenido)) {
-            IconoTematicoGui(icono, tamano = 32.dp, tamanoIcono = 20.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            IconoTematicoGui(icono, tamano = 26.dp, tamanoIcono = 17.dp)
             Text(titulo, Modifier.weight(1f), style = TipografiaGui.tituloFila, color = colores.onSurface)
             Icon(if (abierto) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                 contentDescription = null, tint = colores.primary)
         }
         ContenidoDesplegableGui(abierto) {
-            HorizontalDivider(color = colores.outlineVariant, modifier = Modifier.padding(horizontal = TokensVisuales.rellenoTarjeta))
-            Text(texto, Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjeta),
-                style = TipografiaGui.cuerpoAmplio, color = colores.onSurface)
+            HorizontalDivider(color = colores.outlineVariant, modifier = Modifier.padding(horizontal = TokensVisuales.rellenoTarjetaCompacta))
+            Text(texto, Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjetaCompacta),
+                style = TipografiaGui.cuerpo, color = colores.onSurface)
         }
     }
 }

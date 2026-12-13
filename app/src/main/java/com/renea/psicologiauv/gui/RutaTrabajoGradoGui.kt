@@ -43,7 +43,7 @@ internal fun HitoTrabajoGradoGui(
             drawCircle(scheme.primary.copy(alpha = .15f), 9.dp.toPx(), nodo)
             drawCircle(scheme.primary.copy(alpha = .85f), 6.5.dp.toPx(), nodo)
             drawCircle(lerp(scheme.primary, scheme.onSurface, .85f), 4.dp.toPx(), nodo)
-        }.padding(start = 26.dp, bottom = if (esUltimo) 0.dp else 8.dp)
+        }.padding(start = 26.dp, bottom = if (esUltimo) 0.dp else 6.dp)
     ) {
         TarjetaTematicaGui(Modifier.fillMaxWidth()) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -51,7 +51,7 @@ internal fun HitoTrabajoGradoGui(
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .encabezadoDesplegableGui(abierto) { abierto = !abierto }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -65,11 +65,11 @@ internal fun HitoTrabajoGradoGui(
                         }
                     }
                     Icon(if (abierto) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null, tint = scheme.primary, modifier = Modifier.size(22.dp))
+                        contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
                 }
             }
             ContenidoDesplegableGui(abierto) {
-                Text(descripcion, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                Text(descripcion, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                     style = TipografiaGui.cuerpo, color = scheme.onSurface)
             }
         }

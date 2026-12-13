@@ -59,16 +59,16 @@ internal fun SelectorLineasPracticasGui(
     val niveles = remember(materias) { nivelesPracticasPorNombre(materias) { it.nombre } }
     val opciones = LineaProfesional.opciones
     TarjetaTematicaGui(modifier.fillMaxWidth(), VarianteTarjetaGui.DESTACADA) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+        Column(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 5.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconoTematicoGui(IconosAcademicosGui.School, tamano = 34.dp, tamanoIcono = 21.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                IconoTematicoGui(IconosAcademicosGui.School, tamano = 28.dp, tamanoIcono = 17.dp)
                 Text("Líneas de prácticas", Modifier.weight(1f), style = TipografiaGui.tituloFila,
                     color = scheme.onSurface)
                 IconButton(onClick = onInfo, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre líneas de prácticas",
-                        tint = scheme.onSurface, modifier = Modifier.size(21.dp))
+                        tint = scheme.onSurface, modifier = Modifier.size(18.dp))
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {

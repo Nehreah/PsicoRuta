@@ -50,14 +50,14 @@ internal fun PerfilResumenGui(
     val scheme = MaterialTheme.colorScheme
     val fraccion = fraccionVisual(progreso / 100f)
     val animado by animateFloatAsState(fraccion, tween(220), label = "avancePerfil")
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth().ondasGui(scheme.primary).padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 22.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().ondasGui(scheme.primary).padding(start = 7.dp, end = 4.dp, top = 0.dp, bottom = 0.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(nombre, style = TipografiaGui.tituloPantalla, color = scheme.onBackground,
+                Text(nombre, style = TipografiaCompacta.tituloPantalla, color = scheme.onBackground,
                     modifier = Modifier.semantics { heading() })
                 Text(if (codigo.isNotBlank()) "Código $codigo" else "Código no definido",
-                    style = TipografiaGui.subtituloPantalla, color = scheme.onSurfaceVariant)
+                    style = TipografiaCompacta.subtituloPantalla, color = scheme.onSurfaceVariant)
             }
             BotonEncabezadoPerfil(Icons.Filled.NotificationsNone, "Avisos de tareas", onAvisosClick, hayAvisos)
             Box {
@@ -66,22 +66,22 @@ internal fun PerfilResumenGui(
             }
         }
         TarjetaTematicaGui(Modifier.fillMaxWidth()) {
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
                 val apilado = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.3f
                 val anillo: @Composable (Modifier) -> Unit = { m ->
                     Box(m.aspectRatio(1f).clip(RoundedCornerShape(16.dp))
                         .clickable(role = Role.Button, onClickLabel = "Ver avance académico", onClick = onAvanceClick),
                         contentAlignment = Alignment.Center) {
-                        ArcoProgresoGui(animado, Modifier.fillMaxSize(), grosor = 10.dp, progresoSemantico = fraccion)
-                        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${progreso.toInt().coerceIn(0, 100)}%", style = TipografiaGui.cifraDestacada, color = scheme.onSurface)
+                        ArcoProgresoGui(animado, Modifier.fillMaxSize(), grosor = 8.dp, progresoSemantico = fraccion)
+                        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${progreso.toInt().coerceIn(0, 100)}%", style = TipografiaCompacta.cifraHero, color = scheme.onSurface)
                             Text("de tu avance académico", style = TipografiaGui.secundario,
                                 color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         }
                     }
                 }
                 val resumen: @Composable (Modifier) -> Unit = { m ->
-                    Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .semantics { stateDescription = if (mostrandoSelector) "Expandido" else "Contraído" }
@@ -100,24 +100,26 @@ internal fun PerfilResumenGui(
                         Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Ver créditos y avance", onClick = onAvanceClick),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(IconosAcademicosGui.Layers, null, tint = scheme.onSurface, modifier = Modifier.size(22.dp))
+                                Icon(IconosAcademicosGui.Layers, null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
                                 Text("$creditosCursados de $creditosCarrera créditos", Modifier.weight(1f), style = TipografiaGui.tituloFila)
                             }
-                            BarraProgresoGui(animado, grosor = 10.dp, progresoSemantico = fraccion)
+                            BarraProgresoGui(animado, grosor = 8.dp, progresoSemantico = fraccion)
                         }
                     }
                 }
                 if (apilado) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        anillo(Modifier.size(144.dp)); resumen(Modifier.fillMaxWidth())
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        anillo(Modifier.size(if (LocalDensity.current.fontScale > 1.3f) 180.dp else 116.dp)); resumen(Modifier.fillMaxWidth())
                     }
                 } else {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        anillo(Modifier.weight(.43f))
-                        VerticalDivider(Modifier.height(88.dp), color = scheme.outlineVariant)
-                        resumen(Modifier.weight(.57f))
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(.40f), contentAlignment = Alignment.Center) {
+                            anillo(Modifier.widthIn(max = 120.dp).fillMaxWidth())
+                        }
+                        VerticalDivider(Modifier.height(68.dp), color = scheme.outlineVariant)
+                        resumen(Modifier.weight(.60f))
                     }
                 }
             }
@@ -127,11 +129,18 @@ internal fun PerfilResumenGui(
 
 @Composable
 private fun BotonEncabezadoPerfil(icono: ImageVector, descripcion: String, onClick: () -> Unit, indicador: Boolean = false) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(TokensVisuales.bordeNormal, MaterialTheme.colorScheme.outlineVariant)) {
-        IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
-            BadgedBox(badge = { if (indicador) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
-                Icon(icono, descripcion, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+    // Área táctil de 48 dp; la superficie y el símbolo son visualmente compactos.
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Surface(
+            modifier = Modifier.size(30.dp),
+            shape = RoundedCornerShape(9.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(TokensVisuales.bordeNormal, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                BadgedBox(badge = { if (indicador) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
+                    Icon(icono, descripcion, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                }
             }
         }
     }
@@ -140,7 +149,7 @@ private fun BotonEncabezadoPerfil(icono: ImageVector, descripcion: String, onCli
 @Composable
 internal fun AccesoPerfilGui(icono: ImageVector, titulo: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     TarjetaTematicaGui(
-        modifier.heightIn(min = 76.dp).clip(TokensVisuales.formaTarjetaInterna)
+        modifier.heightIn(min = 60.dp).clip(TokensVisuales.formaTarjetaInterna)
             .clickable(role = Role.Button, onClick = onClick),
         VarianteTarjetaGui.INTERNA
     ) {

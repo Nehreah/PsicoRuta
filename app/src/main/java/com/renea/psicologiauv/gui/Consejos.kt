@@ -56,13 +56,13 @@ fun ModuloConsejoPrincipal(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 13.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(IconosAcademicosGui.Calendar, null, tint = scheme.onSurface, modifier = Modifier.size(36.dp))
-            Spacer(Modifier.width(10.dp))
-            VerticalDivider(Modifier.height(44.dp), color = scheme.outlineVariant)
-            Spacer(Modifier.width(10.dp))
+            Icon(IconosAcademicosGui.Calendar, null, tint = scheme.onSurface, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(7.dp))
+            VerticalDivider(Modifier.height(36.dp), color = scheme.outlineVariant)
+            Spacer(Modifier.width(7.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -84,8 +84,8 @@ fun ModuloConsejoPrincipal(
             if (onClick != null) {
                 Spacer(Modifier.width(8.dp))
                 Surface(shape = CircleShape, color = scheme.primary) {
-                    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = scheme.onPrimary, modifier = Modifier.size(19.dp))
+                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
                     }
                 }
             }

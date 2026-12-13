@@ -37,7 +37,7 @@ internal fun BarraNavegacionAcademicaGui(
                 .clip(RoundedCornerShape(24.dp))
                 .background(colores.surface)
                 .border(TokensVisuales.bordeNormal, colores.outlineVariant, RoundedCornerShape(24.dp))
-                .padding(6.dp)
+                .padding(4.dp)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -69,17 +69,17 @@ private fun ElementoBarraAcademica(
     val forma = RoundedCornerShape(18.dp)
     val tinta = if (activa) colores.onPrimary else colores.onSurface
     Column(
-        modifier.heightIn(min = 72.dp).clip(forma)
+        modifier.heightIn(min = 56.dp).clip(forma)
             .then(if (activa) Modifier.background(Brush.verticalGradient(listOf(
                 colores.primary, lerp(colores.primary, colores.onPrimary, .06f)
             ))) else Modifier)
             .selectable(selected = activa, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 2.dp, vertical = 8.dp),
+            .padding(horizontal = 2.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(icono, contentDescription = null, tint = tinta, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.height(4.dp))
+        Icon(icono, contentDescription = null, tint = tinta, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.height(2.dp))
         Text(etiqueta, style = TipografiaGui.etiqueta, color = tinta, textAlign = TextAlign.Center)
     }
 }

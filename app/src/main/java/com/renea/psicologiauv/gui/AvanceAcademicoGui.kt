@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.renea.psicologiauv.ui.theme.TipografiaGui
 
 /** Comparte los datos reales y la geometría de los indicadores de Inicio. */
@@ -28,13 +29,13 @@ internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, to
     val scheme = MaterialTheme.colorScheme
     val fraccion = fraccionVisual(progreso / 100f)
     TarjetaTematicaGui(Modifier.fillMaxWidth()) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
             val apilado = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.3f
             val anillo: @Composable (Modifier) -> Unit = { m ->
                 Box(m.aspectRatio(1f), contentAlignment = Alignment.Center) {
-                    ArcoProgresoGui(animado, Modifier.fillMaxSize(), grosor = 10.dp, progresoSemantico = fraccion)
-                    Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${progreso.toInt().coerceIn(0, 100)}%", style = TipografiaGui.cifraDestacada,
+                    ArcoProgresoGui(animado, Modifier.fillMaxSize(), grosor = 8.dp, progresoSemantico = fraccion)
+                    Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("${progreso.toInt().coerceIn(0, 100)}%", style = TipografiaCompacta.cifraHero,
                             color = scheme.onSurface)
                         Text("Avance de carrera", style = TipografiaGui.secundario,
                             color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -42,32 +43,34 @@ internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, to
                 }
             }
             val resumen: @Composable (Modifier) -> Unit = { m ->
-                Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(m, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        IconoTematicoGui(IconosAcademicosGui.Layers, tamano = 30.dp, tamanoIcono = 19.dp)
+                        IconoTematicoGui(IconosAcademicosGui.Layers, tamano = 26.dp, tamanoIcono = 16.dp)
                         Text("Créditos de carrera", Modifier.weight(1f), style = TipografiaGui.tituloFila)
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("$creditos", style = TipografiaGui.cifraDestacada, color = scheme.onSurface)
+                        Text("$creditos", style = TipografiaCompacta.cifraHero, color = scheme.onSurface)
                         Text("/ $total cr.", style = TipografiaGui.tituloFila, color = scheme.primary,
                             modifier = Modifier.padding(top = 8.dp))
                     }
-                    BarraProgresoGui(animado, grosor = 10.dp, progresoSemantico = fraccion)
+                    BarraProgresoGui(animado, grosor = 8.dp, progresoSemantico = fraccion)
                 }
             }
             if (apilado) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    anillo(Modifier.widthIn(max = 180.dp).fillMaxWidth())
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    anillo(Modifier.widthIn(max = if (LocalDensity.current.fontScale > 1.3f) 180.dp else 120.dp).fillMaxWidth())
                     HorizontalDivider(color = scheme.outlineVariant)
                     resumen(Modifier.fillMaxWidth())
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    anillo(Modifier.weight(.85f))
-                    Box(Modifier.width(1.dp).height(100.dp).background(scheme.outlineVariant))
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(.85f), contentAlignment = Alignment.Center) {
+                        anillo(Modifier.widthIn(max = 116.dp).fillMaxWidth())
+                    }
+                    Box(Modifier.width(1.dp).height(72.dp).background(scheme.outlineVariant))
                     resumen(Modifier.weight(1.4f))
                 }
             }
@@ -79,34 +82,46 @@ internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, to
 internal fun SemestresAvanceGui(completados: Set<Int>, semestreActual: Int,
     seleccionado: Int?, verde: Color, rojo: Color, enCurso: Color, onSeleccion: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Diez columnas solo cuando cada destino dispone de al menos 48 dp.
-        val escala = LocalDensity.current.fontScale
-        val porFila = when {
-            maxWidth >= 516.dp && escala <= 1.2f -> 10
-            maxWidth >= 256.dp && escala <= 1.5f -> 5
-            maxWidth >= 100.dp -> 2
-            else -> 1
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            (1..10).chunked(porFila).forEach { fila ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    fila.forEach { semestre ->
-                        val estado = when { semestre in completados -> "Completado"; semestre == semestreActual -> "En curso"; else -> "Pendiente" }
-                        val fondo = when (estado) { "Completado" -> verde; "En curso" -> enCurso; else -> rojo }
-                        val activo = semestre == seleccionado
-                        val forma = RoundedCornerShape(7.dp)
-                        Surface(Modifier.weight(1f).heightIn(min = 48.dp)
-                            .semantics { stateDescription = estado + if (activo) ", seleccionado" else "" }
-                            .clip(forma).clickable(role = Role.Button, onClickLabel = "Ver semestre $semestre") { onSeleccion(semestre) },
-                            shape = forma, color = fondo, contentColor = contenidoSobreGui(fondo),
-                            border = if (activo) BorderStroke(2.dp, scheme.primary) else null) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(semestre.toString(), style = TipografiaGui.estado,
-                                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 4.dp))
-                            }
-                        }
-                    }
+    // La referencia exige diez indicadores en una sola fila, también en teléfonos.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        (1..10).forEach { semestre ->
+            val estado = when {
+                semestre in completados -> "Completado"
+                semestre == semestreActual -> "En curso"
+                else -> "Pendiente"
+            }
+            val fondo = when (estado) {
+                "Completado" -> verde
+                "En curso" -> enCurso
+                else -> rojo
+            }
+            val activo = semestre == seleccionado
+            val forma = RoundedCornerShape(7.dp)
+            Surface(
+                modifier = Modifier.weight(1f).heightIn(min = 36.dp)
+                    .semantics { stateDescription = estado + if (activo) ", seleccionado" else "" }
+                    .clip(forma)
+                    .clickable(role = Role.Button, onClickLabel = "Ver semestre $semestre") {
+                        onSeleccion(semestre)
+                    },
+                shape = forma,
+                color = fondo,
+                contentColor = contenidoSobreGui(fondo),
+                border = if (activo) BorderStroke(2.dp, scheme.primary) else null
+            ) {
+                BoxWithConstraints(contentAlignment = Alignment.Center) {
+                    // Ajustar únicamente los números si el ancho y la escala de texto lo exigen.
+                    val escala = LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val tamano = minOf(12f, maxWidth.value / (1.35f * escala))
+                    Text(
+                        semestre.toString(),
+                        style = TipografiaGui.estado.copy(fontSize = tamano.sp, lineHeight = (tamano * 1.33f).sp),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
                 }
             }
         }

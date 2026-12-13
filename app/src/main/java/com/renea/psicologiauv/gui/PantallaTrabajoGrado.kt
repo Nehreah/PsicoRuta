@@ -97,7 +97,7 @@ fun PantallaTrabajoGrado(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
     ) {
 
@@ -112,9 +112,9 @@ fun PantallaTrabajoGrado(
                 .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)) {
-                IconoTematicoGui(IconosAcademicosGui.Groups, tamano = 34.dp, tamanoIcono = 22.dp)
+                IconoTematicoGui(IconosAcademicosGui.Groups, tamano = 28.dp, tamanoIcono = 18.dp)
                 Text("Elegir director de TG y línea de investigación", Modifier.weight(1f),
-                    style = TipografiaGui.cuerpoAmplio, color = tinta)
+                    style = TipografiaGui.cuerpo, color = tinta)
                 Icon(Icons.Default.KeyboardArrowRight, null, tint = accent)
             }
         }
@@ -144,7 +144,7 @@ fun PantallaTrabajoGrado(
             )
             Text(
                 text = "Ruta por semestres",
-                style = TipografiaGui.tituloModulo,
+                style = TipografiaCompacta.tituloModulo,
                 color = tinta
             )
         }
@@ -185,7 +185,7 @@ fun PantallaTrabajoGrado(
             onClick = onVerReglamento,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 20.dp, vertical = 8.dp)
                 .heightIn(min = 48.dp),
             shape = CircleShape,
             border = BorderStroke(1.dp, accent),
@@ -267,7 +267,7 @@ private fun RequisitoInicial(pendientes: List<String>) {
         shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)
         ) {
             if (cumple) {
@@ -349,7 +349,7 @@ internal fun Opciones(vararg opciones: Pair<String, String>) {
                 shape = EstiloGui.radio10,
                 color = scheme.surfaceVariant
             ) {
-                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 7.dp, vertical = 8.dp)) {
                     Text(
                         text = nombre,
                         style = TextoEtiqueta,

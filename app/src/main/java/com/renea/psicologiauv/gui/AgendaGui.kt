@@ -42,14 +42,14 @@ internal fun AgendaCronologicaGui(
             }
             TarjetaTematicaGui(Modifier.fillMaxWidth(), VarianteTarjetaGui.INTERNA) {
                 grupo.elementos.forEachIndexed { indice, (materia, tarea) ->
-                    if (indice > 0) HorizontalDivider(Modifier.padding(horizontal = 10.dp),
+                    if (indice > 0) HorizontalDivider(Modifier.padding(horizontal = 7.dp),
                         thickness = TokensVisuales.bordeSutil, color = scheme.outlineVariant)
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(
                         role = Role.Button, onClickLabel = "Ver detalle de tarea"
-                    ) { onTarea(materia, tarea) }.padding(horizontal = 10.dp, vertical = 9.dp),
+                    ) { onTarea(materia, tarea) }.padding(horizontal = 7.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Box(Modifier.width(4.dp).height(34.dp).clip(EstiloGui.radio12).background(acento))
+                        Box(Modifier.width(4.dp).height(28.dp).clip(EstiloGui.radio12).background(acento))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(tarea.nombre, style = TipografiaGui.tituloFila, color = scheme.onSurface)
                             Text(materia.nombreAsignatura, style = TipografiaGui.secundario, color = scheme.onSurfaceVariant)
@@ -64,7 +64,7 @@ internal fun AgendaCronologicaGui(
                                 Text("PDF adjunto", style = TipografiaGui.etiqueta, color = scheme.primary)
                             }
                         }
-                        Icon(Icons.Default.ChevronRight, null, tint = scheme.primary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.ChevronRight, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                     }
                 }
             }

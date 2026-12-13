@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.renea.psicologiauv.ui.theme.LocalTemaLinea
 import com.renea.psicologiauv.ui.theme.TipografiaGui
 import com.renea.psicologiauv.ui.theme.TokensVisuales
@@ -58,16 +59,16 @@ internal fun EncabezadoGui(
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxWidth().ondasGui(scheme.primary)) {
         Row(
-            Modifier.fillMaxWidth().padding(vertical = TokensVisuales.separacionModulosCompacta),
+            Modifier.fillMaxWidth().padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TokensVisuales.separacionModulos)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconoTematicoGui(icono)
+            IconoTematicoGui(icono, tamano = 34.dp, tamanoIcono = 20.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TokensVisuales.separacionMinima)) {
-                Text(titulo, style = TipografiaGui.tituloPantalla, color = scheme.onBackground,
+                Text(titulo, style = TipografiaCompacta.tituloPantalla, color = scheme.onBackground,
                     modifier = Modifier.semantics { heading() })
                 if (subtitulo.isNotBlank()) {
-                    Text(subtitulo, style = TipografiaGui.subtituloPantalla, color = scheme.onSurfaceVariant)
+                    Text(subtitulo, style = TipografiaCompacta.subtituloPantalla, color = scheme.onSurfaceVariant)
                 }
             }
         }
