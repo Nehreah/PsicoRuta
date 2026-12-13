@@ -5,12 +5,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -18,12 +24,41 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.renea.psicologiauv.model.Asignatura
 import com.renea.psicologiauv.ui.theme.TipografiaGui
+
+/** Agrupa los requisitos de Inicio; se inicia plegado cada vez que entra en composición. */
+@Composable
+internal fun ModuloRequisitosPlanGui(contenido: @Composable ColumnScope.() -> Unit) {
+    var expandido by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .encabezadoDesplegableGui(expandido) { expandido = !expandido }
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconoTematicoGui(IconosAcademicosGui.Medal, tamano = 28.dp, tamanoIcono = 18.dp)
+                Text("Requisitos del plan", Modifier.weight(1f).semantics { heading() },
+                    style = TipografiaGui.tituloModulo)
+                Icon(
+                    if (expandido) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        ContenidoDesplegableGui(expandido, separacion = 6.dp, contenido = contenido)
+    }
+}
 
 @Composable
 private fun TarjetaRequisitoPensum(
@@ -147,8 +182,7 @@ internal fun BarrasIdiomasPensum(
     materiaIdiomaI: Asignatura?,
     materiaIdiomaII: Asignatura?,
     onInfoClick: () -> Unit,
-    onMateriaClick: (Asignatura) -> Unit,
-    idiomasAdicionales: List<Asignatura> = emptyList()
+    onMateriaClick: (Asignatura) -> Unit
 ) {
     val idiomas = listOf("Idiomas I" to materiaIdiomaI, "Idiomas II" to materiaIdiomaII)
     TarjetaRequisitoPensum("Idiomas", "Nivel de competencia en segunda lengua.",
@@ -157,23 +191,6 @@ internal fun BarrasIdiomasPensum(
             idiomas.forEachIndexed { indice, (nombre, materia) ->
                 if (indice > 0) VerticalDivider(Modifier.fillMaxHeight(), color = MaterialTheme.colorScheme.outlineVariant)
                 NivelIdiomaPensum(nombre, materia, onMateriaClick, Modifier.weight(1f))
-            }
-        }
-        if (idiomasAdicionales.isNotEmpty()) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text("Idiomas adicionales", style = TipografiaGui.etiqueta)
-            idiomasAdicionales.chunked(2).forEach { fila ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    fila.forEach { materia ->
-                        val titulo = when (materia.nivelIdiomaReal()) {
-                            3 -> "Idiomas III"
-                            4 -> "Idiomas IV"
-                            else -> materia.nombre
-                        }
-                        NivelIdiomaPensum(titulo, materia, onMateriaClick, Modifier.weight(1f))
-                    }
-                    if (fila.size == 1) Spacer(Modifier.weight(1f))
-                }
             }
         }
     }

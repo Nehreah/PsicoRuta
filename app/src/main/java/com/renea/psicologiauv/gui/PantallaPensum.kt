@@ -210,15 +210,11 @@ internal fun RequisitosPlanInicio(viewModel: ControlV) {
     }
 
     val materiasElectivas = programa.materiasElectivasPensum()
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    ModuloRequisitosPlanGui {
             /* ========================================================== */
             /* CRÉDITOS COMPLEMENTARIOS — 5 CRÉDITOS                     */
             /* ========================================================== */
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-                Icon(IconosAcademicosGui.Medal, null, tint = MaterialTheme.colorScheme.primary)
-                Text("Requisitos del plan", style = TipografiaGui.tituloModulo, modifier = Modifier.semantics { heading() })
-            }
             BarraProgresoComplementariosPensum(
                 creditosAprobados = programa.creditosComplementariosAprobados(),
                 creditosTotales = programa.creditosComplementarios,
@@ -268,7 +264,6 @@ internal fun RequisitosPlanInicio(viewModel: ControlV) {
             BarrasIdiomasPensum(
                 materiaIdiomaI = programa.materiaIdiomaActiva(datosIdiomas.idiomasICandidatas),
                 materiaIdiomaII = programa.materiaIdiomaActiva(datosIdiomas.idiomasIICandidatas),
-                idiomasAdicionales = programa.estudiante?.asignaturas.orEmpty().filter { it.esIdioma() && it.nivelIdiomaReal() !in listOf(1, 2) },
                 onInfoClick = { moduloInformacion = "Idiomas" },
                 onMateriaClick = { materia -> materiaSeleccionada = materia }
             )
