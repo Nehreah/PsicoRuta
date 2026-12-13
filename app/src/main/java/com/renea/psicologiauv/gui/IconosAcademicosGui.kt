@@ -27,4 +27,16 @@ internal object IconosAcademicosGui {
     val Medal by lazy { vector("Medal", "M7 2 L12 10 L17 2 M4 2 L9 11 M20 2 L15 11 M12 22 A6 6 0 1 0 12 10 A6 6 0 1 0 12 22 M12 13 L13 15 L15 15 L13.5 17 L14 19 L12 18 L10 19 L10.5 17 L9 15 L11 15") }
     val Gavel by lazy { vector("Gavel", "M8 3 L16 11 L12 15 L4 7 Z M6 5 L4 3 M14 13 L21 20 M3 21 H13 M2 19 H14") }
     val Star by lazy { vector("Star", "M12 2 L15 9 L22 9 L17 14 L19 21 L12 17 L5 21 L7 14 L2 9 L9 9 Z") }
+    val Calendar by lazy { vector("Calendar", "M4 5 H20 Q21 5 21 6 V20 Q21 21 20 21 H4 Q3 21 3 20 V6 Q3 5 4 5 Z M7 3 V7 M17 3 V7 M3 10 H21 M7 14 H8 M12 14 H13 M17 14 H18 M7 18 H8 M12 18 H13") }
+    val Clock by lazy { vector("Clock", "M12 3 A9 9 0 1 1 12 21 A9 9 0 1 1 12 3 M12 7 V12 L15 14") }
+    val Location by lazy { vector("Location", "M12 22 Q4 14 4 9 A8 8 0 1 1 20 9 Q20 14 12 22 Z M12 6 A3 3 0 1 0 12 12 A3 3 0 1 0 12 6") }
+    val Layers by lazy { vector("Layers", "M2 8 L12 3 L22 8 L12 13 Z M2 12 L12 17 L22 12 M2 16 L12 21 L22 16") }
+    val BarChart by lazy { vector("BarChart", "M3 21 H21 M5 18 V12 H8 V18 Z M11 18 V4 H14 V18 Z M17 18 V8 H20 V18 Z") }
+    val ShieldCheck by lazy { vector("ShieldCheck", "M12 3 L20 6 V11 Q20 17 12 21 Q4 17 4 11 V6 Z M8 12 L11 15 L16 9") }
+    val Globe by lazy { vector("Globe", "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M3 12 H21 M12 3 C6 8 6 16 12 21 M12 3 C18 8 18 16 12 21") }
+    val Home by lazy { vector("Home", "M3 11 L12 3 L21 11 M5 9 V21 H10 V15 H14 V21 H19 V9") }
+    val Target by lazy { vector("Target", "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M12 7 A5 5 0 1 0 12 17 A5 5 0 1 0 12 7 M12 11 V13 M11 12 H13") }
+    val Lightbulb by lazy { vector("Lightbulb", "M9 17 V15 Q5 12 5 8 A7 7 0 0 1 19 8 Q19 12 15 15 V17 Z M9 20 H15 M11 22 H13") }
+    val Trend by lazy { vector("Trend", "M3 17 L9 11 L13 15 L21 7 M15 7 H21 V13") }
+    val BookOpen by lazy { vector("BookOpen", "M12 6 Q7 3 3 5 V19 Q7 17 12 20 Q17 17 21 19 V5 Q17 3 12 6 Z M12 6 V20") }
 }

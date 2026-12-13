@@ -2,6 +2,10 @@
 
 package com.renea.psicologiauv.gui
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.luminance
+import com.renea.psicologiauv.ui.theme.TipografiaGui
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -9,7 +13,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -33,8 +36,6 @@ import androidx.compose.runtime.*
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.School
@@ -83,14 +84,22 @@ fun PantallaAvance(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
         ) {
+            Column(Modifier.fillMaxWidth().ondasGui(MaterialTheme.colorScheme.primary)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Mi avance académico", style = TipografiaGui.tituloPantalla,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() })
+                Text("Resumen de tu trayectoria en la carrera", style = TipografiaGui.subtituloPantalla,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             TarjetaHeroeProgreso(
                 progreso = datos.avanceCarrera,
                 creditosCursados = datos.creditosCursados,
-                creditosCarrera = datos.creditosCarreraTotal,
-                linea = programa.estudiante?.linea
+                creditosCarrera = datos.creditosCarreraTotal
             )
 
             TarjetaEstadisticasAcademicas(
@@ -101,7 +110,7 @@ fun PantallaAvance(
                 }
             )
 
-            Spacer(modifier = Modifier.height(72.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
@@ -171,7 +180,6 @@ private fun TarjetaHeroeProgreso(
     progreso: Float,
     creditosCursados: Int,
     creditosCarrera: Int,
-    linea: String? = null,
     consejos: List<String> = ConsejosCampus,
     intervaloMs: Long = 10_000L
 ) {
@@ -181,16 +189,8 @@ private fun TarjetaHeroeProgreso(
         label = "progresoCarrera"
     )
 
-    val isDark = com.renea.psicologiauv.ui.theme.LocalControlTema.current.oscuro
-    val controlTema = com.renea.psicologiauv.ui.theme.LocalControlTema.current
-    val temaLinea = com.renea.psicologiauv.ui.theme.LocalTemaLinea.current
-    val esOscuroNeutro = (isDark || controlTema.oscuro) && (controlTema.neutro || temaLinea.tipo == com.renea.psicologiauv.ui.theme.TipoLinea.NINGUNA)
-    val colorAcento = MaterialTheme.colorScheme.primary
     val scheme = MaterialTheme.colorScheme
-    val fondo = scheme.surface
     val colorTexto = scheme.onSurface
-    val colorSubtexto = scheme.onSurfaceVariant
-    val pistaProgreso = if (esOscuroNeutro) Color.White.copy(alpha = 0.22f) else if (isDark || controlTema.oscuro) colorAcento.copy(alpha = 0.22f) else colorAcento.copy(alpha = 0.14f)
 
     // Orden aleatorio de consejos:
     // cada vez que se crea esta pantalla se baraja la lista, por lo que
@@ -226,97 +226,23 @@ private fun TarjetaHeroeProgreso(
         }
     }
 
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio20,
-        colors = CardDefaults.cardColors(containerColor = fondo),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(scheme.outlineVariant, 0.35f)
-    ) {
-        Box(Modifier.fillMaxWidth().ondasGui(colorAcento)) {
-            
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                AnilloProgreso(progresoAnimado, 112.dp, 9.dp, pistaProgreso, colorAcento) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${formatearPorcentajeExacto(progreso)}%", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = colorTexto)
-                        Text("Avance\nde carrera", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, color = colorSubtexto)
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.height(96.dp).width(1.dp).background(scheme.outlineVariant))
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-                    Text("Créditos de carrera", style = MaterialTheme.typography.titleSmall, color = colorTexto)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("$creditosCursados", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = colorTexto)
-                        Spacer(Modifier.width(5.dp))
-                        Text("/ $creditosCarrera cr.", style = MaterialTheme.typography.bodySmall, color = colorSubtexto)
-                    }
-                    BarraAvance(progresoAnimado, colorAcento, pistaProgreso)
-                }
-            }
-        }
-    }
-    TarjetaGui(Modifier.fillMaxWidth(), shape = EstiloGui.radio16, colors = CardDefaults.cardColors(containerColor = fondo), elevation = EstiloGui.elevacion1()) {
+    ResumenAvanceGui(progreso, progresoAnimado, creditosCursados, creditosCarrera)
+    TarjetaTematicaGui(Modifier.fillMaxWidth(), VarianteTarjetaGui.INTERNA) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconoAvance(IconosAcademicosGui.Psychology, colorAcento)
-            Spacer(Modifier.width(9.dp))
-            Crossfade(targetState = ordenConsejos.getOrElse(indiceConsejo) { consejos.firstOrNull().orEmpty() }, label = "consejoRotativoHero", modifier = Modifier.weight(1f)) { consejo ->
-                Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Consejo: ") }; append(consejo) }, style = MaterialTheme.typography.bodySmall, color = colorTexto)
+            IconoAvance(IconosAcademicosGui.Psychology)
+            Spacer(Modifier.width(10.dp))
+            Crossfade(targetState = ordenConsejos.getOrElse(indiceConsejo) { consejos.firstOrNull().orEmpty() },
+                label = "consejoRotativoHero", modifier = Modifier.weight(1f)) { consejo ->
+                Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Consejo: ") }; append(consejo) },
+                    style = TipografiaGui.cuerpo, color = colorTexto)
             }
         }
     }
 }
 
 @Composable
-private fun IconoAvance(icono: ImageVector, color: Color = MaterialTheme.colorScheme.primary) {
-    IconoGui(icono, color, 34.dp, 20.dp)
-}
-
-@Composable
-private fun BarraAvance(progreso: Float, color: Color, pista: Color) {
-    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(pista)) {
-        Box(Modifier.fillMaxWidth(progreso.coerceIn(0f, 1f)).fillMaxHeight().background(color, RoundedCornerShape(50)))
-    }
-}
-
-// ========================================================================
-// ANILLO DE PROGRESO REUTILIZABLE
-// ========================================================================
-
-@Composable
-private fun AnilloProgreso(
-    progreso: Float,
-    diametro: androidx.compose.ui.unit.Dp,
-    grosor: androidx.compose.ui.unit.Dp,
-    colorFondo: Color,
-    colorProgreso: Color,
-    contenido: @Composable () -> Unit
-) {
-    Box(
-        modifier = Modifier.size(diametro),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val grosorPx = grosor.toPx()
-            val diametroDibujo = size.minDimension - grosorPx
-            val izquierda = (size.width - diametroDibujo) / 2f
-            val arriba = (size.height - diametroDibujo) / 2f
-
-            dibujarArcoProgreso(
-                topLeft = Offset(izquierda, arriba),
-                size = Size(diametroDibujo, diametroDibujo),
-                grosor = grosorPx,
-                anguloInicio = -90f,
-                anguloBarridoTotal = 360f,
-                progreso = progreso,
-                colorFondo = colorFondo,
-                colorProgreso = colorProgreso
-            )
-        }
-
-        contenido()
-    }
+private fun IconoAvance(icono: ImageVector) {
+    IconoTematicoGui(icono, tamano = 32.dp, tamanoIcono = 20.dp)
 }
 
 @Composable
@@ -336,62 +262,33 @@ private fun TarjetaEstadisticasAcademicas(
     val semestresCompletados = (1..10).count { programa.semestreCompletado(it) }
     val rojo = Color(0xFFC62828)
     val verde = Color(0xFF2E7D32)
+    val enCurso = if (scheme.surface.luminance() < .5f) Color(0xFFF4F2F6) else Color(0xFF4C4C56)
+    val semestreActual = programa.semestreEnCurso()
     var semestreSeleccionado by remember { mutableStateOf<Int?>(null) }
 
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio20,
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(scheme.outlineVariant, 0.45f)
-    ) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconoGui(Icons.Filled.BarChart, scheme.primary, 26.dp, 16.dp)
-                Spacer(Modifier.width(6.dp))
+                IconoAvance(Icons.Filled.BarChart)
+                Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Estadísticas académicas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("Tu recorrido, resumen y desempeño", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = scheme.onSurfaceVariant)
+                    Text("Estadísticas académicas", style = TipografiaGui.tituloModulo, modifier = Modifier.semantics { heading() })
+                    Text("Tu recorrido, resumen y desempeño", style = TipografiaGui.secundario, color = scheme.onSurfaceVariant)
                 }
             }
 
-            Text("Semestres", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                (1..10).forEach { semestre ->
-                    val completo = programa.semestreCompletado(semestre)
-                    val seleccionado = semestreSeleccionado == semestre
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 30.dp)
-                            .semantics { stateDescription = when { completo -> "Completado"; semestre == programa.semestreEnCurso() -> "En curso"; else -> "Pendiente" } + if (seleccionado) ", seleccionado" else "" }
-                            .clip(RoundedCornerShape(7.dp))
-                            .clickable(role = Role.Button) {
-                                semestreSeleccionado = if (seleccionado) null else semestre
-                            },
-                        shape = RoundedCornerShape(7.dp),
-                        color = if (completo) verde else if (semestre == programa.semestreEnCurso()) scheme.primary else rojo,
-                        contentColor = if (!completo && semestre == programa.semestreEnCurso()) scheme.onPrimary else contenidoSobreGui(if (completo) verde else rojo),
-                        border = if (seleccionado || (!completo && semestre == programa.semestreEnCurso())) BorderStroke(2.dp, scheme.onSurface) else null
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = semestre.toString(),
-                                modifier = Modifier.padding(vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
+            Spacer(Modifier.height(4.dp))
+            Text("Semestres", style = TipografiaGui.tituloFila)
+            SemestresAvanceGui(
+                completados = (1..10).filter { programa.semestreCompletado(it) }.toSet(),
+                semestreActual = semestreActual,
+                seleccionado = semestreSeleccionado,
+                verde = verde, rojo = rojo, enCurso = enCurso,
+                onSeleccion = { semestreSeleccionado = if (semestreSeleccionado == it) null else it }
+            )
             semestreSeleccionado?.let { semestre ->
                 PanelSemestre(
                     programa = programa,
@@ -401,81 +298,52 @@ private fun TarjetaEstadisticasAcademicas(
                     onCambiarEstado = { onCambiarEstadoSemestre(semestre, it) }
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Surface(Modifier.size(6.dp), shape = RoundedCornerShape(50), color = verde) {}
-                    Text("Completado", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = scheme.onSurfaceVariant)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Surface(Modifier.size(6.dp), shape = RoundedCornerShape(50), color = scheme.primary) {}
-                    Text("En curso", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = scheme.onSurfaceVariant)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Surface(Modifier.size(6.dp), shape = RoundedCornerShape(50), color = rojo) {}
-                    Text("Pendiente", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = scheme.onSurfaceVariant)
-                }
-                Spacer(Modifier.weight(1f))
-                Text("$semestresCompletados/10", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LeyendaAvanceGui("Completado", verde)
+                LeyendaAvanceGui("En curso", enCurso)
+                LeyendaAvanceGui("Pendiente", rojo)
+                Text("$semestresCompletados/10", style = TipografiaGui.estado, fontWeight = FontWeight.Bold)
             }
 
-            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.65f))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-                EstadisticaMini(
-                    titulo = "Promedio general",
-                    valor = if (programa.promedioGeneral() > 0f) "%.2f".format(programa.promedioGeneral()) else "—",
-                    modifier = Modifier.weight(1f),
-                    destacado = true
-                )
-                EstadisticaMini(
-                    titulo = "Nota más alta",
-                    valor = notaMasAlta?.let { "%.1f".format(it) } ?: "—",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-                EstadisticaMini(
-                    titulo = "Nota más baja",
-                    valor = notaMasBaja?.let { "%.1f".format(it) } ?: "—",
-                    modifier = Modifier.weight(1f)
-                )
-                EstadisticaMini(
-                    titulo = "Asignaturas aprobadas",
-                    valor = aprobadas.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-                EstadisticaMini(
-                    titulo = "Créditos aprobados",
-                    valor = creditosAprobados.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                EstadisticaMini(
-                    titulo = "Avance de carrera",
-                    valor = "${formatearPorcentajeExacto(programa.avanceCarrera())}%",
-                    modifier = Modifier.weight(1f),
-                    destacado = true
-                )
+            val estadisticas = listOf(
+                "Promedio general" to (programa.promedioGeneral().takeIf { it > 0f }?.let { "%.2f".format(it) } ?: "—"),
+                "Nota más alta" to (notaMasAlta?.let { "%.1f".format(it) } ?: "—"),
+                "Nota más baja" to (notaMasBaja?.let { "%.1f".format(it) } ?: "—"),
+                "Asignaturas aprobadas" to aprobadas.toString(),
+                "Créditos aprobados" to creditosAprobados.toString(),
+                "Avance de carrera" to "${formatearPorcentajeExacto(programa.avanceCarrera())}%"
+            )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columnas = if (maxWidth < 260.dp || LocalDensity.current.fontScale > 1.35f) 1 else 2
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    estadisticas.chunked(columnas).forEach { fila ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            fila.forEach { (titulo, valor) ->
+                                EstadisticaMini(titulo, valor, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
             }
 
         }
     }
-    TarjetaGui(Modifier.fillMaxWidth(), shape = EstiloGui.radio20, colors = CardDefaults.cardColors(containerColor = scheme.surface), elevation = EstiloGui.elevacion2(), border = EstiloGui.borde(scheme.outlineVariant, 0.35f)) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio14)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconoAvance(Icons.Filled.Layers)
                 Spacer(Modifier.width(9.dp))
-                Text("Avance por área", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Avance por área", style = TipografiaGui.tituloModulo, modifier = Modifier.semantics { heading() })
             }
             avances.forEach { (area, porcentaje) ->
                 Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(area, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text(area, style = TipografiaGui.cuerpo, modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
                         Text("${porcentaje.toInt().coerceIn(0, 100)}%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
-                    BarraAvance(porcentaje / 100f, if (porcentaje >= 100f) verde else scheme.primary, scheme.primary.copy(alpha = 0.14f))
+                    BarraProgresoGui(porcentaje / 100f, grosor = 9.dp)
                 }
             }
         }
@@ -493,6 +361,10 @@ private fun PanelSemestre(
     val scheme = MaterialTheme.colorScheme
     val completo = programa.semestreCompletado(semestre)
     val esManual = programa.estadoSemestreManual(semestre) != null
+    val enCurso = !completo && semestre == programa.semestreEnCurso()
+    val colorEstado = if (completo) verde else if (enCurso) {
+        if (scheme.surface.luminance() < .5f) Color(0xFFF4F2F6) else Color(0xFF4C4C56)
+    } else rojo
     val promedio = programa.promedioSemestre(semestre)
     val cursadas = programa.asignaturasCursadasSemestre(semestre)
     val totalAsignaturas = programa.totalAsignaturasSemestre(semestre)
@@ -518,11 +390,11 @@ private fun PanelSemestre(
                 )
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (completo) verde else rojo,
-                    contentColor = contenidoSobreGui(if (completo) verde else rojo)
+                    color = colorEstado,
+                    contentColor = contenidoSobreGui(colorEstado)
                 ) {
                     Text(
-                        text = if (completo) "Completado" else "Pendiente",
+                        text = if (completo) "Completado" else if (enCurso) "En curso" else "Pendiente",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
@@ -534,8 +406,7 @@ private fun PanelSemestre(
                 EstadisticaMini(
                     titulo = "Promedio del semestre",
                     valor = if (promedio > 0f) "%.2f".format(promedio) else "—",
-                    modifier = Modifier.weight(1f),
-                    destacado = true
+                    modifier = Modifier.weight(1f)
                 )
                 EstadisticaMini(
                     titulo = "Asignaturas cursadas",
@@ -584,29 +455,27 @@ private fun PanelSemestre(
 private fun EstadisticaMini(
     titulo: String,
     valor: String,
-    modifier: Modifier = Modifier,
-    destacado: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(13.dp),
-        color = scheme.primary.copy(alpha = 0.045f),
-        border = EstiloGui.borde(scheme.outlineVariant, 0.35f)
-    ) {
-        Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconoGui(when (titulo) {
+    TarjetaTematicaGui(modifier = modifier, variante = VarianteTarjetaGui.INTERNA) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val icono = when (titulo) {
                 "Promedio general" -> IconosAcademicosGui.School
                 "Nota más alta" -> IconosAcademicosGui.Star
                 "Nota más baja" -> Icons.Filled.KeyboardArrowDown
                 "Asignaturas aprobadas" -> Icons.Filled.Layers
                 "Créditos aprobados" -> IconosAcademicosGui.EmojiEvents
-                else -> Icons.Filled.TrackChanges
-            }, scheme.primary, 25.dp, 15.dp)
-            Spacer(Modifier.width(5.dp))
+                "Avance de carrera" -> Icons.Filled.TrackChanges
+                else -> null
+            }
+            if (icono != null) {
+                IconoTematicoGui(icono, tamano = 30.dp, tamanoIcono = 18.dp)
+                Spacer(Modifier.width(7.dp))
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio2)) {
-                Text(titulo, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp), color = scheme.onSurfaceVariant, minLines = 1)
-                Text(valor, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 21.sp), fontWeight = FontWeight.ExtraBold, color = if (destacado) scheme.primary else scheme.onSurface)
+                Text(titulo, style = TipografiaGui.etiqueta, color = scheme.onSurfaceVariant, minLines = 1)
+                Text(valor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = scheme.onSurface)
             }
         }
     }
@@ -885,7 +754,7 @@ private fun DialogoEditarIdioma(
         mutableStateOf(materia.notaEspecial)
     }
 
-    AlertDialog(
+    DialogoTematicoGui(
         onDismissRequest = onDismiss,
         shape = EstiloGui.radio24,
 

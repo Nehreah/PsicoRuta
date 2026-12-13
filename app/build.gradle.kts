@@ -18,8 +18,8 @@ android {
         applicationId = "com.renea.psicologiauv"
         minSdk = 24
         targetSdk = 37
-        versionCode = 10
-        versionName = "BenTen"
+        versionCode = 11
+        versionName = "Agua"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

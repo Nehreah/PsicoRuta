@@ -52,14 +52,14 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 tipo = TipoLinea.CLINICA,
                 nombreVisible = "Clínica",
                 iconoRes = R.drawable.ic_linea_clinica,
-                colorPrimario = Color(0xFFD4465B),       // Coral / Rosa clínico
-                colorSecundario = Color(0xFF8C1D30),
-                fondoClaro = Color(0xFFFDF1F3),          // Rosa pastel suave
-                fondoOscuro = Color(0xFF221217),         // Tono rubí oscuro
-                chipFondoClaro = Color(0xFFF6D6DD),
-                chipFondoOscuro = Color(0xFF421E27),
-                colorTextoChip = Color(0xFF7A1426),
-                colorTextoChipOscuro = Color(0xFFFFB8C4)
+                colorPrimario = PaletaClinica.marca,
+                colorSecundario = PaletaClinica.marcaProfunda,
+                fondoClaro = PaletaClinica.fondoClaro,
+                fondoOscuro = PaletaClinica.fondoOscuro,
+                chipFondoClaro = Color(0xFFF7DCE3),
+                chipFondoOscuro = Color(0xFF542A38),
+                colorTextoChip = Color(0xFF622337),
+                colorTextoChipOscuro = Color(0xFFFFE5EB)
             )
         }
         TipoLinea.ORGANIZACIONAL -> {
@@ -67,14 +67,14 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 tipo = TipoLinea.ORGANIZACIONAL,
                 nombreVisible = "Organizacional",
                 iconoRes = R.drawable.ic_linea_organizacional,
-                colorPrimario = Color(0xFF7A4FA3),       // Púrpura / Lavanda corporativo
-                colorSecundario = Color(0xFF4E2C70),
-                fondoClaro = Color(0xFFF6F0FA),          // Lavanda pastel suave
-                fondoOscuro = Color(0xFF1B1226),         // Violeta pizarra oscuro
-                chipFondoClaro = Color(0xFFEADBFA),
-                chipFondoOscuro = Color(0xFF38234D),
+                colorPrimario = PaletaOrganizacional.marca,
+                colorSecundario = PaletaOrganizacional.marcaProfunda,
+                fondoClaro = PaletaOrganizacional.fondoClaro,
+                fondoOscuro = PaletaOrganizacional.fondoOscuro,
+                chipFondoClaro = Color(0xFFEADCFA),
+                chipFondoOscuro = Color(0xFF3B2D56),
                 colorTextoChip = Color(0xFF47216D),
-                colorTextoChipOscuro = Color(0xFFDCC2FF)
+                colorTextoChipOscuro = Color(0xFFE9D8FF)
             )
         }
         TipoLinea.SOCIAL -> {
@@ -82,14 +82,14 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 tipo = TipoLinea.SOCIAL,
                 nombreVisible = "Social",
                 iconoRes = R.drawable.ic_linea_social,
-                colorPrimario = Color(0xFF41835A),       // Verde salvia / comunitario
-                colorSecundario = Color(0xFF205133),
-                fondoClaro = Color(0xFFEFF7F1),          // Menta pastel suave
-                fondoOscuro = Color(0xFF111E15),         // Bosque oscuro
-                chipFondoClaro = Color(0xFFD3EBD8),
-                chipFondoOscuro = Color(0xFF1F3827),
-                colorTextoChip = Color(0xFF1B532F),
-                colorTextoChipOscuro = Color(0xFFB7E8C3)
+                colorPrimario = PaletaSocial.marca,
+                colorSecundario = PaletaSocial.marcaProfunda,
+                fondoClaro = PaletaSocial.fondoClaro,
+                fondoOscuro = PaletaSocial.fondoOscuro,
+                chipFondoClaro = Color(0xFFDCEDE0),
+                chipFondoOscuro = Color(0xFF294736),
+                colorTextoChip = Color(0xFF254E35),
+                colorTextoChipOscuro = Color(0xFFE5F4E9)
             )
         }
         TipoLinea.NEUROCLINICA -> {
@@ -97,10 +97,10 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 tipo = TipoLinea.NEUROCLINICA,
                 nombreVisible = "Neuroclínica",
                 iconoRes = R.drawable.ic_linea_neuroclinica,
-                colorPrimario = Color(0xFF2F76B9),       // Azul acero / neurociencia
-                colorSecundario = Color(0xFF184978),
-                fondoClaro = Color(0xFFEEF5FC),          // Azul cielo pastel suave
-                fondoOscuro = Color(0xFF0F1B2C),         // Medianoche profundo
+                colorPrimario = PaletaNeuroclinica.marca,
+                colorSecundario = PaletaNeuroclinica.marcaProfunda,
+                fondoClaro = PaletaNeuroclinica.fondoClaro,
+                fondoOscuro = PaletaNeuroclinica.fondoOscuro,
                 chipFondoClaro = Color(0xFFD4E6F8),
                 chipFondoOscuro = Color(0xFF1B324D),
                 colorTextoChip = Color(0xFF134575),
@@ -112,14 +112,14 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 tipo = TipoLinea.EDUCATIVA,
                 nombreVisible = "Educativa",
                 iconoRes = R.drawable.ic_linea_educativa,
-                colorPrimario = Color(0xFFD88523),       // Ámbar dorado / conocimiento
-                colorSecundario = Color(0xFF8A4E08),
-                fondoClaro = Color(0xFFFDF8EE),          // Crema ámbar pastel suave
-                fondoOscuro = Color(0xFF261C0F),         // Bronce tostado oscuro
-                chipFondoClaro = Color(0xFFF7E6C8),
-                chipFondoOscuro = Color(0xFF483318),
-                colorTextoChip = Color(0xFF7E4603),
-                colorTextoChipOscuro = Color(0xFFFFD9A6)
+                colorPrimario = PaletaEducativa.marca,
+                colorSecundario = PaletaEducativa.marcaProfunda,
+                fondoClaro = PaletaEducativa.fondoClaro,
+                fondoOscuro = PaletaEducativa.fondoOscuro,
+                chipFondoClaro = Color(0xFFF9E4C6),
+                chipFondoOscuro = Color(0xFF50381C),
+                colorTextoChip = Color(0xFF69410B),
+                colorTextoChipOscuro = Color(0xFFFFF0D7)
             )
         }
         TipoLinea.NINGUNA -> {
@@ -127,10 +127,10 @@ fun obtenerTemaLinea(nombre: String?): TemaLineaConfig {
                 tipo = TipoLinea.NINGUNA,
                 nombreVisible = "Selecciona tu línea",
                 iconoRes = R.drawable.ic_avatar_default,
-                colorPrimario = Color(0xFF111114),       // Negro nítido para contraste en modo claro
-                colorSecundario = Color(0xFF26262B),     // Negro / grafito profundo
-                fondoClaro = Color(0xFFFFFFFF),          // Blanco puro
-                fondoOscuro = Color(0xFF0F0F12),         // Negro profundo
+                colorPrimario = PaletaInstitucional.marca,       // Negro nítido para contraste en modo claro
+                colorSecundario = PaletaInstitucional.marcaProfunda,     // Negro / grafito profundo
+                fondoClaro = PaletaInstitucional.fondoClaro,          // Blanco puro
+                fondoOscuro = PaletaInstitucional.fondoOscuro,         // Negro profundo
                 chipFondoClaro = Color(0xFFF3F3F5),      // Blanco suave para chips
                 chipFondoOscuro = Color(0xFF1E1E22),     // Gris casi negro
                 colorTextoChip = Color(0xFF111114),      // Negro sobre chip claro

@@ -7,10 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -23,7 +21,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.renea.psicologiauv.ui.theme.TipografiaGui
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,8 @@ internal fun ModuloTareas(
     var tareaPresentando by remember { mutableStateOf<Tarea?>(null) }
     var creando by remember { mutableStateOf(false) }
     var gestionandoAsignatura by remember { mutableStateOf<AsignaturaHorario?>(null) }
+    var seleccionandoAsignatura by remember { mutableStateOf(false) }
+    var incluirVencidas by remember { mutableStateOf(false) }
     LaunchedEffect(claseInicial) {
         if (claseInicial != null) {
             // Desde el horario se abre el gestor con todas las tareas de la asignatura,
@@ -66,7 +69,6 @@ internal fun ModuloTareas(
         }
     }
     val delHorario = remember(horario) { horario.distinctBy { it.claveAgenda() } }
-    val clavesDelHorario = remember(delHorario) { delHorario.mapTo(mutableSetOf()) { it.claveAgenda() } }
     val materiasConTareas = remember(tareas, delHorario) {
         tareas.map { tarea ->
             val registrada = AsignaturaHorario(tarea.codigoAsignatura, tarea.nombreAsignatura)
@@ -84,61 +86,91 @@ internal fun ModuloTareas(
     val asignaturas = (delHorario + materiasConTareas.map { it.first })
         .distinctBy { it.claveAgenda() }.sortedBy { it.nombreAsignatura }
 
-    TarjetaGui(Modifier.fillMaxWidth(), shape = EstiloGui.radio18, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = EstiloGui.elevacion2(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-            Row(Modifier.fillMaxWidth().clip(EstiloGui.radio12).clickable { expandido = !expandido }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(EstiloGui.radio12).encabezadoDesplegableGui(expandido) { expandido = !expandido }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = EstiloGui.radio20, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)) { Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary) } }
                 Spacer(Modifier.width(9.dp))
-                Column(Modifier.weight(1f)) { Text("Tareas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold); Text("${tareas.size} tareas guardadas · ordenadas por fecha", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Column(Modifier.weight(1f)) { Text("Tareas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold); Text(when (estado) {
+                    EstadoTareas.Cargando -> "Cargando agenda…"
+                    EstadoTareas.NoDisponible -> "Agenda no disponible"
+                    else -> if (tareas.size == 1) "1 tarea guardada · ordenada por fecha" else "${tareas.size} tareas guardadas · ordenadas por fecha"
+                }, style = TipografiaGui.secundario, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Icon(if (expandido) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null)
             }
-            if (expandido) {
+            ContenidoDesplegableGui(expandido, EstiloGui.espacio8) {
                 if (estado == EstadoTareas.NoDisponible) {
                     Text("No se pudo cargar la agenda.")
                     TextButton(onClick = viewModel.sesion::reintentarAgenda) { Text("Reintentar") }
                 } else if (estado == EstadoTareas.Cargando) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                } else if (asignaturas.isEmpty()) Text("Importa tu horario para organizar las tareas por asignatura.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
-                else Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.Top) {
-                    asignaturas.forEach { materia ->
-                        // La matriz muestra únicamente tareas vigentes. Las vencidas siguen
-                        // disponibles desde la gestión abierta en la matriz del horario.
-                        val tieneClase = materia.claveAgenda() in clavesDelHorario
-                        val pendientes = tareasPorClave[materia.claveAgenda()].orEmpty()
-                            .filter { !fechaValida(it.fecha) || it.fecha >= hoy }.sortedBy { it.fecha }
-                        Column(Modifier.width(175.dp).padding(3.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)) {
-                            Surface(Modifier.fillMaxWidth().clickable {
-                                if (tieneClase) {
-                                    asignaturaActiva = materia
-                                    creando = true
-                                    tareaEditando = null
-                                } else gestionandoAsignatura = materia
-                            }, shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                Column(Modifier.padding(9.dp)) {
-                                    Text(materia.nombreAsignatura, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                    Text(if (tieneClase) "+ Agregar tarea" else "Ver tareas", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                }
-                            }
-                            if (pendientes.isEmpty()) Text("Sin tareas", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(6.dp))
-                            pendientes.forEach { tarea ->
-                                Surface(Modifier.fillMaxWidth().clickable { asignaturaActiva = materia; tareaPresentando = tarea; tareaEditando = null; creando = false }, shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio3)) {
-                                        Text(tarea.fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                        Text(tarea.nombre, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                        if (tarea.companero.isNotBlank()) Text("Con ${tarea.companero}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        if (tarea.pdfUri.isNotBlank()) Text("PDF adjunto", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                            }
+                } else if (asignaturas.isEmpty()) {
+                    Text("Importa tu horario para organizar las tareas por asignatura.",
+                        style = TipografiaGui.cuerpo, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(8.dp))
+                } else {
+                    val grupos = remember(materiasConTareas, hoy, incluirVencidas) {
+                        agruparAgendaGui(materiasConTareas, hoy, incluirVencidas,
+                            fechaDe = { it.second.fecha }, fechaValida = ::fechaValida)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    OutlinedButton(onClick = { seleccionandoAsignatura = true },
+                        modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Gestionar tareas por asignatura")
+                    }
+                    val cantidadVencidas = tareas.count { fechaValida(it.fecha) && it.fecha < hoy }
+                    if (cantidadVencidas > 0) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Mostrar vencidas ($cantidadVencidas)",
+                                style = TipografiaGui.cuerpo, modifier = Modifier.weight(1f))
+                            Switch(checked = incluirVencidas, onCheckedChange = { incluirVencidas = it },
+                                modifier = Modifier.semantics { contentDescription = "Mostrar tareas vencidas" })
                         }
+                    }
+                    if (grupos.isEmpty()) Text("No hay tareas próximas.", style = TipografiaGui.cuerpo,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+                    else AgendaCronologicaGui(grupos, hoy) { materia, tarea ->
+                        asignaturaActiva = materia
+                        tareaPresentando = tarea
+                        tareaEditando = null
+                        creando = false
                     }
                 }
             }
         }
     }
+    if (seleccionandoAsignatura) {
+        DialogoTematicoGui(
+            onDismissRequest = { seleccionandoAsignatura = false },
+            title = { Text("Elegir asignatura") },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    asignaturas.forEach { materia ->
+                        val cantidad = tareasPorClave[materia.claveAgenda()].orEmpty().size
+                        Surface(Modifier.fillMaxWidth().clickable {
+                            seleccionandoAsignatura = false
+                            gestionandoAsignatura = materia
+                        }, shape = EstiloGui.radio12, color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(materia.nombreAsignatura, style = TipografiaGui.tituloFila)
+                                Text(if (cantidad == 1) "1 tarea guardada" else "$cantidad tareas guardadas",
+                                    style = TipografiaGui.secundario, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { seleccionandoAsignatura = false }) { Text("Cerrar") } }
+        )
+    }
+
     gestionandoAsignatura?.let { materia ->
         val tareasMateria = tareasPorClave[materia.claveAgenda()].orEmpty().sortedBy { it.fecha }
-        AlertDialog(
+        DialogoTematicoGui(
             onDismissRequest = { gestionandoAsignatura = null },
             title = { Text("Tareas · ${materia.nombreAsignatura}") },
             text = {
@@ -192,7 +224,7 @@ internal fun ModuloTareas(
 
     tareaPresentando?.let { tarea ->
         val vencida = fechaValida(tarea.fecha) && tarea.fecha < hoy
-        AlertDialog(
+        DialogoTematicoGui(
             onDismissRequest = { tareaPresentando = null },
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)) {
@@ -303,13 +335,13 @@ private fun DialogoTarea(contexto: Context, asignatura: AsignaturaHorario, origi
             if (!errorAdjunto) pdfUri = uri.toString()
         }
     }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (nueva) "Agregar tarea" else "Editar tarea") }, text = {
+    DialogoTematicoGui(onDismissRequest = onDismiss, title = { Text(if (nueva) "Agregar tarea" else "Editar tarea") }, text = {
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
             Text(asignatura.nombreAsignatura, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre de la tarea") }, singleLine = true)
-            OutlinedTextField(descripcion, { descripcion = it }, label = { Text("Descripción") }, minLines = 2)
-            OutlinedTextField(fecha, { fecha = it }, label = { Text("Fecha (AAAA-MM-DD)") }, singleLine = true, supportingText = { Text("Usa el formato 2026-10-22") })
-            OutlinedTextField(companero, { companero = it }, label = { Text("Compañero (opcional)") }, singleLine = true)
+            OutlinedTextField(nombre, { nombre = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Nombre de la tarea") }, singleLine = true)
+            OutlinedTextField(descripcion, { descripcion = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Descripción") }, minLines = 2)
+            OutlinedTextField(fecha, { fecha = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Fecha (AAAA-MM-DD)") }, singleLine = true, supportingText = { Text("Usa el formato 2026-10-22") })
+            OutlinedTextField(companero, { companero = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Compañero (opcional)") }, singleLine = true)
             OutlinedButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Description, null); Spacer(Modifier.width(6.dp)); Text(if (pdfUri.isBlank()) "Adjuntar PDF" else "Cambiar PDF adjunto") }
             if (pdfUri.isNotBlank()) Text("PDF adjunto", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
             if (errorAdjunto) Text("No se pudo conservar el acceso al PDF.", color = MaterialTheme.colorScheme.error)

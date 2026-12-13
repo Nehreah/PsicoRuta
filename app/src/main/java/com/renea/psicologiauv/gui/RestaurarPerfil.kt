@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -34,7 +33,7 @@ internal fun recordarRestauracionPerfil(viewModel: ControlV, onRestaurado: () ->
         }
     }
     respaldo?.let { perfil ->
-        AlertDialog(
+        DialogoTematicoGui(
             onDismissRequest = { if (!guardando) respaldo = null },
             title = { Text("¿Restaurar el perfil?") },
             text = { Text("${perfil.nombre.ifBlank { "Estudiante" }} · ${perfil.asignaturas.size} asignaturas. El respaldo sustituirá el perfil actual.") },
@@ -80,7 +79,7 @@ internal fun RecuperarPerfilClasico(estado: EstadoPerfil, viewModel: ControlV) {
         }
     }
     if (confirmar) {
-        AlertDialog(
+        DialogoTematicoGui(
             onDismissRequest = { confirmar = false },
             title = { Text("¿Restablecer el perfil?") },
             text = { Text("El perfil actual se reemplazará por el pénsum inicial.") },

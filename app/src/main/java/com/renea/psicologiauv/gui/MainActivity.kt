@@ -22,6 +22,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.IconButton
+import com.renea.psicologiauv.ui.theme.TokensVisuales
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.WindowInsets
@@ -70,6 +74,7 @@ import com.renea.psicologiauv.aplicacion.SesionApp
 import com.renea.psicologiauv.data.ModoTema
 import com.renea.psicologiauv.ui.app.ActualizacionesPlay
 import com.renea.psicologiauv.ui.theme.PsicologiaUVTheme
+import com.renea.psicologiauv.ui.theme.ondasFondoTematico
 
 
 // ========================================================================
@@ -439,7 +444,12 @@ enum class PantallasApp(
     REGLAMENTO_TRABAJO_GRADO(
         leyenda = "Reglamento de trabajo de grado",
         icono = Icons.Filled.Description
-    )
+    ),
+
+    LINEA_SOCIAL("Psicología Social", IconosAcademicosGui.Groups),
+    LINEA_ORGANIZACIONAL("Psicología Organizacional", IconosAcademicosGui.CorporateFare),
+    LINEA_EDUCATIVA("Psicología Educativa", IconosAcademicosGui.School),
+    LINEA_CLINICA_NEURO("Psicología Clínica y Neuropsicología", IconosAcademicosGui.Psychology)
 }
 
 
@@ -454,16 +464,16 @@ fun PsicologiaUVApp(
     onBienvenidaTerminada: () -> Unit = {}
 ) {
 
-    var historial by rememberSaveable { mutableStateOf(arrayListOf(PantallasApp.USUARIO.name)) }
+    var historial by rememberSaveable { mutableStateOf(NavegacionAcademica.inicio()) }
     val destinoActual = PantallasApp.valueOf(historial.last())
     val estadoVistas = rememberSaveableStateHolder()
 
     fun navegar(destino: PantallasApp) {
-        if (destino != destinoActual) historial = ArrayList(historial + destino.name)
+        historial = NavegacionAcademica.abrir(historial, destino)
     }
 
     BackHandler(enabled = historial.size > 1) {
-        historial = ArrayList(historial.dropLast(1))
+        historial = NavegacionAcademica.volver(historial)
     }
 
     // ====================================================================
@@ -471,10 +481,14 @@ fun PsicologiaUVApp(
     // ====================================================================
 
     Scaffold(
-
-        containerColor =
-            MaterialTheme.colorScheme.background,
-
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (viewModel.programa.estudiante != null && NavegacionAcademica.mostrarBarra(destinoActual)) {
+                BarraNavegacionAcademicaGui(destinoActual, onSeleccionar = { destino ->
+                    historial = NavegacionAcademica.seleccionar(historial, destino)
+                })
+            }
+        }
     ) { paddingInterno ->
 
         val estudiante =
@@ -517,7 +531,7 @@ fun PsicologiaUVApp(
         // PÁGINAS
         // ================================================================
 
-        // Fondo temático global: la ilustración depende de la línea profesional
+        // Fondo temático global: ondas vectoriales de la paleta activa.
         val temaPantalla = com.renea.psicologiauv.ui.theme.LocalTemaLinea.current
         val temaOscuro = com.renea.psicologiauv.ui.theme.LocalControlTema.current.oscuro
         val fondoTematico = if (temaOscuro) temaPantalla.fondoOscuro else temaPantalla.fondoClaro
@@ -526,19 +540,11 @@ fun PsicologiaUVApp(
             modifier = Modifier
                 .padding(paddingInterno)
                 .fillMaxSize()
-                // Con navegación por botones, reserva exactamente el espacio
-                // de la barra del sistema. En navegación por gestos este inset
-                // normalmente es 0, por lo que la app conserva toda la pantalla.
-                .navigationBarsPadding()
+                // Scaffold ya reserva las barras del sistema o la barra inferior.
+                .consumeWindowInsets(paddingInterno)
                 .background(fondoTematico)
-                .ondasGui(MaterialTheme.colorScheme.primary)
+                .ondasFondoTematico()
         ) {
-            com.renea.psicologiauv.ui.theme.IlustracionFondoLinea(
-                tipo = temaPantalla.tipo,
-                colorAcento = temaPantalla.colorPrimario,
-                isDark = temaOscuro,
-                modifier = Modifier.fillMaxSize()
-            )
 
             // Navegación directa: cada pantalla ocupa el espacio disponible
             // sin pasar por un Pager intermedio. Las pantallas secundarias
@@ -548,35 +554,22 @@ fun PsicologiaUVApp(
                 modifier = Modifier.fillMaxSize()
             ) {
                 if (destinoActual != PantallasApp.USUARIO) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(38.dp)
-                            .padding(start = 10.dp, top = 4.dp, end = 10.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = TokensVisuales.margenPantalla),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .clickable {
-                                    historial = arrayListOf(PantallasApp.USUARIO.name)
-                                },
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                            border = androidx.compose.foundation.BorderStroke(
-                                width = 0.7.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            ),
-                            shadowElevation = 1.dp
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.Home,
-                                    contentDescription = "Volver al perfil principal",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
+                        BotonNavegacionSuperiorGui(
+                            icono = IconosAcademicosGui.Home,
+                            descripcion = "Volver al perfil principal",
+                            onClick = { historial = NavegacionAcademica.inicio() }
+                        )
+                        // Los detalles y enlaces contextuales pueden volver sin perder el origen.
+                        if (!NavegacionAcademica.mostrarBarra(destinoActual) || historial.size > 2) {
+                            BotonNavegacionSuperiorGui(
+                                icono = Icons.AutoMirrored.Filled.ArrowBack,
+                                descripcion = "Volver a la pantalla anterior",
+                                onClick = { historial = NavegacionAcademica.volver(historial) }
+                            )
                         }
                     }
                 }
@@ -686,9 +679,15 @@ fun PsicologiaUVApp(
                                 programa = viewModel.programa,
                                 onEvaluar = {
                                     navegar(PantallasApp.PRACTICAS)
-                                }
+                                },
+                                onLineaSeleccionada = { linea -> navegar(linea.destinoInformativo()) }
                             )
                         }
+
+                        PantallasApp.LINEA_SOCIAL -> PantallaLineaInformativa(LineaInformativaPracticas.SOCIAL)
+                        PantallasApp.LINEA_ORGANIZACIONAL -> PantallaLineaInformativa(LineaInformativaPracticas.ORGANIZACIONAL)
+                        PantallasApp.LINEA_EDUCATIVA -> PantallaLineaInformativa(LineaInformativaPracticas.EDUCATIVA)
+                        PantallasApp.LINEA_CLINICA_NEURO -> PantallaLineaInformativa(LineaInformativaPracticas.CLINICA_NEUROPSICOLOGIA)
 
                         PantallasApp.PRACTICAS -> {
 
@@ -705,6 +704,26 @@ fun PsicologiaUVApp(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Botón visual compacto con área táctil completa, independiente del tema activo. */
+@Composable
+private fun BotonNavegacionSuperiorGui(
+    icono: ImageVector,
+    descripcion: String,
+    onClick: () -> Unit
+) {
+    IconButton(onClick = onClick, modifier = Modifier.size(TokensVisuales.objetivoTactilMinimo)) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(TokensVisuales.bordeSutil, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icono, contentDescription = descripcion, tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(TokensVisuales.iconoSecundario))
         }
     }
 }

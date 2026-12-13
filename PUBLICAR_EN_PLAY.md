@@ -1,6 +1,6 @@
 # Publicar PsicoRuta UV en Google Play
 
-La [APK de descarga directa](docs/PsicoRuta.apk) está firmada para pruebas. Para distribuir una versión en Google Play, se genera y firma el paquete de publicación con la clave de carga configurada para `com.renea.psicologiauv`.
+La [APK de descarga directa](docs/PsicoRuta.apk) está firmada con la clave de release del proyecto. Para distribuir una versión en Google Play, se genera y firma el paquete de publicación con la clave de carga configurada para `com.renea.psicologiauv`.
 
 ## Preparar la versión
 

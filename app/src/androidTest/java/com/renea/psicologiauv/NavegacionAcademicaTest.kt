@@ -24,7 +24,7 @@ class NavegacionAcademicaTest {
         if (compose.onAllNodesWithText("Más tarde").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithText("Más tarde").performScrollTo().performClick()
         }
-        compose.onNodeWithText("Pensum").performScrollTo().performClick()
+        compose.onNodeWithText("Pensum").performClick()
         compose.onNodeWithContentDescription("Elegir semestre").performScrollTo().performClick()
         compose.onNodeWithText("Semestre 9").performScrollTo().performClick()
         compose.onNodeWithText("Ir a Trabajo de grado").performScrollTo().performClick()

@@ -1,6 +1,5 @@
 package com.renea.psicologiauv.gui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -10,34 +9,25 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,15 +46,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.renea.psicologiauv.model.ProgramaM
 import com.renea.psicologiauv.ui.common.colorEstado
+import com.renea.psicologiauv.ui.theme.TipografiaGui
 
 // ========================================================================
 // TRABAJO DE GRADO
@@ -106,8 +97,8 @@ fun PantallaTrabajoGrado(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
     ) {
 
         // ================================================================
@@ -115,14 +106,15 @@ fun PantallaTrabajoGrado(
         // ================================================================
         val accent = MaterialTheme.colorScheme.primary
         val scheme = MaterialTheme.colorScheme
-        EncabezadoGui("Trabajo de grado", "Planeación y requisitos", IconosAcademicosGui.Description, accent, tinta, tinta, MaterialTheme.typography.bodyLarge.copy(fontSize = EstiloGui.texto20), TextoCuerpo, 48.dp, 28.dp, EstiloGui.radio14, 8.dp, 18.dp, 12.dp)
-        Surface(onClick = { mostrarDirector = true }, modifier = Modifier.fillMaxWidth(),
-            shape = EstiloGui.radio16, color = scheme.surface,
-            border = EstiloGui.borde(scheme.outlineVariant, .5f), shadowElevation = 2.dp) {
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+        EncabezadoGui("Trabajo de grado", "Planeación y requisitos", IconosAcademicosGui.Description)
+        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { mostrarDirector = true })
+                .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)) {
-                Icon(IconosAcademicosGui.Groups, null, tint = accent, modifier = Modifier.size(22.dp))
-                Text("Elegir director de TG y línea de investigación", Modifier.weight(1f), style = TextoCuerpo, color = tinta)
+                IconoTematicoGui(IconosAcademicosGui.Groups, tamano = 34.dp, tamanoIcono = 22.dp)
+                Text("Elegir director de TG y línea de investigación", Modifier.weight(1f),
+                    style = TipografiaGui.cuerpoAmplio, color = tinta)
                 Icon(Icons.Default.KeyboardArrowRight, null, tint = accent)
             }
         }
@@ -152,8 +144,7 @@ fun PantallaTrabajoGrado(
             )
             Text(
                 text = "Ruta por semestres",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = TipografiaGui.tituloModulo,
                 color = tinta
             )
         }
@@ -182,7 +173,8 @@ fun PantallaTrabajoGrado(
         )
         Column {
             hitos.forEachIndexed { indice, hito ->
-                HitoCompacto(hito = hito, esUltimo = indice == hitos.lastIndex)
+                HitoTrabajoGradoGui(hito.periodo, hito.titulo, hito.descripcion,
+                    esPrimero = indice == 0, esUltimo = indice == hitos.lastIndex)
             }
         }
 
@@ -193,9 +185,11 @@ fun PantallaTrabajoGrado(
             onClick = onVerReglamento,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 36.dp, vertical = 12.dp)
-                .height(44.dp),
-            shape = EstiloGui.radio18
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .heightIn(min = 48.dp),
+            shape = CircleShape,
+            border = BorderStroke(1.dp, accent),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface)
         ) {
             Icon(
                 imageVector = IconosAcademicosGui.Gavel,
@@ -205,7 +199,8 @@ fun PantallaTrabajoGrado(
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "Ver reglamento completo",
-                style = TextoCuerpo,
+                modifier = Modifier.weight(1f, fill = false),
+                style = TipografiaGui.accion,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.width(8.dp))
@@ -221,7 +216,7 @@ fun PantallaTrabajoGrado(
     // DIÁLOGO: cómo elegir director y línea (resumen del reglamento)
     // ====================================================================
     if (mostrarDirector) {
-        AlertDialog(
+        DialogoTematicoGui(
             onDismissRequest = { mostrarDirector = false },
             confirmButton = {
                 TextButton(onClick = { mostrarDirector = false }) {
@@ -261,12 +256,14 @@ private fun RequisitoInicial(pendientes: List<String>) {
     val oscuro = scheme.surface.luminance() < 0.5f
     val cumple = pendientes.isEmpty()
     val tinta = if (cumple) { if (oscuro) Color(0xFFB9EAC7) else Color(0xFF205C35) } else scheme.onErrorContainer
+    val borde = if (cumple) { if (oscuro) Color(0xFF4D9164) else Color(0xFF398052) } else scheme.error
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = EstiloGui.radio16,
         color = if (cumple) { if (oscuro) Color(0xFF203C2B) else Color(0xFFE4F3E8) } else scheme.errorContainer,
         contentColor = tinta,
+        border = BorderStroke(1.dp, borde),
         shadowElevation = 0.dp
     ) {
         Column(
@@ -278,17 +275,15 @@ private fun RequisitoInicial(pendientes: List<String>) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = "Cumples",
-                        tint = tinta,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Box(Modifier.size(34.dp).clip(EstiloGui.radio10)
+                        .background(borde.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Check, contentDescription = null,
+                            tint = tinta, modifier = Modifier.size(23.dp))
+                    }
                     Text(
                         text = "Cumples con todas las asignaturas básicas para iniciar el ciclo de Trabajo de Grado",
                         modifier = Modifier.weight(1f),
-                        style = TextoCuerpo,
-                        fontWeight = FontWeight.Medium,
+                        style = TipografiaGui.tituloFila,
                         color = tinta
                     )
                 }
@@ -311,148 +306,10 @@ private fun RequisitoInicial(pendientes: List<String>) {
 }
 
 // ========================================================================
-// HITO COMPACTO
-// ========================================================================
-
-/**
- * Hito compacto de la línea de tiempo (menos relleno y
- * texto más pequeño) para que la ruta por semestres quepa en la pantalla.
- */
-@Composable
-private fun HitoCompacto(hito: Hito, esUltimo: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val tinta = colorTinta()
-    var abierto by rememberSaveable(hito.periodo) { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 18.dp)
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(scheme.primary)
-            )
-            if (!esUltimo) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .width(2.dp)
-                        .background(scheme.primary.copy(alpha = .45f))
-                )
-            }
-        }
-
-        Spacer(Modifier.width(8.dp))
-
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .padding(bottom = if (esUltimo) 0.dp else 6.dp),
-            shape = EstiloGui.radio16,
-            color = scheme.surface,
-            shadowElevation = 2.dp,
-            border = EstiloGui.borde(scheme.outlineVariant, .35f)
-        ) {
-            Column {
-                Row(Modifier.fillMaxWidth().clickable { abierto = !abierto }.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-                    Surface(shape = EstiloGui.radio12, color = scheme.primary.copy(alpha = .12f)) {
-                        Text(hito.periodo.replace("Semestre", "Sem."), Modifier.padding(horizontal = 8.dp, vertical = 5.dp), style = TextoEtiqueta, color = scheme.primary)
-                    }
-                    Text(hito.titulo, Modifier.weight(1f), style = TextoEtiqueta, color = tinta)
-                    Icon(if (abierto) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowRight, if (abierto) "Contraer" else "Expandir", tint = scheme.primary, modifier = Modifier.size(20.dp))
-                }
-                AnimatedVisibility(abierto) {
-                    Text(hito.descripcion, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), style = TextoCuerpo, color = tinta)
-                }
-            }
-        }
-    }
-}
-
-// ========================================================================
 // COMPONENTES
 // ========================================================================
 
 /** Tarjeta desplegable: título con ícono y contenido que se abre al tocar. */
-@Composable
-internal fun SeccionTrabajoGrado(
-    titulo: String,
-    icono: ImageVector,
-    inicialmenteAbierta: Boolean = false,
-    contenido: @Composable () -> Unit
-) {
-    var abierta by rememberSaveable(titulo) { mutableStateOf(inicialmenteAbierta) }
-    val scheme = MaterialTheme.colorScheme
-    val tinta = colorTinta()
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio16,
-        color = scheme.surface,
-        border = EstiloGui.borde(scheme.outlineVariant, 0.45f),
-        shadowElevation = 2.dp
-    ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { abierta = !abierta }
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
-            ) {
-                Icon(
-                    imageVector = icono,
-                    contentDescription = null,
-                    tint = scheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Text(
-                    text = titulo,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = tinta
-                )
-                Icon(
-                    imageVector = if (abierta) {
-                        Icons.Default.KeyboardArrowUp
-                    } else {
-                        Icons.Default.KeyboardArrowDown
-                    },
-                    contentDescription = if (abierta) "Contraer" else "Expandir",
-                    tint = scheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            AnimatedVisibility(visible = abierta) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
-                ) {
-                    HorizontalDivider(color = scheme.outlineVariant.copy(alpha = .5f))
-                    contenido()
-                }
-            }
-        }
-    }
-}
-
 @Composable
 internal fun Texto(texto: String, negrita: Boolean = false) {
     Text(

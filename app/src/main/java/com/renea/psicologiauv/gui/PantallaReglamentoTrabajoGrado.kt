@@ -1,66 +1,50 @@
 package com.renea.psicologiauv.gui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.renea.psicologiauv.ui.theme.TokensVisuales
 
 // ========================================================================
 // REGLAMENTO DEL TRABAJO DE GRADO
 // ========================================================================
 // Detalle del reglamento (Resolución 60-2019 del Consejo del Instituto de
 // Psicología). Se abre desde el botón "Ver reglamento completo" de
-// PantallaTrabajoGrado. Reutiliza los componentes SeccionTrabajoGrado,
+// PantallaTrabajoGrado. Reutiliza los componentes SeccionTrabajoGrado (ReglamentoGui.kt),
 // Texto, Punto y Opciones definidos en PantallaTrabajoGrado.kt.
 
 @Composable
 fun PantallaReglamentoTrabajoGrado(
     modifier: Modifier = Modifier
 ) {
+    var verMas by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = TokensVisuales.margenPantalla, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
     ) {
 
         // ================================================================
         // ENCABEZADO (solo el título)
         // ================================================================
-        val scheme = MaterialTheme.colorScheme
-        EncabezadoGui("Reglamento", "Trabajo de Grado", IconosAcademicosGui.Gavel, scheme.primary, colorTinta(), scheme.onSurfaceVariant, MaterialTheme.typography.bodyLarge.copy(fontSize = EstiloGui.texto21), MaterialTheme.typography.bodyLarge.copy(fontSize = EstiloGui.texto14), 50.dp, 26.dp, CircleShape, 8.dp, 18.dp, 12.dp)
+        EncabezadoGui("Reglamento", "Trabajo de Grado", IconosAcademicosGui.Gavel)
 
         // ================================================================
         // PLAZOS Y CICLO
@@ -78,7 +62,6 @@ fun PantallaReglamentoTrabajoGrado(
                 "Cuándo inicia el ciclo",
                 "Una vez el Proyecto fue sustentado y aprobado por los dos jurados lectores, es decir, con la matrícula de Trabajo de Grado I."
             )
-            var verMas by rememberSaveable { mutableStateOf(false) }
             if (verMas) {
             Punto(
                 "Continuación de Trabajo de Grado",
@@ -98,9 +81,7 @@ fun PantallaReglamentoTrabajoGrado(
                 "Hasta dos semestres adicionales, que el Comité de Programa autoriza solo en casos excepcionales y bien justificados...."
             )
             }
-            TextButton(onClick = { verMas = !verMas }) {
-                Text(if (verMas) "Ver menos" else "Ver más", fontWeight = FontWeight.SemiBold)
-            }
+            BotonAmpliarReglamentoGui(verMas) { verMas = !verMas }
         }
 
         // ================================================================
@@ -205,7 +186,7 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         SeccionTrabajoGrado(
             titulo = "Ética, autoría y estilo",
-            icono = IconosAcademicosGui.Gavel
+            icono = IconosAcademicosGui.BookOpen
         ) {
             Punto(
                 "Homologación en casos excepcionales",

@@ -17,12 +17,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,8 +52,6 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Save
@@ -72,7 +66,10 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Work
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.renea.psicologiauv.aplicacion.EstadoTareas
+import com.renea.psicologiauv.aplicacion.fechaValida
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.material.icons.filled.Add
@@ -107,11 +104,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -131,6 +124,7 @@ import com.renea.psicologiauv.model.AsignaturaHorario
 import com.renea.psicologiauv.model.AsignaturaNoSincronizada
 import com.renea.psicologiauv.model.NotaImportada
 import com.renea.psicologiauv.ui.theme.White
+import com.renea.psicologiauv.ui.theme.TokensVisuales
 
 
 // ========================================================================
@@ -441,6 +435,12 @@ fun PantallaPerfil(
     }
     var asignaturaTareasSolicitada by remember { mutableStateOf<AsignaturaHorario?>(null) }
 
+    var mostrandoAvisos by rememberSaveable { mutableStateOf(false) }
+    val estadoAvisos by viewModel.sesion.agenda.estado.collectAsStateWithLifecycle()
+    val hoyAvisos = recordarDiaActual().value.fecha
+    val tareasAviso = (estadoAvisos as? EstadoTareas.Disponible)?.tareas.orEmpty()
+        .filter { fechaValida(it.fecha) && it.fecha <= hoyAvisos }.sortedBy { it.fecha }
+
     var menuAccionesAbierto by rememberSaveable {
         mutableStateOf(false)
     }
@@ -684,7 +684,7 @@ fun PantallaPerfil(
         else -> Unit
     }
     if (confirmarCancelacion) {
-        AlertDialog(
+        DialogoTematicoGui(
             onDismissRequest = { confirmarCancelacion = false },
             title = { Text("¿Cancelar la importación?") },
             text = { Text("Los cambios del tabulado todavía no se han guardado.") },
@@ -724,8 +724,8 @@ fun PantallaPerfil(
                         rememberScrollState()
                     )
                     .padding(
-                        horizontal = 9.dp,
-                        vertical = 8.dp
+                        horizontal = TokensVisuales.margenPantalla,
+                        vertical = TokensVisuales.separacionModulosCompacta
                     ),
 
             verticalArrangement =
@@ -746,8 +746,21 @@ fun PantallaPerfil(
                 creditosCarrera = viewModel.programa.creditosCarrera,
                 mostrandoSelector = mostrandoSelectorLinea,
                 onLineaClick = { mostrandoSelectorLinea = !mostrandoSelectorLinea },
-                onSettingsClick = { mostrandoDatosPersonales = true },
-                onNavigate = onNavigate
+                onSettingsClick = { menuAccionesAbierto = true },
+                onNavigate = onNavigate,
+                onAvisosClick = { mostrandoAvisos = true },
+                hayAvisos = tareasAviso.isNotEmpty(),
+                menuAjustes = {
+                    DropdownMenu(expanded = menuAccionesAbierto, onDismissRequest = { menuAccionesAbierto = false }) {
+                        OpcionAjustesPerfil("Editar datos personales", Icons.Default.Person) { menuAccionesAbierto = false; mostrandoDatosPersonales = true }
+                        OpcionAjustesPerfil("Importar datos", Icons.Default.FileDownload) { menuAccionesAbierto = false; mostrandoImportacion = true }
+                        OpcionAjustesPerfil("Copia de seguridad", Icons.Default.Save) { menuAccionesAbierto = false; mostrandoCopiaSeguridad = true }
+                        OpcionAjustesPerfil("Generar reporte", Icons.Default.PictureAsPdf) { menuAccionesAbierto = false; guardarEnDescargas(DescargaPerfil.INFORME) }
+                        OpcionAjustesPerfil("Agradecimientos", IconosAcademicosGui.Favorite) { menuAccionesAbierto = false; mostrandoAgradecimientos = true }
+                        if (MOSTRAR_OPCION_ACERCA_DE) OpcionAjustesPerfil("Acerca de", IconosAcademicosGui.CorporateFare) { menuAccionesAbierto = false; mostrandoAcercaDe = true }
+                        OpcionAjustesPerfil("Borrar datos", Icons.Default.Delete) { menuAccionesAbierto = false; mostrarConfirmacionEliminar = true }
+                    }
+                }
             )
 
 
@@ -774,25 +787,18 @@ fun PantallaPerfil(
             }
 
 
-            // Consejo contextual del Pensum, compartido con su hero.
+            val semestreActual = viewModel.programa.semestreEnCurso()
             ModuloConsejoPrincipal(
-                consejo = viewModel.programa.consejoPensum(viewModel.programa.semestreEnCurso())
+                consejo = viewModel.programa.consejoPensum(semestreActual),
+                onClick = {
+                    onNavigate(when (semestreActual) {
+                        8 -> PantallasApp.PRACTICAS_INTRO
+                        9 -> PantallasApp.TRABAJO_GRADO
+                        else -> PantallasApp.PENSUM
+                    })
+                }
             )
 
-
-            // ============================================================
-            // ATAJOS A PENSUM, PRÁCTICAS Y TRABAJO DE GRADO
-            // ============================================================
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
-            ) {
-                AccesoCuadrado(IconosAcademicosGui.School, "Pensum", Modifier.weight(1f)) { onNavigate(PantallasApp.PENSUM) }
-                AccesoCuadrado(IconosAcademicosGui.Work, "Prácticas", Modifier.weight(1f)) { onNavigate(PantallasApp.PRACTICAS_INTRO) }
-                AccesoCuadrado(IconosAcademicosGui.Description, "Trabajo de grado", Modifier.weight(1f)) { onNavigate(PantallasApp.TRABAJO_GRADO) }
-            }
-
-            val semestreActual = viewModel.programa.semestreEnCurso()
             ModuloHorarioEstudiante(
                 horario = estudiante.horario,
                 semestreActual = semestreActual,
@@ -827,8 +833,8 @@ fun PantallaPerfil(
                         },
                 shape = RoundedCornerShape(50.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 4.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                shadowElevation = 0.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -862,7 +868,7 @@ fun PantallaPerfil(
 
             Text(
                 text = "Un espacio TUYO para acompañarte.",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -873,137 +879,34 @@ fun PantallaPerfil(
             // ============================================================
 
             Spacer(
-                Modifier.height(80.dp)
+                Modifier.height(32.dp)
             )
         }
 
 
-        // =================================================================
-        // MENÚ DE ACCIONES (mismo lugar que el antiguo botón de basura)
-        // Al tocarlo se despliegan dos círculos: importar datos y eliminar.
-        // =================================================================
-
-        Column(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(
-                        start = 18.dp,
-                        bottom = 18.dp
-                    ),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
-        ) {
-
-            AnimatedVisibility(
-                visible = menuAccionesAbierto,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 }
-            ) {
-
-                Column(
-                    horizontalAlignment = Alignment.Start,
-                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12)
-                ) {
-
-                    AccionFlotante(
-                        icono = Icons.Default.Delete,
-                        etiqueta = "Borrar datos",
-                        descripcion = "Borrar datos",
-                        onClick = {
-                            menuAccionesAbierto = false
-                            mostrarConfirmacionEliminar = true
-                        }
-                    )
-
-                    AccionFlotante(
-                        icono = Icons.Default.Save,
-                        etiqueta = "Copia de seguridad",
-                        descripcion = "Exportar o importar copia de perfil en JSON",
-                        onClick = {
-                            menuAccionesAbierto = false
-                            mostrandoCopiaSeguridad = true
-                        }
-                    )
-
-                    AccionFlotante(
-                        icono = Icons.Default.FileDownload,
-                        etiqueta = "Importar datos",
-                        descripcion = "Importar datos",
-                        onClick = {
-                            menuAccionesAbierto = false
-                            mostrandoImportacion = true
-                        }
-                    )
-
-                    AccionFlotante(
-                        icono = Icons.Default.PictureAsPdf,
-                        etiqueta = "Generar reporte",
-                        descripcion = "Generar reporte PDF",
-                        onClick = {
-                            menuAccionesAbierto = false
-                            guardarEnDescargas(DescargaPerfil.INFORME)
-                        }
-                    )
-
-                    AccionFlotante(
-                        icono = IconosAcademicosGui.Favorite,
-                        etiqueta = "Agradecimientos",
-                        descripcion = "Agradecimientos y Movimiento Académico Estudiantil",
-                        onClick = {
-                            menuAccionesAbierto = false
-                            mostrandoAgradecimientos = true
-                        }
-                    )
-
-                    if (MOSTRAR_OPCION_ACERCA_DE) {
-                        AccionFlotante(
-                            icono = IconosAcademicosGui.CorporateFare,
-                            etiqueta = "Acerca de",
-                            descripcion = "Información del proyecto y su creador",
-                            onClick = {
-                                menuAccionesAbierto = false
-                                mostrandoAcercaDe = true
-                            }
-                        )
-                    }
-                }
-            }
-
-            FloatingActionButton(
-
-                onClick = {
-                    menuAccionesAbierto = !menuAccionesAbierto
-                },
-
-                containerColor =
-                    MaterialTheme.colorScheme.primary,
-
-                contentColor =
-                    MaterialTheme.colorScheme.onPrimary,
-
-                shape =
-                    CircleShape
-            ) {
-
-                Icon(
-
-                    imageVector =
-                        if (menuAccionesAbierto) Icons.Default.Close
-                        else Icons.Default.Add,
-
-                    contentDescription =
-                        if (menuAccionesAbierto) "Cerrar menú de acciones"
-                        else "Abrir menú de acciones",
-
-                    modifier =
-                        Modifier.size(22.dp)
-                )
-            }
-        }
-
     }
 
+    if (mostrandoAvisos) {
+        DialogoTematicoGui(
+            onDismissRequest = { mostrandoAvisos = false },
+            title = { Text("Avisos de tareas") },
+            text = {
+                Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    when (estadoAvisos) {
+                        EstadoTareas.Cargando -> Text("Cargando agenda…")
+                        EstadoTareas.NoDisponible -> Text("No se pudo cargar la agenda.")
+                        is EstadoTareas.Disponible -> if (tareasAviso.isEmpty()) Text("No hay tareas con fecha de hoy o anterior.")
+                        else tareasAviso.forEach { tarea ->
+                            Text(tarea.nombre, fontWeight = FontWeight.SemiBold)
+                            Text("${tarea.nombreAsignatura} · ${tarea.fecha}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { mostrandoAvisos = false }) { Text("Cerrar") } }
+        )
+    }
 
     // ====================================================================
     // DIÁLOGO DATOS PERSONALES
@@ -1020,16 +923,13 @@ fun PantallaPerfil(
         }
 
 
-        AlertDialog(
+        DialogoTematicoGui(
 
             onDismissRequest = {
 
                 mostrandoDatosPersonales =
                     false
             },
-
-            containerColor =
-                MaterialTheme.colorScheme.surface,
 
             icon = {
 
@@ -1051,7 +951,7 @@ fun PantallaPerfil(
             text = {
 
                 Column(
-
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement =
                         Arrangement.spacedBy(EstiloGui.espacio14)
                 ) {
@@ -1109,7 +1009,7 @@ fun PantallaPerfil(
                         singleLine = true,
 
                         shape =
-                            EstiloGui.radio14,
+                            EstiloGui.radio12,
 
                         modifier =
                             Modifier.fillMaxWidth()
@@ -1302,15 +1202,11 @@ fun PantallaPerfil(
 
     if (mostrandoReporteBugs) {
 
-        AlertDialog(
+        DialogoTematicoGui(
 
             onDismissRequest = {
                 mostrandoReporteBugs = false
             },
-
-            containerColor = MaterialTheme.colorScheme.surface,
-
-            shape = EstiloGui.radio26,
 
             icon = {
                 Surface(
@@ -1691,7 +1587,7 @@ fun PantallaPerfil(
 
     if (mostrarConfirmacionEliminar) {
 
-        AlertDialog(
+        DialogoTematicoGui(
 
             onDismissRequest = {
 
@@ -1699,15 +1595,12 @@ fun PantallaPerfil(
                     false
             },
 
-            containerColor =
-                MaterialTheme.colorScheme.surface,
-
             icon = {
 
                 Icon(
                     Icons.Default.Warning,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.error
                 )
             },
 
@@ -1741,8 +1634,8 @@ fun PantallaPerfil(
 
                     colors =
                         ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
                         ),
 
                     shape =
@@ -1788,13 +1681,7 @@ internal fun TarjetaCopiaSeguridad(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = colores.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(colores.outlineVariant, 0.65f)
-    ) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1807,20 +1694,7 @@ internal fun TarjetaCopiaSeguridad(
                     .padding(vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = EstiloGui.radio10,
-                    color = colores.surfaceVariant.copy(alpha = 0.65f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Save,
-                            contentDescription = null,
-                            tint = colores.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                }
+                IconoTematicoGui(Icons.Default.Save, tamano = 36.dp, tamanoIcono = 20.dp)
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1837,7 +1711,7 @@ internal fun TarjetaCopiaSeguridad(
                 }
                 IconButton(
                     onClick = onCerrar,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(TokensVisuales.objetivoTactilMinimo)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -1868,7 +1742,7 @@ internal fun TarjetaCopiaSeguridad(
                     )
                     PasoSira("1", "Exportar: Guarda un archivo .json con tus notas, línea y horario en la carpeta Descargas.")
                     PasoSira("2", "Importar: Carga ese archivo .json para restaurar tu perfil en este o en otro dispositivo.")
-                    PasoSira("3", "Tus datos viajan seguros y quedan respaldados localmente.")
+                    PasoSira("3", "El respaldo queda guardado localmente. Conserva el archivo en un lugar seguro.")
                 }
 
                 Row(
@@ -1905,13 +1779,7 @@ private fun TarjetaSira(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = colores.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(colores.outlineVariant, 0.65f)
-    ) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1924,20 +1792,7 @@ private fun TarjetaSira(
                     .padding(vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = EstiloGui.radio10,
-                    color = colores.surfaceVariant.copy(alpha = 0.65f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Sync,
-                            contentDescription = null,
-                            tint = colores.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                }
+                IconoTematicoGui(Icons.Default.Sync, tamano = 36.dp, tamanoIcono = 20.dp)
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1954,7 +1809,7 @@ private fun TarjetaSira(
                 }
                 IconButton(
                     onClick = onCerrar,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(TokensVisuales.objetivoTactilMinimo)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -1986,7 +1841,7 @@ private fun TarjetaSira(
                         )
                         PasoSira("1", "Descarga tus notas en PDF desde el SIRA.")
                         PasoSira("2", "Haz clic en «Importar» y selecciona el archivo descargado.")
-                        PasoSira("3", "¡Listo! Disfruta de la aplicación.")
+                        PasoSira("3", "Revisa los datos importados y confirma los ajustes si se solicitan.")
                     }
 
                     Row(
@@ -2053,13 +1908,7 @@ private fun TarjetaNoSincronizadas(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = colores.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(colores.outlineVariant, 0.65f)
-    ) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2176,13 +2025,7 @@ private fun TarjetaSemestresElectivas(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = colores.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(colores.outlineVariant, 0.65f)
-    ) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2430,49 +2273,19 @@ private fun DialogoBienvenida(
 // ========================================================================
 
 @Composable
-private fun AccionFlotante(
-    icono: ImageVector,
-    etiqueta: String,
-    descripcion: String,
-    onClick: () -> Unit
-) {
+private fun OpcionAjustesPerfil(etiqueta: String, icono: ImageVector, onClick: () -> Unit) {
+    val destructiva = etiqueta == "Borrar datos"
     val colores = MaterialTheme.colorScheme
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
-    ) {
-        FloatingActionButton(
-            onClick = onClick,
-            modifier = Modifier.size(46.dp),
-            containerColor = colores.secondaryContainer,
-            contentColor = colores.onSecondaryContainer,
-            shape = CircleShape
-        ) {
-            Icon(
-                imageVector = icono,
-                contentDescription = descripcion,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
-        Surface(
-            shape = EstiloGui.radio10,
-            color = colores.surface,
-            shadowElevation = 3.dp,
-            border = EstiloGui.borde(colores.outlineVariant, 0.6f)
-        ) {
-            Text(
-                text = etiqueta,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colores.onSurface,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-            )
-        }
-    }
+    DropdownMenuItem(
+        text = { Text(etiqueta, style = MaterialTheme.typography.bodyMedium,
+            color = if (destructiva) colores.error else colores.onSurface) },
+        leadingIcon = {
+            if (destructiva) Icon(icono, null, tint = colores.error)
+            else IconoTematicoGui(icono, tamano = 32.dp, tamanoIcono = 18.dp)
+        },
+        onClick = onClick
+    )
 }
-
 
 // ========================================================================
 // ACCESOS RÁPIDOS — MÓDULO DESPLEGABLE
@@ -2484,18 +2297,7 @@ private fun ModuloAccesosRapidos(
 ) {
     var accesosRapidosExpandidos by remember { mutableStateOf(false) }
 
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
-        elevation = EstiloGui.elevacion3(),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-        )
-    ) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2505,28 +2307,16 @@ private fun ModuloAccesosRapidos(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = TokensVisuales.objetivoTactilMinimo)
                     .clip(EstiloGui.radio12)
-                    .clickable {
+                    .semantics { stateDescription = if (accesosRapidosExpandidos) "Expandido" else "Contraído" }
+                    .clickable(role = Role.Button) {
                         accesosRapidosExpandidos = !accesosRapidosExpandidos
                     }
                     .padding(horizontal = 4.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    modifier = Modifier.size(38.dp),
-                    shape = EstiloGui.radio12,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.GridView,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
+                IconoTematicoGui(Icons.Default.GridView, tamano = TokensVisuales.iconoEncabezadoCompacto)
                 Spacer(Modifier.width(9.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
@@ -2636,8 +2426,8 @@ private fun AccionSiraCompacta(
 
     Surface(
         modifier = modifier.heightIn(min = 60.dp).clickable(role = Role.Button, onClick = onClick),
-        shape = EstiloGui.radio10,
-        color = colores.surfaceVariant,
+        shape = EstiloGui.radio12,
+        color = colores.surfaceContainerHigh,
         border = EstiloGui.borde(colores.outlineVariant, 0.7f)
     ) {
         Column(
@@ -2648,18 +2438,15 @@ private fun AccionSiraCompacta(
             Icon(
                 imageVector = icono,
                 contentDescription = null,
-                tint = colores.onSurfaceVariant,
+                tint = colores.primary,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 text = texto,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = EstiloGui.texto10,
-                lineHeight = EstiloGui.texto12,
+                style = MaterialTheme.typography.labelMedium,
                 color = colores.onSurface,
                 fontWeight = FontWeight.Medium,
-                maxLines = 2,
                 textAlign = TextAlign.Center
             )
         }
@@ -2683,14 +2470,14 @@ private fun PasoSira(
         Surface(
             modifier = Modifier.size(22.dp),
             shape = RoundedCornerShape(7.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
+            color = MaterialTheme.colorScheme.primaryContainer
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = numero,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
@@ -2719,183 +2506,19 @@ private fun TarjetaPerfilHero(
     mostrandoSelector: Boolean,
     onLineaClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onNavigate: (PantallasApp) -> Unit
+    onNavigate: (PantallasApp) -> Unit,
+    onAvisosClick: () -> Unit,
+    hayAvisos: Boolean,
+    menuAjustes: @Composable () -> Unit
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val temaLinea = com.renea.psicologiauv.ui.theme.LocalTemaLinea.current
-    val controlTema = com.renea.psicologiauv.ui.theme.LocalControlTema.current
-    val esOscuroNeutro = controlTema.oscuro && (controlTema.neutro || temaLinea.tipo == com.renea.psicologiauv.ui.theme.TipoLinea.NINGUNA)
-    val colorAcento = MaterialTheme.colorScheme.primary
-    val textoLinea = linea?.nombre ?: "Selecciona tu línea"
-    val progresoAnimado by animateFloatAsState(
-        targetValue = (progreso / 100f).coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 850),
-        label = "avancePerfilHero"
+    PerfilResumenGui(
+        nombre = nombre, codigo = codigo, linea = linea?.nombre ?: "Selecciona tu línea",
+        progreso = progreso, creditosCursados = creditosCursados, creditosCarrera = creditosCarrera,
+        mostrandoSelector = mostrandoSelector, onLineaClick = onLineaClick,
+        onSettingsClick = onSettingsClick, onAvanceClick = { onNavigate(PantallasApp.AVANCE) },
+        iconoLinea = linea?.icono ?: IconosAcademicosGui.School, onAvisosClick = onAvisosClick,
+        hayAvisos = hayAvisos, menuAjustes = menuAjustes
     )
-
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio22,
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = EstiloGui.elevacion3(),
-        border = BorderStroke(1.dp, scheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .ondasGui(colorAcento)
-                .padding(horizontal = 14.dp, vertical = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio14)
-        ) {
-            // El gráfico queda a la izquierda y funciona como acceso a la pantalla de avance.
-            Box(
-                modifier = Modifier
-                    .size(104.dp)
-                    .clickable { onNavigate(PantallasApp.AVANCE) },
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokeWidth = 8.dp.toPx()
-                    val inset = Offset(strokeWidth / 2, strokeWidth / 2)
-                    val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                    drawArc(
-                        color = if (esOscuroNeutro) Color.White.copy(alpha = 0.22f) else scheme.outlineVariant,
-                        startAngle = -90f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = inset,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = colorAcento,
-                        startAngle = -90f,
-                        sweepAngle = 360f * progresoAnimado,
-                        useCenter = false,
-                        topLeft = inset,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "${progreso.toInt().coerceIn(0, 100)}%",
-                        fontSize = EstiloGui.texto24,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = "Ver avance",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            // El bloque de datos queda centrado en el espacio disponible del hero.
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 34.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = nombre,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = scheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = if (codigo.isNotBlank()) "Código $codigo" else "Código no definido",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Surface(
-                        modifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .clickable(onClick = onLineaClick),
-                        shape = EstiloGui.radio16,
-                        color = colorAcento.copy(alpha = .08f),
-                        border = BorderStroke(1.dp, colorAcento.copy(alpha = 0.38f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
-                        ) {
-                            Icon(
-                                imageVector = if (linea != null) Icons.Default.Check else Icons.Default.Add,
-                                contentDescription = null,
-                                tint = colorAcento,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = textoLinea,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = "Cambiar línea",
-                                tint = colorAcento,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(7.dp))
-                    Text(
-                        text = "$creditosCursados de $creditosCarrera créditos",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
-                    )
-                    if (mostrandoSelector) {
-                        Text(
-                            text = "Selecciona una nueva línea",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(32.dp)
-                        .clickable(onClick = onSettingsClick),
-                    shape = CircleShape,
-                    color = scheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Editar datos personales",
-                            tint = colorAcento,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 // ========================================================================
@@ -2908,23 +2531,13 @@ private fun TarjetaSelectorLinea(
     lineaSeleccionada: String,
     onSeleccionar: (String) -> Unit
 ) {
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.35f)
-    ) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), modifier = Modifier.size(38.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(IconosAcademicosGui.Psychology, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                    }
-                }
+                IconoTematicoGui(IconosAcademicosGui.Psychology, tamano = TokensVisuales.iconoEncabezadoCompacto)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Línea profesional", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -2952,7 +2565,7 @@ private fun TarjetaSelectorLinea(
 @Composable
 private fun OpcionLineaCompacta(nombre: String, icono: ImageVector, color: Color, seleccionada: Boolean, onClick: () -> Unit) {
     Column(
-        modifier = Modifier.widthIn(min = 52.dp, max = 96.dp).semantics { stateDescription = if (seleccionada) "Seleccionada" else "No seleccionada" }.clip(EstiloGui.radio12).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+        modifier = Modifier.widthIn(min = 52.dp, max = 96.dp).heightIn(min = TokensVisuales.objetivoTactilMinimo).semantics { stateDescription = if (seleccionada) "Seleccionada" else "No seleccionada" }.clip(EstiloGui.radio12).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(Modifier.size(42.dp).then(if (seleccionada) Modifier.border(1.5.dp, color, CircleShape).background(color.copy(alpha = 0.12f), CircleShape) else Modifier), contentAlignment = Alignment.Center) {
@@ -2982,42 +2595,12 @@ private fun AccesoCuadrado(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = modifier.heightIn(min = 76.dp).clickable(onClick = onClick),
-        shape = EstiloGui.radio16,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Surface(
-                modifier = Modifier.size(36.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                maxLines = 2
-            )
-        }
-    }
+    AccesoPerfilGui(icono, titulo, modifier, onClick)
 }
 
 
 // ========================================================================
-// HORARIO DEL ESTUDIANTE — MATRIZ SEMANAL
+// HORARIO DEL ESTUDIANTE — LISTA AGRUPADA POR DÍA
 // ========================================================================
 
 @Composable
@@ -3093,48 +2676,33 @@ private fun ModuloHorarioEstudiante(
         return
     }
 
-    TarjetaGui(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-    ) {
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio9)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().clip(EstiloGui.radio12)
-                    .clickable { expandido = !expandido }
+                    .encabezadoDesplegableGui(expandido) { expandido = !expandido }
                     .padding(horizontal = 4.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    modifier = Modifier.size(38.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    }
-                }
+                IconoTematicoGui(Icons.Default.CalendarMonth, tamano = 40.dp, tamanoIcono = 24.dp)
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Horario de clases", style = MaterialTheme.typography.titleSmall,
+                    Text("Horario de clases", style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Semestre $semestreActual · ${horario.size} sesiones encontradas",
-                        style = MaterialTheme.typography.labelSmall,
+                    Text("Semestre $semestreActual · ${horario.size} ${if (horario.size == 1) "sesión encontrada" else "sesiones encontradas"}",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(
                     imageVector = if (expandido) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (expandido) "Contraer horario" else "Expandir horario",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp)
                 )
             }
-            AnimatedVisibility(visible = expandido, enter = fadeIn(), exit = fadeOut()) {
+            ContenidoDesplegableGui(expandido) {
                 if (horario.isEmpty()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -3154,14 +2722,15 @@ private fun ModuloHorarioEstudiante(
                         }
                     }
                 } else {
-                    MatrizHorarioSemanal(horario = horario, onClaseClick = { claseSeleccionada = it })
+                    HorarioSemanalGui(horario = horario, diaHoy = recordarDiaActual().value.codigo,
+                        onClaseClick = { claseSeleccionada = it })
                 }
             }
         }
     }
 
     claseSeleccionada?.let { clase ->
-        AlertDialog(
+        DialogoTematicoGui(
             onDismissRequest = { claseSeleccionada = null },
             title = { Text(clase.nombreAsignatura) },
             text = {
@@ -3170,7 +2739,7 @@ private fun ModuloHorarioEstudiante(
                     DatoHorario("Grupo", clase.grupo.ifBlank { "No especificado" })
                     DatoHorario("Día de clase", nombreDiaHorario(clase.diaClase))
                     DatoHorario("Horas de clase", clase.horasClase)
-                    DatoHorario("Hora de inicio", horaLegible(clase.horaInicio))
+                    DatoHorario("Hora de inicio", horaHorarioGui(clase.horaInicio))
                     DatoHorario("Espacio", clase.espacio)
                     Spacer(Modifier.height(6.dp))
                     Button(onClick = { onGestionarTareas(clase); claseSeleccionada = null }, modifier = Modifier.fillMaxWidth()) {
@@ -3187,119 +2756,6 @@ private fun ModuloHorarioEstudiante(
 }
 
 @Composable
-private fun MatrizHorarioSemanal(
-    horario: List<AsignaturaHorario>,
-    onClaseClick: (AsignaturaHorario) -> Unit
-) {
-    val dias = HorarioAcademico.dias
-    val diaHoy = recordarDiaActual().value.codigo
-    val scroll = rememberScrollState()
-    val densidad = androidx.compose.ui.platform.LocalDensity.current
-
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val anchoColumna = (maxWidth / 3).coerceAtLeast(100.dp)
-        androidx.compose.runtime.LaunchedEffect(diaHoy, maxWidth) {
-            val indice = dias.indexOf(diaHoy)
-            val anchoColumnaPx = with(densidad) { anchoColumna.toPx() }
-            val centroColumna = indice * anchoColumnaPx + anchoColumnaPx / 2f
-            val centroVisible = with(densidad) { maxWidth.toPx() / 2f }
-            scroll.scrollTo((centroColumna - centroVisible).toInt().coerceAtLeast(0))
-        }
-        Column(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                dias.forEach { dia ->
-                    val esHoy = dia == diaHoy
-                    Box(
-                        Modifier.width(anchoColumna).padding(3.dp)
-                            .background(
-                                if (esHoy) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceVariant,
-                                EstiloGui.radio20
-                            ).padding(vertical = 9.dp, horizontal = 3.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            nombreDiaCortoHorario(dia) + if (esHoy) " · Hoy" else "",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (esHoy) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-            Row(verticalAlignment = Alignment.Top) {
-                dias.forEach { dia ->
-                    val clases = horario.filter { it.diaClase == dia }
-                        .sortedWith(compareBy<AsignaturaHorario> { it.horaInicio }.thenBy { it.horaFin }.thenBy { it.nombreAsignatura })
-                    Column(
-                        modifier = Modifier.width(anchoColumna).padding(horizontal = 2.dp, vertical = 3.dp),
-                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
-                    ) {
-                        if (clases.isEmpty()) {
-                            Box(
-                                Modifier.fillMaxWidth().heightIn(min = 108.dp)
-                                    .background(MaterialTheme.colorScheme.surface, EstiloGui.radio12)
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, EstiloGui.radio12),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("Sin actividades", style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center, modifier = Modifier.padding(5.dp))
-                            }
-                        } else {
-                            clases.forEach { clase ->
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 108.dp).clickable { onClaseClick(clase) },
-                                    shape = EstiloGui.radio12,
-                                    color = if (dia == diaHoy) MaterialTheme.colorScheme.primaryContainer
-                                            else MaterialTheme.colorScheme.surface,
-                                    border = EstiloGui.borde(MaterialTheme.colorScheme.outlineVariant, 0.8f)
-                                ) {
-                                    Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)) {
-                                        Text(
-                                            clase.nombreAsignatura,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (dia == diaHoy) MaterialTheme.colorScheme.onPrimaryContainer
-                                                    else MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 4,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                        )
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.Schedule, null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
-                                            Spacer(Modifier.width(3.dp))
-                                        Text(
-                                            "${horaLegible(clase.horaInicio)}–${horaLegible(clase.horaFin)}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.Place, null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
-                                            Spacer(Modifier.width(3.dp))
-                                        Text(
-                                            clase.espacio.ifBlank { "Sin espacio" },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                        )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun DatoHorario(etiqueta: String, valor: String) {
     Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio1)) {
         Text(etiqueta, style = MaterialTheme.typography.labelSmall,
@@ -3308,12 +2764,7 @@ private fun DatoHorario(etiqueta: String, valor: String) {
     }
 }
 
-private fun horaLegible(hora: Int): String = "%02d:00".format(hora)
 private fun nombreDiaHorario(dia: String): String = when (dia) {
     "LUN" -> "Lunes"; "MAR" -> "Martes"; "MIE" -> "Miércoles"; "JUE" -> "Jueves"
-    "VIE" -> "Viernes"; "SAB" -> "Sábado"; "DOM" -> "Domingo"; else -> dia
-}
-private fun nombreDiaCortoHorario(dia: String): String = when (dia) {
-    "LUN" -> "Lunes"; "MAR" -> "Martes"; "MIE" -> "Miérc."; "JUE" -> "Jueves"
     "VIE" -> "Viernes"; "SAB" -> "Sábado"; "DOM" -> "Domingo"; else -> dia
 }

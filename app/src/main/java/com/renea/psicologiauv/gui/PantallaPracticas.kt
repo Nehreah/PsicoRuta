@@ -3,7 +3,6 @@ package com.renea.psicologiauv.gui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,8 +29,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,7 +81,7 @@ fun PantallaPracticas(
     // ================================================================
     // ESTADO ORIGINAL: se conserva
     // ================================================================
-    var otraLineaSeleccionada by remember(programa.estudiante?.linea) {
+    var otraLineaSeleccionada by rememberSaveable(programa.estudiante?.linea) {
         mutableStateOf(programa.estudiante?.linea?.takeIf { it != "No" })
     }
 
@@ -94,7 +91,6 @@ fun PantallaPracticas(
     var expandidoRequisitos by remember { mutableStateOf(false) }
     var materiaSeleccionada by remember { mutableStateOf<Asignatura?>(null) }
     var indicadorExpandido by remember { mutableStateOf<String?>(null) }
-    var menuDesplegableLinea by remember { mutableStateOf(false) }
     var moduloInformacion by remember { mutableStateOf<String?>(null) }
 
     val datos = remember(programa, otraLineaSeleccionada) {
@@ -102,22 +98,11 @@ fun PantallaPracticas(
     }
 
     val asignaturasEstudiante = programa.estudiante?.asignaturas.orEmpty()
-    val materiasProfesionalizacion = asignaturasEstudiante.filter {
-        it.componente.contains("Profesionalización", ignoreCase = true)
-    }
-    val materiasComplementarias = asignaturasEstudiante.filter {
-        it.componente.contains("Electiva complementaria", ignoreCase = true)
-    }
-    val materiasProfesionales = asignaturasEstudiante.filter {
-        it.componente.contains("Electiva profesional", ignoreCase = true)
-    }
+    val materiasElectivas = materiasElectivasPracticas(programa)
 
     val scheme = MaterialTheme.colorScheme
     val primary = scheme.primary
     val text = scheme.onSurface
-    val secondaryText = scheme.onSurfaceVariant
-    val surface = scheme.surface
-    val softSurface = scheme.surfaceVariant
     val outline = scheme.outlineVariant
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -128,7 +113,7 @@ fun PantallaPracticas(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
         ) {
-            EncabezadoGui("Prácticas Profesionales", "Estado y requisitos", IconosAcademicosGui.Work, primary, text, secondaryText, MaterialTheme.typography.titleLarge, MaterialTheme.typography.bodySmall, 48.dp, 26.4.dp, RoundedCornerShape(50), 4.dp, 12.dp, 10.dp)
+            EncabezadoGui("Prácticas Profesionales", "Estado y requisitos", IconosAcademicosGui.Work)
             // Estado de candidatura: usa exactamente el mismo criterio del botón verde de Prácticas Intro.
             BannerEstado(
                 texto = "Candidato a prácticas: " + if (programa.requisitosInicioPracticasCompletos(otraLineaSeleccionada)) "Cumple requisitos" else "No cumple requisitos",
@@ -139,44 +124,14 @@ fun PantallaPracticas(
             // ASIGNATURAS NECESARIAS — lista compacta y editable
             // ================================================================
             var expandidoBasicas by rememberSaveable { mutableStateOf(false) }
-            TarjetaGui(
-                modifier = Modifier.fillMaxWidth(),
-                shape = EstiloGui.radio18,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = EstiloGui.elevacion2(),
-                border = BorderStroke(1.dp, outline.copy(alpha = 0.40f))
+            ModuloEvaluacionPracticasGui(
+                titulo = "Asignaturas básicas",
+                icono = IconosAcademicosGui.School,
+                cumple = programa.requisitosPracticasEtica() && programa.requisitosPracticasDiagnostico() && programa.requisitosPracticasFundamentacionI() && programa.requisitosPracticasFundamentacionII(),
+                abierto = expandidoBasicas,
+                onToggle = { expandidoBasicas = !expandidoBasicas },
+                onInfo = { moduloInformacion = "Asignaturas básicas" }
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable { expandidoBasicas = !expandidoBasicas },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconoPracticas(IconosAcademicosGui.School)
-                        Spacer(Modifier.width(9.dp))
-                        Text(
-                    text = "Asignaturas básicas",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = text,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (!expandidoBasicas) IndicadorModuloPracticas(programa.requisitosPracticasEtica() && programa.requisitosPracticasDiagnostico() && programa.requisitosPracticasFundamentacionI() && programa.requisitosPracticasFundamentacionII())
-                IconButton(onClick = { moduloInformacion = "Asignaturas básicas" }) {
-                            Icon(Icons.Filled.Info, contentDescription = "Información sobre asignaturas básicas", tint = scheme.primary)
-                        }
-                    Icon(
-                        imageVector = if (expandidoBasicas) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = if (expandidoBasicas) "Contraer módulo" else "Desplegar módulo",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    }
-
-                if (expandidoBasicas) {
                 val requisitos = listOf(
                     Triple("Ética del ejercicio profesional", programa.requisitosPracticasEtica(), asignaturasEstudiante.find { it.codigo == "402203M" }),
                     Triple("Eval. y Diagnóstico Psicológico", programa.requisitosPracticasDiagnostico(), asignaturasEstudiante.find { it.codigo == "402204M" }),
@@ -184,22 +139,22 @@ fun PantallaPracticas(
                     Triple("Práctica de fund. profesional II", programa.requisitosPracticasFundamentacionII(), asignaturasEstudiante.find { it.codigo == "402221M" })
                 )
 
-                requisitos.forEachIndexed { index, (nombre, cumple, materia) ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(start = 32.dp), color = outline.copy(alpha = .55f))
+                requisitos.forEach { (nombre, cumple, materia) ->
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(if (materia != null) Modifier.clickable { materiaSeleccionada = materia } else Modifier),
-                        color = Color.Transparent,
-                        shape = EstiloGui.radio10
+                        color = scheme.surfaceContainerLow,
+                        shape = EstiloGui.radio10,
+                        border = BorderStroke(0.8.dp, outline)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
+                            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = if (cumple) Icons.Filled.CheckCircle else Icons.Filled.Close,
-                                contentDescription = null,
+                                contentDescription = if (cumple) "Cumple" else "No cumple",
                                 tint = if (cumple) AprobadoColor else scheme.error,
                                 modifier = Modifier.size(19.dp)
                             )
@@ -214,15 +169,13 @@ fun PantallaPracticas(
                                 Icon(
                                     imageVector = Icons.Filled.Edit,
                                     contentDescription = "Editar asignatura",
-                                    tint = secondaryText,
+                                    tint = primary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
                     }
                 }
-                }
-            }
             }
 
             // ================================================================
@@ -234,9 +187,7 @@ fun PantallaPracticas(
                 creditos = datos.creditosProfesionales,
                 creditosTotales = programa.creditosProfesionales,
                 unidades = 9,
-                onBarClick = { indice ->
-                    materiasProfesionalizacion.getOrNull(indice)?.let { materiaSeleccionada = it }
-                },
+                onBarClick = { indicadorExpandido = "PROFESIONALES" },
                 onInfoClick = { moduloInformacion = "Asignaturas de profesionalización" }
             )
 
@@ -255,189 +206,19 @@ fun PantallaPracticas(
             BarrasElectivasPracticas(
                 estadosComplementarias = programa.estadosElectivasComplementarias(),
                 estadosProfesionales = programa.estadosElectivasPensum().drop(2).take(4),
-                materiasComplementarias = materiasComplementarias,
-                materiasProfesionales = materiasProfesionales,
+                materias = materiasElectivas,
                 onMateriaClick = { materia -> materiaSeleccionada = materia },
                 onInfoClick = { moduloInformacion = "Asignaturas electivas" }
             )
 
 
-            // ================================================================
-            // LÍNEAS PROFESIONALES
-            // ================================================================
-            run {
-
-                val lineaActual = otraLineaSeleccionada ?: "Ninguna"
-
-                TarjetaGui(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = EstiloGui.radio18,
-                    colors = CardDefaults.cardColors(containerColor = surface),
-                    elevation = EstiloGui.elevacion2(),
-                    border = BorderStroke(1.dp, outline.copy(alpha = 0.40f))
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = obtenerIconoLinea(lineaActual),
-                                contentDescription = null,
-                                tint = primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-
-                            Spacer(modifier = Modifier.width(11.dp))
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "Líneas de prácticas",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = text,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    IconButton(onClick = { moduloInformacion = "Líneas de prácticas" }) {
-                                        Icon(Icons.Filled.Info, contentDescription = "Información sobre líneas de prácticas", tint = primary)
-                                    }
-                                }
-
-                            }
-
-
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        // ====================================================
-                        // BOTONES DE LÍNEAS EN UNA SOLA FILA HORIZONTAL
-                        // (Clínica y NeuroClínica agrupadas en un óvalo)
-                        // ====================================================
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio4),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            listOf("Educativa", "Social", "Organizacional").forEach { lineaSeleccionable ->
-                                FilterChip(
-                                    selected = otraLineaSeleccionada == lineaSeleccionable,
-                                    onClick = { otraLineaSeleccionada = lineaSeleccionable },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = obtenerIconoLinea(lineaSeleccionable),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = when (lineaSeleccionable) { "Educativa" -> "Educ"; "Organizacional" -> "Orga"; else -> "Soci" },
-                                            maxLines = 1,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    },
-                                    modifier = Modifier,
-                                    shape = RoundedCornerShape(50),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        containerColor = softSurface.copy(alpha = 0.50f),
-                                        labelColor = secondaryText,
-                                        selectedContainerColor = primary.copy(alpha = 0.11f),
-                                        selectedLabelColor = primary
-                                    )
-                                )
-                            }
-
-                            listOf("Clínica", "NeuroClínica").forEach { lineaSeleccionable ->
-                                FilterChip(
-                                    selected = otraLineaSeleccionada == lineaSeleccionable,
-                                    onClick = { otraLineaSeleccionada = lineaSeleccionable },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = obtenerIconoLinea(lineaSeleccionable),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = if (lineaSeleccionable == "NeuroClínica") "Neur" else "Clini",
-                                            maxLines = 1,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    },
-                                    modifier = Modifier,
-                                    shape = RoundedCornerShape(50),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        containerColor = softSurface.copy(alpha = 0.50f),
-                                        labelColor = secondaryText,
-                                        selectedContainerColor = primary.copy(alpha = 0.11f),
-                                        selectedLabelColor = primary
-                                    )
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                        HorizontalDivider(color = outline.copy(alpha = 0.65f))
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // ====================================================
-                        // MÓDULOS — TODOS EN UNA SOLA FILA HORIZONTAL
-                        // ====================================================
-                        if (datos.materiasLinea.isEmpty()) {
-                            Text(
-                                text = "No hay módulos registrados para esta línea todavía.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = secondaryText,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                datos.materiasLinea.take(3).forEachIndexed { indice, materia ->
-                                    if (indice > 0) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                    }
-
-                                    val nivel = when (indice) {
-                                        0 -> "Nivel I"
-                                        1 -> "Nivel II"
-                                        else -> "Nivel III"
-                                    }
-
-                                    TarjetaNivelMateria(
-                                        nivel = nivel,
-                                        aprobada = materia.aprobo(),
-                                        modifier = Modifier.weight(1f),
-                                        onClick = { materiaSeleccionada = materia }
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Selecciona una línea de prácticas para consultar sus requisitos.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = secondaryText,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center
-                        )
-
-                    }
-                }
-            }
+            SelectorLineasPracticasGui(
+                lineaSeleccionada = otraLineaSeleccionada,
+                materias = datos.materiasLinea,
+                onSeleccionarLinea = { otraLineaSeleccionada = it },
+                onInfo = { moduloInformacion = "Líneas de prácticas" },
+                onMateriaClick = { materiaSeleccionada = it }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
         } // end Column
@@ -497,7 +278,7 @@ fun PantallaPracticas(
                 "Línea $nombreLinea" to programa.asignaturasDeLinea(otraLineaSeleccionada)
             }
             "PROFESIONALES" -> {
-                "Asignaturas profesionales" to asignaturasEstudiante.filter { it.lineaProfesional != "No" }
+                "Asignaturas profesionales" to materiasProfesionalizacionGui(programa)
             }
             "COMPLEMENTARIAS" -> {
                 "Electivas complementarias" to asignaturasEstudiante.filter {
@@ -528,7 +309,10 @@ fun PantallaPracticas(
                 PanelAsignaturas(
                     titulo = tituloBanner,
                     materias = materiasBanner,
-                    onMateriaClick = { materia -> materiaSeleccionada = materia },
+                    onMateriaClick = { materia ->
+                        indicadorExpandido = null
+                        materiaSeleccionada = materia
+                    },
                     onCerrar = { indicadorExpandido = null }
                 )
             }
@@ -561,78 +345,41 @@ private fun BarrasLineasProfesionalesPracticas(
         "Clínica"
     )
 
-    TarjetaGui(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(scheme.outlineVariant, 0.40f)
+    ModuloEvaluacionPracticasGui(
+        titulo = "Líneas profesionales", icono = IconosAcademicosGui.Groups,
+        cumple = lineas.all { avanceLineas.containsKey(if (it == "Clínica") "Clínica/NeuroClínica" else it) },
+        abierto = expandido, onToggle = { expandido = !expandido }, onInfo = onInfoClick
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
+            Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
         ) {
-            Row(modifier = Modifier.fillMaxWidth().clickable { expandido = !expandido }, verticalAlignment = Alignment.CenterVertically) {
-                IconoPracticas(IconosAcademicosGui.Groups)
-                Spacer(Modifier.width(9.dp))
-                Text(
-                    text = "Líneas profesionales",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
+            lineas.forEach { linea ->
+                val claveAvance = if (linea == "Clínica") "Clínica/NeuroClínica" else linea
+                val cursada = avanceLineas.containsKey(claveAvance)
+                val materia = materiasPorLinea[linea]
+
+                Column(
                     modifier = Modifier.weight(1f)
-                )
-                if (!expandido) IndicadorModuloPracticas(lineas.all { avanceLineas.containsKey(if (it == "Clínica") "Clínica/NeuroClínica" else it) })
-                IconButton(onClick = onInfoClick) {
-                    Icon(Icons.Filled.Info, contentDescription = "Información sobre líneas profesionales", tint = scheme.primary)
-                }
-                    Icon(
-                        imageVector = if (expandido) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = if (expandido) "Contraer módulo" else "Desplegar módulo",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        .then(if (materia != null) Modifier.clickable { onMateriaClick(materia) } else Modifier)
+                        .heightIn(min = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
+                ) {
+                    SegmentoProgresoGui(
+                        progreso = if (cursada) 1f else 0f,
+                        modifier = Modifier.fillMaxWidth()
                     )
-            }
 
-            if (expandido) {
-                Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
-            ) {
-                lineas.forEach { linea ->
-                    val claveAvance = if (linea == "Clínica") "Clínica/NeuroClínica" else linea
-                    val cursada = avanceLineas.containsKey(claveAvance)
-                    val materia = materiasPorLinea[linea]
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .then(if (materia != null) Modifier.clickable { onMateriaClick(materia) } else Modifier),
-                            shape = RoundedCornerShape(50),
-                            color = if (cursada) scheme.primary else scheme.surfaceVariant
-                        ) {}
-
-                        Text(
-                            text = linea,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (cursada) scheme.onSurface else scheme.onSurfaceVariant,
-                            fontWeight = if (cursada) FontWeight.Bold else FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = linea,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (cursada) scheme.onSurface else scheme.onSurfaceVariant,
+                        fontWeight = if (cursada) FontWeight.Bold else FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
-                }
         }
     }
 }
@@ -641,8 +388,7 @@ private fun BarrasLineasProfesionalesPracticas(
 private fun BarrasElectivasPracticas(
     estadosComplementarias: List<Boolean>,
     estadosProfesionales: List<Boolean>,
-    materiasComplementarias: List<Asignatura>,
-    materiasProfesionales: List<Asignatura>,
+    materias: List<Asignatura?>,
     onMateriaClick: (Asignatura) -> Unit,
     onInfoClick: () -> Unit
 ) {
@@ -653,88 +399,51 @@ private fun BarrasElectivasPracticas(
     }
     val etiquetas = listOf("Comp. I", "Comp. II", "Prof. I", "Prof. II", "Prof. III", "Prof. IV")
 
-    TarjetaGui(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(scheme.outlineVariant, 0.40f)
+    ModuloEvaluacionPracticasGui(
+        titulo = "Asignaturas electivas", icono = IconosAcademicosGui.Description,
+        cumple = estados.count { it } >= 4,
+        abierto = expandido, onToggle = { expandido = !expandido }, onInfo = onInfoClick
     ) {
-        Column(
+            Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
+        ) {
+            etiquetas.forEachIndexed { index, etiqueta ->
+                val cursada = estados.getOrNull(index) == true
+                val materia = materias.getOrNull(index)
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                        .then(if (materia != null) Modifier.clickable { onMateriaClick(materia) } else Modifier)
+                        .heightIn(min = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
+                ) {
+                    SegmentoProgresoGui(
+                        progreso = if (cursada) 1f else 0f,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        text = etiqueta,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (cursada) scheme.onSurface else scheme.onSurfaceVariant,
+                        fontWeight = if (cursada) FontWeight.Bold else FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = "Es posible iniciar prácticas debiendo hasta 2 asignaturas electivas",
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
-        ) {
-            Row(modifier = Modifier.fillMaxWidth().clickable { expandido = !expandido }, verticalAlignment = Alignment.CenterVertically) {
-                IconoPracticas(IconosAcademicosGui.Description)
-                Spacer(Modifier.width(9.dp))
-                Text(
-                    text = "Asignaturas electivas",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                if (!expandido) IndicadorModuloPracticas(estados.count { it } >= 4)
-                IconButton(onClick = onInfoClick) {
-                    Icon(Icons.Filled.Info, contentDescription = "Información sobre asignaturas electivas", tint = scheme.primary)
-                }
-                    Icon(
-                        imageVector = if (expandido) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = if (expandido) "Contraer módulo" else "Desplegar módulo",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-            }
-
-            if (expandido) {
-                Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
-            ) {
-                etiquetas.forEachIndexed { index, etiqueta ->
-                    val cursada = estados.getOrNull(index) == true
-                    val materia = if (index < 2) materiasComplementarias.getOrNull(index) else materiasProfesionales.getOrNull(index - 2)
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .then(if (materia != null) Modifier.clickable { onMateriaClick(materia) } else Modifier),
-                            shape = RoundedCornerShape(50),
-                            color = if (cursada) scheme.primary else scheme.surfaceVariant
-                        ) {}
-
-                        Text(
-                            text = etiqueta,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (cursada) scheme.onSurface else scheme.onSurfaceVariant,
-                            fontWeight = if (cursada) FontWeight.Bold else FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            Text(
-                text = "Es posible iniciar practicas debiendo hasta 2 asignaturas electivas",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-                }
-        }
+                .padding(horizontal = 2.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -755,82 +464,37 @@ private fun BarrasProgresoPracticas(
     val completo = creditos >= creditosTotales && creditosTotales > 0
     val colorProgreso = scheme.primary
 
-    TarjetaGui(
-        modifier = modifier.fillMaxWidth(),
-        shape = EstiloGui.radio18,
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        elevation = EstiloGui.elevacion2(),
-        border = EstiloGui.borde(scheme.outlineVariant, 0.40f)
+    ModuloEvaluacionPracticasGui(
+        titulo = titulo, icono = IconosAcademicosGui.School,
+        cumple = completo, subtitulo = subtitulo, modifier = modifier,
+        abierto = expandido, onToggle = { expandido = !expandido }, onInfo = onInfoClick
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 11.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { expandido = !expandido },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconoPracticas(IconosAcademicosGui.School)
-                Spacer(Modifier.width(9.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = titulo,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface
-                    )
-                    Text(
-                        text = subtitulo,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant
-                    )
-                }
-
-                if (!expandido) IndicadorModuloPracticas(completo)
-                IconButton(onClick = onInfoClick) {
-                    Icon(Icons.Filled.Info, contentDescription = "Información sobre $titulo", tint = scheme.primary)
-                }
-                    Icon(
-                        imageVector = if (expandido) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = if (expandido) "Contraer módulo" else "Desplegar módulo",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-            }
-            if (expandido) {
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End,
-                    text = "$progreso / $creditosTotales",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colorProgreso
-                )
-
-            Row(
+            Text(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
-            ) {
-                repeat(unidades) { indice ->
-                    // Profesionalización: cada barra representa 3 créditos.
-                    // Electivas: cada barra representa 1 crédito.
-                    val creditosPorUnidad = if (creditosTotales == 27 && unidades == 9) 3 else 1
-                    val completada = (indice + 1) * creditosPorUnidad <= progreso
+                textAlign = TextAlign.End,
+                text = "$progreso / $creditosTotales",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = colorProgreso
+            )
 
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(10.dp)
-                            .then(if (onBarClick != null) Modifier.clickable { onBarClick(indice) } else Modifier),
-                        shape = RoundedCornerShape(50),
-                        color = if (completada) colorProgreso else scheme.surfaceVariant
-                    ) {}
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
+        ) {
+            repeat(unidades) { indice ->
+                // Profesionalización: cada barra representa 3 créditos.
+                // Electivas: cada barra representa 1 crédito.
+                val creditosPorUnidad = if (creditosTotales == 27 && unidades == 9) 3 else 1
+                Box(
+                    modifier = Modifier.weight(1f)
+                        .then(if (onBarClick != null) Modifier.clickable { onBarClick(indice) } else Modifier)
+                        .heightIn(min = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    SegmentoProgresoGui(progreso = fraccionSegmento(progreso, indice, creditosPorUnidad))
                 }
             }
-                }
         }
     }
 }
@@ -909,38 +573,14 @@ private fun IndicadorCreditos(
                     .height(58.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(58.dp)
-                ) {
-                    val grosor = 6.dp.toPx()
-                    val diametro = size.width - grosor
-                    val left = grosor / 2f
-                    val top = size.height - diametro / 2f
-
-                    drawArc(
-                        color = scheme.surfaceVariant,
-                        startAngle = 180f,
-                        sweepAngle = 180f,
-                        useCenter = false,
-                        topLeft = Offset(left, top),
-                        size = Size(diametro, diametro),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = grosor)
-                    )
-
-                    if (progresoAnimado > 0f) {
-                        drawArc(
-                            color = colorIndicador,
-                            startAngle = 180f,
-                            sweepAngle = 180f * progresoAnimado,
-                            useCenter = false,
-                            topLeft = Offset(left, top),
-                            size = Size(diametro, diametro),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = grosor)
-                        )
-                    }
-                }
+                ArcoProgresoGui(
+                    progreso = progresoAnimado,
+                    modifier = Modifier.fillMaxSize(),
+                    grosor = 6.dp,
+                    semicirculo = true,
+                    color = colorIndicador,
+                    progresoSemantico = progresoObjetivo
+                )
 
                 Text(
                     text = "$creditosSeguros/$total",
@@ -989,30 +629,6 @@ private fun calcularDatosPracticas(
 // ========================================================================
 
 @Composable
-private fun IndicadorModuloPracticas(cumple: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val oscuro = scheme.surface.luminance() < 0.5f
-    val fondo = if (cumple) {
-        if (oscuro) Color(0xFF173D29) else Color(0xFFDCEFE2)
-    } else scheme.errorContainer
-    val tinta = if (cumple) {
-        if (oscuro) Color(0xFF9DE5B4) else Color(0xFF146C36)
-    } else scheme.onErrorContainer
-    Surface(shape = RoundedCornerShape(50), color = fondo) {
-        Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Icon(if (cumple) Icons.Filled.CheckCircle else Icons.Filled.Close,
-                contentDescription = null, tint = tinta, modifier = Modifier.size(13.dp))
-            Text(if (cumple) "Cumple" else "No cumple", color = tinta,
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
 private fun BannerEstado(texto: String, cumple: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val color = if (cumple) AprobadoColor else scheme.error
@@ -1020,7 +636,8 @@ private fun BannerEstado(texto: String, cumple: Boolean) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(50),
-        color = color.copy(alpha = 0.14f)
+        color = color.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, color.copy(alpha = .72f))
     ) {
         Row(
             modifier = Modifier
@@ -1045,74 +662,7 @@ private fun BannerEstado(texto: String, cumple: Boolean) {
                 text = texto,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = color,
-                maxLines = 2
-            )
-        }
-    }
-}
-
-
-// ========================================================================
-// TARJETA DE NIVEL DE MATERIA (I / II / III de la línea seleccionada)
-// ========================================================================
-
-@Composable
-private fun TarjetaNivelMateria(
-    nivel: String,
-    aprobada: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null
-) {
-    val scheme = MaterialTheme.colorScheme
-    val colorFondo =
-        if (aprobada) AprobadoColor.copy(alpha = 0.15f) else scheme.secondaryContainer
-    val colorTexto =
-        if (aprobada) scheme.tertiary else scheme.onSecondaryContainer
-
-    TarjetaGui(
-        modifier = if (onClick != null) modifier.heightIn(min = 44.dp).clickable { onClick() } else modifier.heightIn(min = 44.dp),
-        shape = EstiloGui.radio16,
-        elevation = EstiloGui.elevacion1(),
-        border = BorderStroke(
-            width = 0.8.dp,
-            color = scheme.outlineVariant.copy(alpha = 0.60f)
-        ),
-        colors = CardDefaults.cardColors(containerColor = colorFondo)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .padding(horizontal = 4.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (aprobada) {
-                Icon(
-                    imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = null,
-                    tint = colorTexto,
-                    modifier = Modifier.size(13.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-            }
-
-            Text(
-                text = nivel,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = colorTexto,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.width(3.dp))
-
-            Text(
-                text = "›",
-                style = MaterialTheme.typography.labelSmall,
-                color = colorTexto.copy(alpha = 0.60f),
-                fontWeight = FontWeight.Bold
+                color = color
             )
         }
     }
@@ -1358,7 +908,7 @@ private fun DialogoEditarMateria(
         mutableStateOf(materia.notaEspecial)
     }
 
-    AlertDialog(
+    DialogoTematicoGui(
         onDismissRequest = onDismiss,
         shape = EstiloGui.radio24,
 
@@ -1825,18 +1375,6 @@ private fun TarjetaMateriaBanner(
     }
 }
 
-
-private fun obtenerIconoLinea(nombre: String?): ImageVector {
-    val normalizado = nombre?.trim()?.lowercase().orEmpty()
-    return when {
-        normalizado.contains("neuro") -> IconosAcademicosGui.Psychology
-        normalizado.contains("clínica") || normalizado.contains("clinica") -> IconosAcademicosGui.Favorite
-        normalizado.contains("organizacional") -> IconosAcademicosGui.CorporateFare
-        normalizado.contains("social") -> IconosAcademicosGui.Groups
-        normalizado.contains("educativa") -> IconosAcademicosGui.School
-        else -> IconosAcademicosGui.School
-    }
-}
 
 @Composable
 private fun IconoPracticas(icono: ImageVector, tamano: Int = 32) {
