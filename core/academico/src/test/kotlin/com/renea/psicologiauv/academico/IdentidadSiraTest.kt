@@ -31,6 +31,38 @@ class IdentidadSiraTest {
         assertEquals(2345678, datos.codigo)
     }
 
+    @Test fun estudianteConDobleGuionTrasFilasDelTabulado() {
+        val texto = "PERIODO: MARZO/2023 - JULIO/2023\n" +
+            (1..60).joinToString("\n") { "402010M 01 00 MATERIA N AB SOC 3 4.5" } +
+            "\nEstudiante : 209876543 -- PÉREZ MUÑOZ ANA MARÍA\n" +
+            "Documento: C.C. 1234567890\nPrograma Académico : 3461-00-DIU-PSICOLOGÍA"
+        val datos = AnalizadorIdentidadSira.extraer(texto)
+        assertEquals("Pérez Muñoz Ana María", datos.nombre)
+        assertEquals(209876543, datos.codigo)
+    }
+
+    @Test fun estudianteConDobleGuionActualizaPerfil() {
+        val propuesta = requireNotNull(prepararImportacionSira(
+            filas + "\nEstudiante : 209876543 -- PÉREZ MUÑOZ ANA MARÍA\nDocumento: C.C. 1234567890",
+            ProgramaM(estudiante = original), emptyList(), emptyList()))
+        val resultado = propuesta.aplicar(emptyMap(), emptyMap())
+        assertEquals("Pérez Muñoz Ana María", resultado.nombre)
+        assertEquals(209876543, resultado.codigo)
+        assertEquals(mapOf("402010M" to "03"), resultado.matriculaSira)
+    }
+
+    @Test fun estudianteConSeparadorPartidoEnLineas() {
+        val datos = AnalizadorIdentidadSira.extraer("Estudiante :\n209876543 --\nPÉREZ MUÑOZ ANA MARÍA\nDocumento: C.C. 1234567890")
+        assertEquals("Pérez Muñoz Ana María", datos.nombre)
+        assertEquals(209876543, datos.codigo)
+    }
+
+    @Test fun noMezclaDosEstudiantesDeUnMismoDocumento() {
+        val datos = AnalizadorIdentidadSira.extraer("Estudiante: 209876543 -- ANA PÉREZ\nEstudiante: 209876544 -- JUAN MUÑOZ")
+        assertNull(datos.nombre)
+        assertNull(datos.codigo)
+    }
+
     @Test fun normalizaMinusculasYMayusculasMixtas() {
         assertEquals("Ángela María Muñoz", AnalizadorIdentidadSira.extraer("Nombre: áNGELA maría MUÑOZ" + filas).nombre)
         assertEquals("Juan-Pablo O’Neill", AnalizadorIdentidadSira.extraer("Nombre: JUAN-PABLO O’NEILL" + filas).nombre)

@@ -88,12 +88,10 @@ object AnalizadorNotas {
     private val patronCancelacion = Regex("""CANCELACI[ÓO]N""", RegexOption.IGNORE_CASE)
     private val patronReactivacion = Regex("""REACTIVACI[ÓO]N""", RegexOption.IGNORE_CASE)
 
-    // Fila del tabulado: "<código> <Gr> <Sde> <Asignatura (1 o 2 líneas)> <Sede> <TM> <Fun> <Crd>".
-    // Se aplica al texto que sigue al código: salta Gr y Sde y toma el nombre
-    // hasta las columnas "00 N AB 3".
+    // Formato actual: GR SDE ASIGNATURA TM FUN COM CRD CAL.
+    // También admite el formato anterior con una segunda columna de sede y sin COM.
     private val patronNombreFila = Regex(
-        """^\s*\S+\s+\d{2}\s+(.+?)\s+\d{2}\s+[A-Za-z]\s+[A-Za-z]{2}\s+\d""",
-        RegexOption.DOT_MATCHES_ALL
+        """^\h*\d{1,2}\h+\d{2}\h+(.+?)\h+(?:\d{2}\h+)?[A-Z]{1,3}(?:\h+[A-Z]{2}(?:\h+[A-Z]{2,4})?)?\h+(\d{1,2})(?:\h+(?:[0-5]\.\d{1,2}|C\.U|E\.?X|A\.P))?\h*(?=$|\h+\d{4}-\d{2}-\d{2}|\h+CANCELACI)"""
     )
 
     /** Verdadero si el fragmento de una fila indica que la materia fue cancelada (y no reactivada). */
@@ -485,79 +483,26 @@ object AnalizadorNotas {
         else palabra.lowercase().replaceFirstChar { inicial -> inicial.titlecase() }
     }
 
-    // Líneas del tabulado que no forman parte del nombre de una asignatura.
-    private val patronesLineaEstructural = listOf(
-        Regex("""^\d{1,3}$"""),                              // grupo o sede sueltos
-        Regex("""^\d{1,3}\s+\d{2}$"""),                      // "Gr Sde"
-        Regex("""^\d{2}\s+[A-Za-z]\s+[A-Za-z]{2}\s+\d.*$"""),  // "00 N AB 3"
-        Regex("""^\d{4}-\d{2}-\d{2}.*$"""),                  // fecha de cancelación
-        Regex(
-            """(?i)cancelaci|reactivaci|total\s+(asignaturas|cr)|verifique|^c[oó]digo\b|""" +
-                    """^listado|^cal\.?$|^sede$|^gr\s+sde|^asignatura$|^hab\.?$|https?:"""
-        )
-    )
-    private val patronPrefijoGrupoSede = Regex("""^\S{1,3}\s+\d{2}\s+(?=.*\p{L})""")
-    private val patronColasColumnas = Regex("""\s+\d{2}\s+[A-Za-z]\s+[A-Za-z]{2}\s+\d.*$""")
-
-    /** Parte de una línea que corresponde al nombre, o null si es solo estructura. */
-    private fun limpiarLineaNombre(linea: String): String? {
-        var x = linea.trim()
-        if (x.isEmpty()) return null
-        x = patronPrefijoGrupoSede.replace(x, "")
-        x = patronColasColumnas.replace(x, "").trim()
-        if (x.isEmpty() || !x.any { it.isLetter() }) return null
-        if (patronesLineaEstructural.any { it.containsMatchIn(x) }) return null
-        return x
-    }
-
-    /**
-     * Nombre de la asignatura en la fila de [codigo]. Formato del tabulado:
-     * "<código> <Gr> <Sde> <Asignatura> <Sede> <TM> <Fun> <Crd>", donde el
-     * nombre puede ocupar dos líneas. Se usa la última aparición del código.
-     *
-     * Estrategias, de la más precisa a la más tolerante al orden en que la
-     * librería de PDF entregue el texto:
-     * 1. Texto entre "Gr Sde" y las columnas "Sede TM Fun Crd".
-     * 2. Primeras líneas con letras después del código (sin columnas ni fechas).
-     * 3. Últimas líneas con letras antes del código, desde la fila anterior.
-     */
+    /** Lee únicamente la fila del código. Nunca añade texto de una asignatura vecina. */
     private fun extraerNombreTrasCodigo(texto: String, codigo: String): String? {
         val inicio = texto.lastIndexOf(codigo)
         if (inicio < 0) return null
         val desde = inicio + codigo.length
         val siguiente = patronCodigoGenerico.find(texto, desde)?.range?.first ?: texto.length
-        val hasta = minOf(siguiente, desde + 250)
-        val fragmento = texto.substring(desde, maxOf(desde, hasta))
-
-        fun compactar(crudo: String): String? =
-            crudo.replace(Regex("""\s+"""), " ")
-                .trim(' ', '-', '.', ':', ',')
-                .takeIf { it.length >= 4 }
-                ?.take(80)
-
-        // 1. Patrón completo de la fila, sin tomar columnas de otra asignatura.
-        patronNombreFila.find(fragmento)?.groupValues?.get(1)?.let { crudo ->
-            compactar(crudo)?.let { return it }
-        }
-
-        // 2. Líneas con letras después del código.
-        val despues = fragmento.substringBefore(MARCADOR_RESUMEN_PERIODO)
-            .substringBefore(MARCADOR_TOTALES).substringBefore("PERIODO:")
-            .lines().mapNotNull { limpiarLineaNombre(it) }.take(2)
-        val candidato = despues.joinToString(" ")
+        val fila = texto.substring(desde, minOf(siguiente, desde + 400))
+            .lineSequence().firstOrNull().orEmpty()
+            .substringBefore(MARCADOR_RESUMEN_PERIODO)
+            .substringBefore(MARCADOR_TOTALES)
+        fun compactar(crudo: String): String? = crudo.replace(Regex("""\s+"""), " ")
+            .trim(' ', '-', ':', ',').takeIf { it.any(Char::isLetter) && it.length >= 2 }
+        patronNombreFila.find(fila)?.groupValues?.get(1)?.let { return compactar(it) }
+        // Para tabulados antiguos/simplificados sin la tabla completa.
+        val candidato = fila.trim()
+            .replace(Regex("""^\d{1,2}\s+\d{2}\s+"""), "")
             .replace(Regex("""(?i)\s+GR(?:UPO)?[.:\s]*\d.*$"""), "")
-            .replace(Regex("""\s+\d{2}\s+\d{2}\s+.*$"""), "")
             .replace(Regex("""\s+(?:\d+\s+)?(?:[0-5]\.\d{1,2}|C\.U|E\.?X|A\.P)$""", RegexOption.IGNORE_CASE), "")
             .replace(Regex("""\s+\d+$"""), "")
-        compactar(candidato)?.let { return it }
-
-        // 3. Líneas con letras antes del código (nombre impreso encima de la fila).
-        val anterior = patronCodigoGenerico.findAll(texto.substring(0, inicio)).lastOrNull()
-        val desdeAnterior = anterior?.let { it.range.last + 1 } ?: maxOf(0, inicio - 200)
-        val antes = texto.substring(desdeAnterior, inicio).lines()
-            .mapNotNull { limpiarLineaNombre(it) }
-            .takeLast(2)
-        return compactar(antes.joinToString(" ").takeWhile { !it.isDigit() })
+        return compactar(candidato)
     }
 
     private val patronCreditosConNota = Regex("""(?<![\w.])([0-9])\s+(?:[0-5]\.\d{1,2}|C\.U|E\.?X|A\.P)\b""", RegexOption.IGNORE_CASE)
@@ -575,7 +520,8 @@ object AnalizadorNotas {
             .substringBefore(MARCADOR_TOTALES)
             .substringBefore("PERIODO:")
 
-        return patronCreditosColumnas.find(fragmento)?.groupValues?.get(1)?.toIntOrNull()
+        return patronNombreFila.find(fragmento.lineSequence().firstOrNull().orEmpty())?.groupValues?.get(2)?.toIntOrNull()
+            ?: patronCreditosColumnas.find(fragmento)?.groupValues?.get(1)?.toIntOrNull()
             ?: patronCreditosConNota.find(fragmento)?.groupValues?.get(1)?.toIntOrNull()
             ?: patronCreditosFinFila.find(fragmento)?.takeUnless {
                 patronGrupoExplicito.find(fragmento)?.range?.last == it.range.first ||

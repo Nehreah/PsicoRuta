@@ -20,10 +20,23 @@ internal object AnalizadorIdentidadSira {
     private val nombreValido = Regex("""\p{L}[\p{L}\p{M}.'’,-]*(?:\h+\p{L}[\p{L}\p{M}.'’,-]*)+""")
     // Cada palabra (también tras guiones o apóstrofos) empieza en mayúscula.
     private val inicialNombre = Regex("""(^|[\h.'’,-])(\p{L})""")
-    private val combinado = Regex("""^([0-9]{6,9})(?:\h*[-–—]\h*|\h+)(.+)$""")
+    private val combinado = Regex("""^([0-9]{6,9})(?:\h*[-–—]+\h*|\h+)(.+)$""")
     private val noDisponible = Regex("""(?i)\b(?:no disponible|no registra|sin nombre|sin datos|no definido|no aplica|desconocido)\b""")
 
+    // PDFBox puede entregar el encabezado visual al final de la primera página.
+    // Solo se acepta la etiqueta exacta al inicio de línea, con código y separador.
+    private val estudianteCompleto = Regex(
+        """(?im)^\h*Estudiante\h*:\s*([0-9]{6,9})\s*[-–—]+\s*([^\r\n]+)"""
+    )
+
     fun extraer(texto: String): IdentidadSira {
+        val pares = estudianteCompleto.findAll(texto).mapNotNull { m ->
+            val codigo = leerCodigo(m.groupValues[1])
+            val nombre = leerNombre(m.groupValues[2].trim().replace(Regex("""\h+"""), " "))
+            if (codigo != null && nombre != null) IdentidadSira(nombre, codigo) else null
+        }.distinct().toList()
+        if (pares.isNotEmpty()) return pares.singleOrNull() ?: IdentidadSira(null, null)
+
         val inicio = texto.lineSequence().take(45).joinToString("\n")
         val encabezado = inicio.substring(0, finEncabezado.find(inicio)?.range?.first ?: inicio.length)
         val etiquetas = campos.findAll(encabezado).toList()
