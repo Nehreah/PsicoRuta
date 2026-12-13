@@ -1,8 +1,8 @@
 package com.renea.psicologiauv.gui
 
-/** Las cuatro raíces principales muestran pestañas. Los detalles conservan su propio recorrido. */
+/** Las cinco raíces principales muestran pestañas. Los detalles conservan su propio recorrido. */
 internal object NavegacionAcademica {
-    val pestanas = listOf(PantallasApp.USUARIO, PantallasApp.PENSUM, PantallasApp.PRACTICAS_INTRO, PantallasApp.TRABAJO_GRADO)
+    val pestanas = listOf(PantallasApp.CONSEJERIA, PantallasApp.PENSUM, PantallasApp.USUARIO, PantallasApp.PRACTICAS_INTRO, PantallasApp.TRABAJO_GRADO)
     fun mostrarBarra(destino: PantallasApp): Boolean = destino in pestanas
     fun inicio(): ArrayList<String> = arrayListOf(PantallasApp.USUARIO.name)
 

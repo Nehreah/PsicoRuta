@@ -58,14 +58,14 @@ private fun BloqueDiaHorarioGui(
     val scheme = MaterialTheme.colorScheme
     val forma = TokensVisuales.formaTarjetaInterna
     val anchoDia = 58.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-    val inicioDia = lerp(scheme.surfaceContainerHigh, scheme.primaryContainer, if (hoy) .80f else .48f)
-    val finDia = lerp(scheme.surfaceContainerHigh, scheme.primaryContainer, if (hoy) .60f else .28f)
+    val inicioDia = scheme.primary
+    val finDia = scheme.primary
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = forma,
-        color = scheme.surfaceContainerLow,
+        color = scheme.surface,
         contentColor = scheme.onSurface,
-        border = BorderStroke(TokensVisuales.bordeSutil, if (hoy) scheme.primary else scheme.outlineVariant)
+        border = BorderStroke(TokensVisuales.bordeSutil, if (hoy) scheme.primary else scheme.outline)
     ) {
         Box(Modifier.fillMaxWidth().padding(TokensVisuales.bordeSutil)) {
             // Se mide después del contenido: el fondo ocupa exactamente la altura del día,
@@ -82,18 +82,18 @@ private fun BloqueDiaHorarioGui(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(dia.nombreCorto, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface, textAlign = TextAlign.Center)
+                        color = scheme.onPrimary, textAlign = TextAlign.Center)
                     Text(dia.etiquetaSesiones, style = TipografiaGui.secundario,
-                        color = scheme.onSurface, textAlign = TextAlign.Center)
+                        color = scheme.onPrimary, textAlign = TextAlign.Center)
                     if (hoy) Text("Hoy", style = TipografiaGui.etiqueta,
-                        color = scheme.onSurface, textAlign = TextAlign.Center)
+                        color = scheme.onPrimary, textAlign = TextAlign.Center)
                 }
                 Column(Modifier.weight(1f)) {
                     dia.sesiones.forEachIndexed { indice, sesion ->
                         if (indice > 0) HorizontalDivider(
                             Modifier.padding(horizontal = 9.dp),
                             thickness = TokensVisuales.bordeSutil,
-                            color = scheme.outlineVariant
+                            color = scheme.outline
                         )
                         FilaSesionHorarioGui(sesion) { onClaseClick(sesion) }
                     }
@@ -137,8 +137,8 @@ private fun FilaSesionHorarioGui(sesion: AsignaturaHorario, onClick: () -> Unit)
 private fun MetadatoHorarioGui(icono: ImageVector, texto: String) {
     Row(verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(16.dp))
-        Text(texto, style = TipografiaGui.secundario, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(texto, style = TipografiaGui.secundario, color = MaterialTheme.colorScheme.onSurface)
     }
 }

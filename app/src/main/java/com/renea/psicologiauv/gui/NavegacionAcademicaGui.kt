@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.renea.psicologiauv.ui.theme.TipografiaGui
 import com.renea.psicologiauv.ui.theme.TokensVisuales
 
@@ -45,6 +46,7 @@ internal fun BarraNavegacionAcademicaGui(
             NavegacionAcademica.pestanas.forEach { pestana ->
                 val activa = pestana == destino
                 val (etiqueta, icono) = when (pestana) {
+                    PantallasApp.CONSEJERIA -> "Consejería" to IconosAcademicosGui.Psychology
                     PantallasApp.USUARIO -> "Inicio" to IconosAcademicosGui.Home
                     PantallasApp.PENSUM -> "Pensum" to IconosAcademicosGui.School
                     PantallasApp.PRACTICAS_INTRO -> "Prácticas" to IconosAcademicosGui.Work
@@ -80,6 +82,6 @@ private fun ElementoBarraAcademica(
     ) {
         Icon(icono, contentDescription = null, tint = tinta, modifier = Modifier.size(21.dp))
         Spacer(Modifier.height(2.dp))
-        Text(etiqueta, style = TipografiaGui.etiqueta, color = tinta, textAlign = TextAlign.Center)
+        Text(etiqueta, style = TipografiaGui.etiqueta.copy(fontSize = 10.sp, lineHeight = 12.sp), color = tinta, textAlign = TextAlign.Center)
     }
 }

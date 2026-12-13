@@ -16,11 +16,14 @@ class ReglamentoGradoGuiTest {
         compose.setContent {
             MaterialTheme {
                 Column {
-                    SeccionTrabajoGrado("Plazos y ciclo", IconosAcademicosGui.Clock, true) { Text("Detalle de plazos") }
+                    SeccionTrabajoGrado("Plazos y ciclo", IconosAcademicosGui.Clock) { Text("Detalle de plazos") }
                     SeccionTrabajoGrado("Cómo se evalúa", IconosAcademicosGui.ShieldCheck) { Text("Detalle de evaluación") }
                 }
             }
         }
+        compose.onNodeWithText("Detalle de plazos").assertDoesNotExist()
+        compose.onNodeWithText("Plazos y ciclo").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Detalle de plazos").assertIsDisplayed()
         compose.onNodeWithText("Detalle de evaluación").assertDoesNotExist()
         compose.onNodeWithText("Cómo se evalúa").performClick()

@@ -229,173 +229,13 @@ private fun AvisoActualizacionLista(
 // ========================================================================
 
 @Composable
-private fun AvisoInicialPsicoRuta(
-    onContinuar: () -> Unit
-) {
-    var confirmacionLectura by rememberSaveable { mutableStateOf(false) }
-    val colores = MaterialTheme.colorScheme
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colores.background)
-            // Fuera de cualquier Scaffold: gestionamos los insets del sistema
-            // para que el contenido no quede oculto bajo la barra de estado,
-            // la barra de navegación o los recortes de pantalla (Android 15+).
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        contentAlignment = Alignment.Center
+private fun AvisoInicialPsicoRuta(onContinuar: () -> Unit) {
+    com.renea.psicologiauv.ui.theme.PsicologiaUVTheme(
+        linea = null, darkTheme = com.renea.psicologiauv.ui.theme.LocalControlTema.current.oscuro
     ) {
-        androidx.compose.foundation.layout.Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(colores.surface)
-                .border(1.dp, colores.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(28.dp))
-                .padding(22.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(25.dp))
-                    .background(colores.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.School,
-                    contentDescription = null,
-                    tint = colores.onPrimaryContainer,
-                    modifier = Modifier.size(39.dp)
-                )
-            }
-
-            Text(
-                text = "PsicoRuta UV",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = colores.onSurface,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = "Antes de comenzar",
-                style = MaterialTheme.typography.titleMedium,
-                color = colores.onSurface,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "Una herramienta educativa para consultar y organizar información académica.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colores.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            AvisoItem(
-                icono = Icons.Filled.School,
-                titulo = "Uso informativo",
-                descripcion = "Contrasta la información académica importante con las fuentes y los canales oficiales de la Universidad. La aplicación no los sustituye."
-            )
-            AvisoItem(
-                icono = Icons.Filled.PrivacyTip,
-                titulo = "Privacidad",
-                descripcion = "Evita introducir datos personales sensibles o información que no sea necesaria. La política de privacidad completa está disponible en la ficha de la aplicación en Google Play."
-            )
-            AvisoItem(
-                icono = Icons.Filled.Save,
-                titulo = "Copias de seguridad",
-                descripcion = "Tus datos se guardan estrictamente de forma local por privacidad y NO se suben a la nube. Desinstalar la app o perder el dispositivo borrará tus datos locales de forma definitiva. Exporta periódicamente una copia de seguridad y guárdala en un lugar seguro."
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colores.surfaceVariant.copy(alpha = 0.55f))
-                    .clickable { confirmacionLectura = !confirmacionLectura }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = confirmacionLectura,
-                    onCheckedChange = { confirmacionLectura = it }
-                )
-                Text(
-                    text = "He leído y comprendido este aviso.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colores.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Button(
-                onClick = onContinuar,
-                enabled = confirmacionLectura,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colores.primary,
-                    contentColor = colores.onPrimary
-                )
-            ) {
-                Text("Continuar", fontWeight = FontWeight.Bold)
-            }
-            Text(
-                text = "Este aviso no sustituye la política de privacidad completa.",
-                style = MaterialTheme.typography.labelSmall,
-                color = colores.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
+        AvisoInicialTematicoGui(onContinuar)
     }
 }
-
-@Composable
-private fun AvisoItem(
-    icono: ImageVector,
-    titulo: String,
-    descripcion: String
-) {
-    val colores = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(colores.primaryContainer.copy(alpha = 0.75f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icono,
-                contentDescription = null,
-                tint = colores.onPrimaryContainer,
-                modifier = Modifier.size(21.dp)
-            )
-        }
-        androidx.compose.foundation.layout.Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = colores.onSurface
-            )
-            Text(
-                text = descripcion,
-                style = MaterialTheme.typography.bodySmall,
-                color = colores.onSurfaceVariant
-            )
-        }
-    }
-}
-
 
 // ========================================================================
 // PANTALLAS DE LA APP
@@ -410,6 +250,8 @@ enum class PantallasApp(
         leyenda = "Perfil",
         icono = Icons.Filled.Person
     ),
+
+    CONSEJERIA("Consejería", IconosAcademicosGui.Psychology),
 
     PENSUM(
         leyenda = "Pensum",
@@ -602,6 +444,8 @@ fun PsicologiaUVApp(
                         // ====================================================
                         // PENSUM
                         // ====================================================
+
+                        PantallasApp.CONSEJERIA -> PantallaConsejeria()
 
                         PantallasApp.PENSUM -> {
 

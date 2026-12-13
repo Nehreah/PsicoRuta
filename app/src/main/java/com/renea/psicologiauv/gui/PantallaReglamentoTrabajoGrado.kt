@@ -52,7 +52,7 @@ fun PantallaReglamentoTrabajoGrado(
         SeccionTrabajoGrado(
             titulo = "Plazos y ciclo",
             icono = Icons.Default.Schedule,
-            inicialmenteAbierta = true
+            inicialmenteAbierta = false
         ) {
             Punto(
                 "Plazo",

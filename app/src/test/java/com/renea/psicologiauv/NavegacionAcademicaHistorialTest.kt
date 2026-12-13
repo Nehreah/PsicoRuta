@@ -7,7 +7,10 @@ import org.junit.Test
 
 class NavegacionAcademicaHistorialTest {
     @Test fun soloRaicesTienenBarra() {
-        assertEquals(setOf(P.USUARIO, P.PENSUM, P.PRACTICAS_INTRO, P.TRABAJO_GRADO), P.entries.filter(Nav::mostrarBarra).toSet())
+        assertEquals(setOf(P.CONSEJERIA, P.USUARIO, P.PENSUM, P.PRACTICAS_INTRO, P.TRABAJO_GRADO), P.entries.filter(Nav::mostrarBarra).toSet())
+    }
+    @Test fun inicioCentrado() {
+        assertEquals(listOf(P.CONSEJERIA, P.PENSUM, P.USUARIO, P.PRACTICAS_INTRO, P.TRABAJO_GRADO), Nav.pestanas)
     }
     @Test fun pestanasNoAcumulanHistorial() {
         var h = Nav.inicio()

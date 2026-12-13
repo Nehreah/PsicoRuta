@@ -34,11 +34,11 @@ private fun TarjetaRequisitoPensum(
     contenido: @Composable ColumnScope.() -> Unit
 ) {
     TarjetaTematicaGui(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconoTematicoGui(icono, tamano = 36.dp, tamanoIcono = 21.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                IconoTematicoGui(icono, tamano = 28.dp, tamanoIcono = 18.dp)
                 Column(Modifier.weight(1f)) {
                     Text(titulo, style = TipografiaGui.tituloFila)
                     Text(descripcion, style = TipografiaGui.secundario,
@@ -53,7 +53,7 @@ private fun TarjetaRequisitoPensum(
 
 @Composable
 private fun InfoRequisito(descripcion: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
         Icon(Icons.Filled.Info, descripcion, tint = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -70,7 +70,7 @@ internal fun BarraProgresoComplementariosPensum(
     val scheme = MaterialTheme.colorScheme
     TarjetaRequisitoPensum("Créditos complementarios", "Cursos o actividades extracurriculares.",
         Icons.Filled.Layers, accion = {
-            Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onInfoClick)
+            Box(Modifier.heightIn(min = 34.dp).clickable(role = Role.Button, onClick = onInfoClick)
                 .semantics { contentDescription = "Información sobre créditos complementarios" },
                 contentAlignment = Alignment.Center) {
                 Surface(shape = androidx.compose.foundation.shape.CircleShape, color = scheme.primaryContainer) {
@@ -79,10 +79,10 @@ internal fun BarraProgresoComplementariosPensum(
                 }
             }
         }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(total) { indice ->
                 val aprobado = indice < progreso
-                Box(Modifier.weight(1f).heightIn(min = 48.dp)
+                Box(Modifier.weight(1f).heightIn(min = 34.dp)
                     .clickable(role = Role.Button) { onCreditoClick(indice) }
                     .semantics {
                         contentDescription = "Crédito complementario ${indice + 1}"
@@ -113,23 +113,23 @@ internal fun BarrasElectivasPensum(
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val escala = androidx.compose.ui.platform.LocalDensity.current.fontScale
             val porFila = when {
-                maxWidth >= 318.dp && escala <= 1.3f -> 6
+                maxWidth >= 264.dp && escala <= 1.3f -> 6
                 maxWidth >= 156.dp && escala <= 1.5f -> 3
                 maxWidth >= 102.dp -> 2
                 else -> 1
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 etiquetas.indices.chunked(porFila).forEach { indices ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         indices.forEach { indice ->
                             val aprobado = estados[indice]
-                            Column(Modifier.weight(1f).heightIn(min = 48.dp)
+                            Column(Modifier.weight(1f).heightIn(min = 34.dp)
                                 .clickable(role = Role.Button) { onMateriaClick(codigos[indice]) }
                                 .semantics { stateDescription = if (aprobado) "Completado" else "Pendiente" },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center) {
                                 SegmentoProgresoGui(if (aprobado) 1f else 0f)
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.height(2.dp))
                                 Text(etiquetas[indice], style = TipografiaGui.etiqueta,
                                     color = if (aprobado) scheme.onSurface else scheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center)
@@ -152,7 +152,7 @@ internal fun BarrasIdiomasPensum(
     val idiomas = listOf("Idiomas I" to materiaIdiomaI, "Idiomas II" to materiaIdiomaII)
     TarjetaRequisitoPensum("Idiomas", "Nivel de competencia en segunda lengua.",
         Icons.Filled.Language, accion = { InfoRequisito("Información sobre idiomas", onInfoClick) }) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             idiomas.forEachIndexed { indice, (nombre, materia) ->
                 if (indice > 0) VerticalDivider(Modifier.fillMaxHeight(), color = MaterialTheme.colorScheme.outlineVariant)
                 NivelIdiomaPensum(nombre, materia, onMateriaClick, Modifier.weight(1f))
@@ -166,7 +166,7 @@ private fun NivelIdiomaPensum(nombre: String, materia: Asignatura?, onMateriaCli
     val scheme = MaterialTheme.colorScheme
     val estado = estadoIdiomaPensum(materia?.aprobo() == true, materia?.sinNota() == true, materia?.grupo.orEmpty())
     Column(modifier.then(if (materia != null) Modifier.clickable(role = Role.Button) { onMateriaClick(materia) } else Modifier)
-        .heightIn(min = 48.dp).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        .heightIn(min = 34.dp).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(nombre, style = TipografiaGui.tituloFila)
         // El avance aprobado es binario; la matrícula no mide un porcentaje de aprendizaje.
         SegmentoProgresoGui(if (estado == EstadoIdiomaPensum.COMPLETADO) 1f else 0f)

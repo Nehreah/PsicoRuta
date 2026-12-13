@@ -1,0 +1,1814 @@
+package com.renea.psicologiauv.gui
+
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.renea.psicologiauv.ui.theme.TipografiaGui
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.renea.psicologiauv.model.Asignatura
+import com.renea.psicologiauv.model.NotaImportada
+import com.renea.psicologiauv.model.Estudiante
+import com.renea.psicologiauv.model.ProgramaM
+import com.renea.psicologiauv.ui.theme.AprobadoColor
+
+/* ====================================================================== */
+/* PENSUM                                                                  */
+/* ====================================================================== */
+
+@Composable
+fun PantallaPensum(
+    modifier: Modifier = Modifier,
+    estudiante: Estudiante,
+    viewModel: ControlV,
+    onNavigate: (PantallasApp) -> Unit
+) {
+
+    val programa = viewModel.programa
+
+    var mostrarFiltros by remember {
+        mutableStateOf(false)
+    }
+
+    var filtroArea by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var filtroAprobado by rememberSaveable {
+        mutableStateOf<Boolean?>(null)
+    }
+
+    var materiaSeleccionada by remember {
+        mutableStateOf<Asignatura?>(null)
+    }
+
+    /* ================================================================== */
+    /* FILTROS                                                             */
+    /* ================================================================== */
+
+    val areasDisponibles = remember(estudiante.asignaturas) {
+        programa.areasDelEstudiante()
+    }
+
+    val asignaturasFiltradas = programa.asignaturasFiltradas(
+        filtroArea = filtroArea,
+        soloAprobadas = filtroAprobado
+    )
+
+    val porSemestre = asignaturasFiltradas
+        .groupBy { it.semestre }
+        .toSortedMap()
+
+
+    // El estado académico derivado vive en ProgramaM; aquí solo se consume
+    // para decidir qué semestre abrir al entrar al Pensum.
+    val semestreEnCurso = programa.semestreEnCurso()
+
+
+    /* ================================================================== */
+    /* INTERFAZ                                                            */
+    /* ================================================================== */
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+    ) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(
+                    rememberScrollState()
+                )
+                .padding(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 10.dp,
+                    bottom = 20.dp
+                ),
+            verticalArrangement =
+                Arrangement.spacedBy(EstiloGui.espacio10)
+        ) {
+
+            CuboSemestres(
+                porSemestre = porSemestre,
+                semestreInicial = semestreEnCurso,
+                programa = programa,
+
+                materiaSeleccionada = { materia ->
+                    materiaSeleccionada = materia
+                },
+
+                onFiltros = {
+                    mostrarFiltros = !mostrarFiltros
+                },
+
+                onNavigate = onNavigate,
+                filtrosActivos = filtroArea != null || filtroAprobado != null,
+                panelFiltros = {
+                    if (mostrarFiltros) {
+                        PanelFiltrosCompacto(
+                            areasDisponibles = areasDisponibles,
+                            filtroArea = filtroArea,
+                            filtroAprobado = filtroAprobado,
+                            onAreaChange = { filtroArea = it },
+                            onEstadoChange = { filtroAprobado = it },
+                            onLimpiar = { filtroArea = null; filtroAprobado = null }
+                        )
+                    }
+                }
+            )
+
+            /* ========================================================== */
+            /* ESTADO VACÍO                                                */
+            /* ========================================================== */
+
+            if (
+                porSemestre
+                    .filterKeys { it in 1..11 }
+                    .isEmpty()
+            ) {
+
+                EstadoVacioPensum()
+            }
+        }
+
+    }
+
+    /* ====================================================================== */
+    /* EDITAR                                                                  */
+    /* ====================================================================== */
+
+    materiaSeleccionada?.let { materia ->
+
+        DialogoEditarAsignatura(
+            materia = materia,
+            viewModel = viewModel,
+
+            onDismiss = {
+                materiaSeleccionada = null
+            }
+        )
+    }
+}
+
+/** Requisitos del plan en Inicio. Conserva las acciones y los diálogos del Pensum. */
+@Composable
+internal fun RequisitosPlanInicio(viewModel: ControlV) {
+    val programa = viewModel.programa
+    var materiaSeleccionada by remember { mutableStateOf<Asignatura?>(null) }
+    var moduloInformacion by remember { mutableStateOf<String?>(null) }
+
+    var mostrarElectivas by remember {
+        mutableStateOf(false)
+    }
+
+    var mostrarMenuAgregarComplementaria by remember {
+        mutableStateOf(false)
+    }
+
+    var mostrarDialogoAgregarAsignatura by remember {
+        mutableStateOf(false)
+    }
+
+    var mostrarDialogoAgregarActividad by remember {
+        mutableStateOf(false)
+    }
+
+    val materiasElectivas = programa.materiasElectivasPensum()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            /* ========================================================== */
+            /* CRÉDITOS COMPLEMENTARIOS — 5 CRÉDITOS                     */
+            /* ========================================================== */
+
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
+                Icon(IconosAcademicosGui.Medal, null, tint = MaterialTheme.colorScheme.primary)
+                Text("Requisitos del plan", style = TipografiaGui.tituloModulo, modifier = Modifier.semantics { heading() })
+            }
+            BarraProgresoComplementariosPensum(
+                creditosAprobados = programa.creditosComplementariosAprobados(),
+                creditosTotales = programa.creditosComplementarios,
+                onInfoClick = { moduloInformacion = "Créditos complementarios" },
+                onCreditoClick = { indice ->
+                    val materia = programa.asignaturaComplementariaParaCredito(indice)
+                    if (materia != null) {
+                        materiaSeleccionada = materia
+                    } else {
+                        mostrarMenuAgregarComplementaria = true
+                    }
+                }
+            )
+
+            /* ========================================================== */
+            /* ELECTIVAS — PROGRESO POR ASIGNATURA                        */
+            /* ========================================================== */
+
+            BarrasElectivasPensum(
+                estadosComplementarias = programa.estadosElectivasComplementarias(),
+                estadosProfesionales = programa.estadosElectivasPensum().drop(2),
+                onInfoClick = { moduloInformacion = "Electivas" },
+                onMateriaClick = { codigo ->
+                    // "3", "4" y "5" son los códigos provisionales de Electiva
+                    // Profesional II, III y IV; tras importar el PDF esos espacios
+                    // pasan a tener el código real de la electiva, así que se
+                    // buscan por posición y no por código.
+                    val posicionSlot = listOf("3", "4", "5").indexOf(codigo)
+                    val posicionComplementaria = listOf("1", "2").indexOf(codigo)
+                    val materia = if (posicionSlot >= 0) {
+                        programa.electivasProfesionalesIIaIV().getOrNull(posicionSlot)
+                    } else if (posicionComplementaria >= 0) {
+                        programa.electivasComplementarias().getOrNull(posicionComplementaria)
+                    } else {
+                        programa.estudiante?.asignaturas
+                            ?.find { it.codigo.trim() == codigo }
+                    }
+                    materia?.let { materiaSeleccionada = it }
+                }
+            )
+
+            /* ========================================================== */
+            /* IDIOMAS — PROGRESO POR ASIGNATURA                         */
+            /* ========================================================== */
+
+            val datosIdiomas = programa.datosIdiomas()
+            BarrasIdiomasPensum(
+                materiaIdiomaI = programa.materiaIdiomaActiva(datosIdiomas.idiomasICandidatas),
+                materiaIdiomaII = programa.materiaIdiomaActiva(datosIdiomas.idiomasIICandidatas),
+                onInfoClick = { moduloInformacion = "Idiomas" },
+                onMateriaClick = { materia -> materiaSeleccionada = materia }
+            )
+
+    }
+    moduloInformacion?.let { modulo ->
+        val descripcion = when (modulo) {
+            "Créditos complementarios" -> "Son 5 créditos popularmente conocidos como «créditos fantasma». Corresponden a los créditos que debes certificar mediante actividades académicas o extracurriculares no incluidas en el pénsum: asistencia a eventos, congresos o simposios, presentación de ponencias o, en su defecto, cursar asignaturas equivalentes."
+            "Electivas" -> "Asignaturas electivas complementarias y profesionales. Para la candidatura a prácticas se consideran como electivas profesionales: «Problemas actuales del individuo en la sociedad» y tres electivas adicionales a elección del estudiante. Las electivas complementarias abarcan actividades y asignaturas formativas que no pertenecen necesariamente al plan de estudios propio de Psicología (por ejemplo: baile, teatro, cine, etc.)."
+            "Idiomas" -> "Como requisito obligatorio para optar al título en Psicología, el estudiante debe cursar dos niveles de un idioma extranjero. Aunque lo más habitual es cursar inglés, cualquier otro idioma extranjero ofertado es igualmente válido para cumplir este requisito."
+            else -> "Información del módulo $modulo."
+        }
+        DialogoTematicoGui(
+            onDismissRequest = { moduloInformacion = null },
+            title = { Text(modulo, fontWeight = FontWeight.Bold) },
+            text = { Text(descripcion) },
+            confirmButton = {
+                TextButton(onClick = { moduloInformacion = null }) { Text("Entendido") }
+            },
+            icon = { Icon(Icons.Filled.Info, contentDescription = null) }
+        )
+    }
+
+    /* ====================================================================== */
+    /* MENÚ AGREGAR                                                           */
+    /* ====================================================================== */
+
+    if (mostrarMenuAgregarComplementaria) {
+
+        DialogoTematicoGui(
+            onDismissRequest = {
+                mostrarMenuAgregarComplementaria = false
+            },
+
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null
+                )
+            },
+
+            title = {
+                Text(
+                    text = "Agregar créditos de actividades complementarias",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+
+            text = {
+                Text(
+                    "¿Qué deseas registrar?"
+                )
+            },
+
+            confirmButton = {
+
+                Button(
+                    onClick = {
+
+                        mostrarMenuAgregarComplementaria = false
+                        mostrarDialogoAgregarAsignatura = true
+                    }
+                ) {
+
+                    Text("Asignatura")
+                }
+            },
+
+            dismissButton = {
+
+                OutlinedButton(
+                    onClick = {
+
+                        mostrarMenuAgregarComplementaria = false
+                        mostrarDialogoAgregarActividad = true
+                    }
+                ) {
+
+                    Text("Actividad")
+                }
+            }
+        )
+    }
+
+    /* ====================================================================== */
+    /* AGREGAR ASIGNATURA                                                      */
+    /* ====================================================================== */
+
+    if (mostrarDialogoAgregarAsignatura) {
+
+        DialogoAgregarAsignaturaComplementaria(
+            viewModel = viewModel,
+
+            onDismiss = {
+                mostrarDialogoAgregarAsignatura = false
+            }
+        )
+    }
+
+    /* ====================================================================== */
+    /* AGREGAR ACTIVIDAD                                                       */
+    /* ====================================================================== */
+
+    if (mostrarDialogoAgregarActividad) {
+
+        DialogoAgregarActividadComplementaria(
+            viewModel = viewModel,
+
+            onDismiss = {
+                mostrarDialogoAgregarActividad = false
+            }
+        )
+    }
+
+    /* ====================================================================== */
+    /* ELECTIVAS                                                               */
+    /* ====================================================================== */
+
+    if (mostrarElectivas) {
+
+        val promedio =
+            programa.promedioSemestre(0)
+
+        DialogoElectivasCompacto(
+            materias = materiasElectivas,
+            promedio = promedio,
+
+            onMateriaClick = { materia ->
+
+                materiaSeleccionada = materia
+                mostrarElectivas = false
+            },
+
+            onDismiss = {
+                mostrarElectivas = false
+            }
+        )
+    }
+
+    /* ====================================================================== */
+    /* EDITAR                                                                  */
+    /* ====================================================================== */
+
+    materiaSeleccionada?.let { materia ->
+
+        DialogoEditarAsignatura(
+            materia = materia,
+            viewModel = viewModel,
+
+            onDismiss = {
+                materiaSeleccionada = null
+            }
+        )
+    }
+}
+
+/* ====================================================================== */
+/* DATOS DE PROGRESO                                                       */
+/* ====================================================================== */
+
+private data class DatosProgresoPensum(
+    val progreso: Float,
+    val creditosHechos: Int,
+    val creditosFaltantes: Int,
+    val creditosCarrera: Int
+)
+
+
+/* ====================================================================== */
+/* CUBO DE SEMESTRES                                                       */
+/* ====================================================================== */
+
+@Composable
+private fun CuboSemestres(
+    porSemestre: Map<Int, List<Asignatura>>,
+    semestreInicial: Int,
+    programa: ProgramaM,
+    materiaSeleccionada: (Asignatura) -> Unit,
+    onFiltros: () -> Unit,
+    onNavigate: (PantallasApp) -> Unit,
+    filtrosActivos: Boolean,
+    panelFiltros: @Composable () -> Unit
+) {
+    // Al entrar al Pensum, abrir el semestre que todavía está en curso.
+    // Si el progreso cambia y el semestre inicial calculado cambia, actualizarlo.
+    var semestreActual by rememberSaveable(semestreInicial) {
+        mutableIntStateOf(semestreInicial.coerceIn(1, 11))
+    }
+
+    fun seleccionarSemestre(semestre: Int) {
+        semestreActual = semestre.coerceIn(1, 11)
+    }
+
+    val materiasActuales = porSemestre[semestreActual].orEmpty()
+    val semestresDisponibles = programa.semestresDelPlan()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(semestreActual, semestresDisponibles) {
+                var desplazamientoHorizontal = 0f
+                var yaCambioSemestre = false
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, delta ->
+                        if (!yaCambioSemestre) {
+                            desplazamientoHorizontal += delta
+                            if (desplazamientoHorizontal <= -72f) {
+                                val indice = semestresDisponibles.indexOf(semestreActual)
+                                if (indice in 0 until semestresDisponibles.lastIndex) {
+                                    seleccionarSemestre(semestresDisponibles[indice + 1])
+                                }
+                                yaCambioSemestre = true
+                            } else if (desplazamientoHorizontal >= 72f) {
+                                val indice = semestresDisponibles.indexOf(semestreActual)
+                                if (indice > 0) {
+                                    seleccionarSemestre(semestresDisponibles[indice - 1])
+                                }
+                                yaCambioSemestre = true
+                            }
+                        }
+                    },
+                    onDragEnd = {
+                        desplazamientoHorizontal = 0f
+                        yaCambioSemestre = false
+                    },
+                    onDragCancel = {
+                        desplazamientoHorizontal = 0f
+                        yaCambioSemestre = false
+                    }
+                )
+            },
+        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
+    ) {
+        /* ================================================================ */
+        /* SEMESTRE ACTIVO: es el único que despliega sus asignaturas.      */
+        /* ================================================================ */
+        var selectorAbierto by remember { mutableStateOf(false) }
+
+        CaraCuboSemestre(
+            semestre = semestreActual,
+            materias = materiasActuales,
+            programa = programa,
+            onMateriaClick = materiaSeleccionada,
+            onFiltros = onFiltros,
+            semestresDisponibles = semestresDisponibles,
+            porSemestre = porSemestre,
+            selectorAbierto = selectorAbierto,
+            onAbrirSelector = { selectorAbierto = true },
+            onCerrarSelector = { selectorAbierto = false },
+            onSeleccionarSemestre = { seleccionarSemestre(it) },
+            onNavigate = onNavigate,
+            filtrosActivos = filtrosActivos,
+            panelFiltros = panelFiltros
+        )
+    }
+}
+
+/* ====================================================================== */
+/* MÓDULO DE SEMESTRE DEL SELECTOR                                         */
+/* ====================================================================== */
+
+@Composable
+private fun CaraCuboSemestre(
+    semestre: Int,
+    materias: List<Asignatura>,
+    programa: ProgramaM,
+    onMateriaClick: (Asignatura) -> Unit,
+    onFiltros: () -> Unit,
+    semestresDisponibles: List<Int>,
+    porSemestre: Map<Int, List<Asignatura>>,
+    selectorAbierto: Boolean,
+    onAbrirSelector: () -> Unit,
+    onCerrarSelector: () -> Unit,
+    onSeleccionarSemestre: (Int) -> Unit,
+    onNavigate: (PantallasApp) -> Unit,
+    filtrosActivos: Boolean,
+    panelFiltros: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val todasAprobadas = programa.semestreCompletado(semestre)
+    val semestreEnCurso = programa.semestreEnCurso()
+    val estadoSemestre = when {
+        todasAprobadas -> "Completado"
+        semestre == semestreEnCurso -> "En curso"
+        semestre > semestreEnCurso -> "Faltan"
+        else -> "Pendiente"
+    }
+    val estadoColor = if (todasAprobadas) AprobadoColor else MaterialTheme.colorScheme.primary
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
+    ) {
+        val scheme = MaterialTheme.colorScheme
+        Row(
+            modifier = Modifier.fillMaxWidth().ondasPensum().padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconoTematicoGui(IconosAcademicosGui.School, tamano = 40.dp)
+            Column(Modifier.weight(1f)) {
+                Box {
+                    Row(
+                        Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onAbrirSelector),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Semestre $semestre", Modifier.weight(1f, fill = false).semantics { heading() },
+                            style = TipografiaGui.tituloPantalla.copy(fontSize = 22.sp), color = scheme.onBackground)
+                        Icon(Icons.Default.ExpandMore, "Elegir semestre", tint = scheme.onBackground,
+                            modifier = Modifier.size(20.dp))
+                    }
+                    DropdownMenu(expanded = selectorAbierto, onDismissRequest = onCerrarSelector) {
+                        semestresDisponibles.forEach { disponible ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text("Semestre $disponible", fontWeight = FontWeight.SemiBold)
+                                        Text("${porSemestre[disponible].orEmpty().size} asignaturas",
+                                            style = TipografiaGui.etiqueta, color = scheme.onSurfaceVariant)
+                                    }
+                                },
+                                leadingIcon = {
+                                    if (disponible == semestre) Icon(Icons.Filled.CheckCircle, "Seleccionado", tint = scheme.primary)
+                                },
+                                onClick = { onSeleccionarSemestre(disponible); onCerrarSelector() }
+                            )
+                        }
+                    }
+                }
+                Text("${materias.size} Asignaturas · ${materias.sumOf { it.creditos }} Créditos",
+                    style = TipografiaGui.secundario, color = scheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Surface(shape = CircleShape, color = estadoColor.copy(alpha = .13f),
+                    border = BorderStroke(.8.dp, estadoColor.copy(alpha = .32f))) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(5.dp).background(estadoColor, CircleShape))
+                        Text(estadoSemestre, style = TipografiaGui.etiqueta,
+                            color = if (todasAprobadas) scheme.onSurface else estadoColor)
+                    }
+                }
+                IconButton(onClick = onFiltros, modifier = Modifier.size(48.dp)) {
+                    Box(Modifier.size(34.dp).clip(CircleShape)
+                        .background(if (filtrosActivos) scheme.primaryContainer else scheme.surface)
+                        .border(.8.dp, if (filtrosActivos) scheme.primary else scheme.outlineVariant, CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.FilterList, "Filtrar pensum", tint = if (filtrosActivos) scheme.onPrimaryContainer else scheme.onSurface,
+                            modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+        panelFiltros()
+        ModuloConsejoPensum(
+            programa = programa, semestre = semestre,
+            onIrPracticas = { onNavigate(PantallasApp.PRACTICAS_INTRO) },
+            onIrTrabajoGrado = { onNavigate(PantallasApp.TRABAJO_GRADO) }
+        )
+
+        // Las asignaturas quedan separadas visualmente del hero.
+        if (materias.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 22.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = IconosAcademicosGui.School,
+                        contentDescription = null,
+                        modifier = Modifier.size(30.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Sin asignaturas registradas",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            TablaPensumGui(materias, onMateriaClick)
+        }
+    }
+}
+
+
+/* ====================================================================== */
+/* FILTROS                                                                 */
+/* ====================================================================== */
+
+@Composable
+private fun PanelFiltrosCompacto(
+    areasDisponibles: List<String>,
+    filtroArea: String?,
+    filtroAprobado: Boolean?,
+    onAreaChange: (String?) -> Unit,
+    onEstadoChange: (Boolean?) -> Unit,
+    onLimpiar: () -> Unit
+) {
+    val hayFiltrosActivos = filtroArea != null || filtroAprobado != null
+
+    TarjetaGui(
+        modifier = Modifier.fillMaxWidth(),
+        shape = EstiloGui.radio14,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = EstiloGui.elevacion1()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FilterList,
+                    contentDescription = null,
+                    modifier = Modifier.size(17.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Filtrar pensum",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                if (hayFiltrosActivos) {
+                    TextButton(
+                        onClick = onLimpiar,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text("Limpiar", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Área",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(35.dp)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
+                ) {
+                    FiltroChipCompacto(
+                        texto = "Todas",
+                        seleccionado = filtroArea == null,
+                        onClick = { onAreaChange(null) }
+                    )
+
+                    areasDisponibles.forEach { area ->
+                        FiltroChipCompacto(
+                            texto = area,
+                            seleccionado = filtroArea == area,
+                            onClick = {
+                                onAreaChange(if (filtroArea == area) null else area)
+                            }
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Estado",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(35.dp)
+                )
+
+                Row(
+                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)
+                ) {
+                    FiltroChipCompacto(
+                        texto = "Todos",
+                        seleccionado = filtroAprobado == null,
+                        onClick = { onEstadoChange(null) }
+                    )
+                    FiltroChipCompacto(
+                        texto = "Aprobadas",
+                        seleccionado = filtroAprobado == true,
+                        onClick = {
+                            onEstadoChange(if (filtroAprobado == true) null else true)
+                        }
+                    )
+                    FiltroChipCompacto(
+                        texto = "Pendientes",
+                        seleccionado = filtroAprobado == false,
+                        onClick = {
+                            onEstadoChange(if (filtroAprobado == false) null else false)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/* ====================================================================== */
+/* CHIP                                                                    */
+/* ====================================================================== */
+
+@Composable
+private fun FiltroChipCompacto(
+    texto: String,
+    seleccionado: Boolean,
+    onClick: () -> Unit
+) {
+    FilterChip(
+        selected = seleccionado,
+        onClick = onClick,
+        label = {
+            Text(
+                text = texto,
+                style = MaterialTheme.typography.labelSmall
+            )
+        },
+        modifier = Modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(9.dp),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = seleccionado,
+            borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+            selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        ),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        leadingIcon = if (seleccionado) {
+            @Composable {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+        } else null
+    )
+}
+
+/* ====================================================================== */
+/* ESTADO VACÍO                                                            */
+/* ====================================================================== */
+
+@Composable
+private fun EstadoVacioPensum() {
+
+    TarjetaGui(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+
+        shape =
+            RoundedCornerShape(17.dp)
+    ) {
+
+        Column(
+            modifier =
+                Modifier.padding(18.dp),
+
+            horizontalAlignment =
+                Alignment.CenterHorizontally
+        ) {
+
+            Icon(
+                imageVector =
+                    IconosAcademicosGui.School,
+
+                contentDescription =
+                    null,
+
+                modifier =
+                    Modifier.size(36.dp),
+
+                tint =
+                    MaterialTheme.colorScheme
+                        .onSurfaceVariant
+            )
+
+            Spacer(
+                Modifier.height(6.dp)
+            )
+
+            Text(
+                text =
+                    "No hay asignaturas",
+
+                style =
+                    MaterialTheme.typography
+                        .titleSmall,
+
+                fontWeight =
+                    FontWeight.Bold
+            )
+
+            Spacer(
+                Modifier.height(2.dp)
+            )
+
+            Text(
+                text =
+                    "No hay resultados con los filtros actuales.",
+
+                style =
+                    MaterialTheme.typography
+                        .bodySmall,
+
+                color =
+                    MaterialTheme.colorScheme
+                        .onSurfaceVariant
+            )
+        }
+    }
+}
+
+/* ====================================================================== */
+/* ELECTIVAS                                                               */
+/* ====================================================================== */
+
+@Composable
+private fun DialogoElectivasCompacto(
+    materias: List<Asignatura>,
+    promedio: Float,
+    onMateriaClick: (Asignatura) -> Unit,
+    onDismiss: () -> Unit
+) {
+
+    DialogoTematicoGui(
+        onDismissRequest =
+            onDismiss,
+
+        title = {
+
+            Text(
+                text =
+                    "Asignaturas electivas",
+
+                fontWeight =
+                    FontWeight.ExtraBold
+            )
+        },
+
+        text = {
+
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(
+                            max = 480.dp
+                        )
+                        .verticalScroll(
+                            rememberScrollState()
+                        )
+            ) {
+
+                if (promedio > 0f) {
+
+                    Surface(
+                        modifier =
+                            Modifier.fillMaxWidth(),
+
+                        shape =
+                            RoundedCornerShape(11.dp),
+
+                        color =
+                            MaterialTheme.colorScheme
+                                .primaryContainer
+                    ) {
+
+                        Row(
+                            modifier =
+                                Modifier.padding(
+                                    horizontal = 11.dp,
+                                    vertical = 7.dp
+                                ),
+
+                            verticalAlignment =
+                                Alignment.CenterVertically
+                        ) {
+
+                            Text(
+                                text =
+                                    "Promedio",
+
+                                modifier =
+                                    Modifier.weight(1f),
+
+                                style =
+                                    MaterialTheme.typography
+                                        .labelMedium
+                            )
+
+                            Text(
+                                text =
+                                    "%.2f".format(
+                                        promedio
+                                    ),
+
+                                fontWeight =
+                                    FontWeight.ExtraBold
+                            )
+                        }
+                    }
+
+                    Spacer(
+                        Modifier.height(6.dp)
+                    )
+                }
+
+                materias.forEach { materia ->
+
+                    ListItem(
+
+                        modifier =
+                            Modifier.clickable {
+
+                                onMateriaClick(
+                                    materia
+                                )
+                            },
+
+                        headlineContent = {
+
+                            Text(
+                                text =
+                                    materia.nombre,
+
+                                maxLines = 1,
+
+                                overflow =
+                                    TextOverflow.Ellipsis
+                            )
+                        },
+
+                        supportingContent = {
+
+                            Text(
+                                text =
+                                    "${materia.codigo} • ${materia.area}"
+                            )
+                        },
+
+                        trailingContent = {
+
+                            Text(
+                                text =
+                                    "${materia.creditos} cr."
+                            )
+                        }
+                    )
+
+                    HorizontalDivider()
+                }
+            }
+        },
+
+        confirmButton = {
+
+            TextButton(
+                onClick =
+                    onDismiss
+            ) {
+
+                Text(
+                    "Cerrar"
+                )
+            }
+        }
+    )
+}
+
+/* ====================================================================== */
+/* AGREGAR ASIGNATURA COMPLEMENTARIA                                       */
+/* ====================================================================== */
+
+@Composable
+private fun DialogoAgregarAsignaturaComplementaria(
+    viewModel: ControlV,
+    onDismiss: () -> Unit
+) {
+
+    var nombreTexto by remember {
+        mutableStateOf("")
+    }
+
+    var codigoTexto by remember {
+        mutableStateOf("")
+    }
+
+    var semestreTexto by remember {
+        mutableStateOf("")
+    }
+
+    var creditosTexto by remember {
+        mutableStateOf("")
+    }
+
+    var notaTexto by remember {
+        mutableStateOf("")
+    }
+
+    var notaEspecialSeleccionada by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    DialogoTematicoGui(
+        onDismissRequest =
+            onDismiss,
+
+        title = {
+
+            Text(
+                "Agregar asignatura",
+                fontWeight =
+                    FontWeight.ExtraBold
+            )
+        },
+
+        text = {
+
+            Column(
+                modifier =
+                    Modifier.verticalScroll(
+                        rememberScrollState()
+                    )
+            ) {
+
+                CampoCompacto(
+                    value =
+                        nombreTexto,
+
+                    onValueChange = {
+                        nombreTexto = it
+                    },
+
+                    label =
+                        "Nombre"
+                )
+
+                CampoCompacto(
+                    value =
+                        codigoTexto,
+
+                    onValueChange = {
+                        codigoTexto = it
+                    },
+
+                    label =
+                        "Código"
+                )
+
+                CampoCompacto(
+                    value =
+                        semestreTexto,
+
+                    onValueChange = {
+                        semestreTexto = it
+                    },
+
+                    label =
+                        "Semestre"
+                )
+
+                CampoCompacto(
+                    value =
+                        creditosTexto,
+
+                    onValueChange = {
+                        creditosTexto = it
+                    },
+
+                    label =
+                        "Número de créditos"
+                )
+
+                CampoCompacto(
+                    value =
+                        notaTexto,
+
+                    onValueChange = { input ->
+                        notaTexto = input
+                        val upper = input.trim().uppercase()
+                        if (upper in listOf("C.U", "CU", "E.X", "EX", "A.P", "AP")) {
+                            val mapeada = when (upper) {
+                                "CU", "C.U" -> "C.U"
+                                "EX", "E.X" -> "E.X"
+                                "AP", "A.P" -> "A.P"
+                                else -> upper
+                            }
+                            notaEspecialSeleccionada = mapeada
+                            notaTexto = ""
+                        } else if (input.isNotBlank()) {
+                            notaEspecialSeleccionada = null
+                        }
+                    },
+
+                    label =
+                        "Nota"
+                )
+
+                Spacer(
+                    Modifier.height(8.dp)
+                )
+
+                Text(
+                    text = "Nota especial:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(
+                    Modifier.height(4.dp)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
+                ) {
+                    listOf("C.U", "E.X", "A.P").forEach { marca ->
+                        val seleccionada = notaEspecialSeleccionada == marca
+                        FilterChip(
+                            selected = seleccionada,
+                            onClick = {
+                                if (seleccionada) {
+                                    notaEspecialSeleccionada = null
+                                } else {
+                                    notaEspecialSeleccionada = marca
+                                    notaTexto = ""
+                                }
+                            },
+                            label = {
+                                Text(
+                                    text = marca,
+                                    fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            leadingIcon = if (seleccionada) {
+                                @Composable {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            } else null
+                        )
+                    }
+                }
+
+                if (notaEspecialSeleccionada != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Marcada como $notaEspecialSeleccionada ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+
+        dismissButton = {
+
+            TextButton(
+                onClick =
+                    onDismiss
+            ) {
+
+                Text(
+                    "Cancelar"
+                )
+            }
+        },
+
+        confirmButton = {
+
+            Button(
+                onClick = {
+
+                    val creditos =
+                        creditosTexto.toIntOrNull()
+
+                    val semestre =
+                        semestreTexto.toIntOrNull()
+
+                    val nota =
+                        notaTexto.toFloatOrNull()
+                            ?: 0f
+
+                    if (
+                        nombreTexto.isNotBlank() &&
+                        codigoTexto.isNotBlank() &&
+                        semestre != null &&
+                        creditos != null
+                    ) {
+
+                        val marca = notaEspecialSeleccionada
+                        viewModel.agregarComplemento(
+                            nombre = nombreTexto,
+                            codigo = codigoTexto,
+                            semestre = semestre,
+                            creditos = creditos,
+                            nota = if (marca == null) NotaImportada.Numerica(nota) else NotaImportada.Especial(marca),
+                            onGuardado = onDismiss
+                        )
+                    }
+                }
+            ) {
+
+                Text(
+                    "Guardar"
+                )
+            }
+        }
+    )
+}
+
+/* ====================================================================== */
+/* AGREGAR ACTIVIDAD                                                       */
+/* ====================================================================== */
+
+@Composable
+private fun DialogoAgregarActividadComplementaria(
+    viewModel: ControlV,
+    onDismiss: () -> Unit
+) {
+
+    var nombreTexto by remember {
+        mutableStateOf("")
+    }
+
+    var creditosTexto by remember {
+        mutableStateOf("")
+    }
+
+    DialogoTematicoGui(
+        onDismissRequest =
+            onDismiss,
+
+        title = {
+
+            Text(
+                "Agregar actividad",
+                fontWeight =
+                    FontWeight.ExtraBold
+            )
+        },
+
+        text = {
+
+            Column {
+
+                CampoCompacto(
+                    value =
+                        nombreTexto,
+
+                    onValueChange = {
+                        nombreTexto = it
+                    },
+
+                    label =
+                        "Nombre"
+                )
+
+                CampoCompacto(
+                    value =
+                        creditosTexto,
+
+                    onValueChange = {
+                        creditosTexto = it
+                    },
+
+                    label =
+                        "Número de créditos"
+                )
+            }
+        },
+
+        dismissButton = {
+
+            TextButton(
+                onClick =
+                    onDismiss
+            ) {
+
+                Text(
+                    "Cancelar"
+                )
+            }
+        },
+
+        confirmButton = {
+
+            Button(
+                onClick = {
+
+                    val creditos =
+                        creditosTexto.toIntOrNull()
+
+                    if (
+                        nombreTexto.isNotBlank() &&
+                        creditos != null
+                    ) {
+
+                        viewModel.agregarComplemento(nombreTexto, creditos, onGuardado = onDismiss)
+                    }
+                }
+            ) {
+
+                Text(
+                    "Guardar"
+                )
+            }
+        }
+    )
+}
+
+/* ====================================================================== */
+/* CAMPO                                                                   */
+/* ====================================================================== */
+
+@Composable
+private fun CampoCompacto(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String
+) {
+
+    OutlinedTextField(
+        value =
+            value,
+
+        onValueChange =
+            onValueChange,
+
+        label = {
+            Text(
+                label
+            )
+        },
+
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    bottom = 6.dp
+                ),
+
+        shape =
+            RoundedCornerShape(11.dp),
+
+        singleLine =
+            true
+    )
+}
+
+/* ====================================================================== */
+/* EDITAR ASIGNATURA                                                       */
+/* ====================================================================== */
+
+@Composable
+private fun DialogoEditarAsignatura(
+    materia: Asignatura,
+    viewModel: ControlV,
+    onDismiss: () -> Unit
+) {
+
+    var semestreTexto by remember(
+        materia.semestre
+    ) {
+
+        mutableStateOf(
+            materia.semestre.toString()
+        )
+    }
+
+    var notaTexto by remember(
+        materia.nota
+    ) {
+
+        mutableStateOf(
+            if (materia.nota > 0)
+                materia.nota.toString()
+            else
+                ""
+        )
+    }
+
+    var notaEspecialSeleccionada by remember(
+        materia.notaEspecial
+    ) {
+
+        mutableStateOf(
+            materia.notaEspecial
+        )
+    }
+
+    var nombreTexto by remember(
+        materia.nombre
+    ) {
+
+        mutableStateOf(
+            materia.nombre
+        )
+    }
+
+    var codigoTexto by remember(
+        materia.codigo
+    ) {
+
+        mutableStateOf(
+            materia.codigo
+        )
+    }
+
+    var creditosTexto by remember(
+        materia.creditos
+    ) {
+
+        mutableStateOf(
+            materia.creditos.toString()
+        )
+    }
+
+    val esElectiva = materia.esElectivaOIdioma()
+
+    DialogoTematicoGui(
+        onDismissRequest =
+            onDismiss,
+
+        title = {
+
+            Text(
+                text =
+                    "Editar asignatura",
+
+                fontWeight =
+                    FontWeight.ExtraBold
+            )
+        },
+
+        text = {
+
+            Column(
+                modifier =
+                    Modifier.verticalScroll(
+                        rememberScrollState()
+                    )
+            ) {
+
+                if (esElectiva) {
+
+                    CampoCompacto(
+                        value =
+                            nombreTexto,
+
+                        onValueChange = {
+                            nombreTexto = it
+                        },
+
+                        label =
+                            "Nombre"
+                    )
+
+                    CampoCompacto(
+                        value =
+                            codigoTexto,
+
+                        onValueChange = {
+                            codigoTexto = it
+                        },
+
+                        label =
+                            "Código"
+                    )
+
+                    CampoCompacto(
+                        value =
+                            creditosTexto,
+
+                        onValueChange = {
+                            creditosTexto = it
+                        },
+
+                        label =
+                            "Número de créditos"
+                    )
+                }
+
+                CampoCompacto(
+                    value =
+                        semestreTexto,
+
+                    onValueChange = {
+                        semestreTexto = it
+                    },
+
+                    label =
+                        "Semestre"
+                )
+
+                OutlinedTextField(
+                    value =
+                        notaTexto,
+
+                    onValueChange = { input ->
+                        notaTexto = input
+                        val upper = input.trim().uppercase()
+                        if (upper in listOf("C.U", "CU", "E.X", "EX", "A.P", "AP")) {
+                            val mapeada = when (upper) {
+                                "CU", "C.U" -> "C.U"
+                                "EX", "E.X" -> "E.X"
+                                "AP", "A.P" -> "A.P"
+                                else -> upper
+                            }
+                            notaEspecialSeleccionada = mapeada
+                            notaTexto = ""
+                        } else if (input.isNotBlank()) {
+                            notaEspecialSeleccionada = null
+                        }
+                    },
+
+                    label = {
+                        Text(
+                            "Nota"
+                        )
+                    },
+
+                    placeholder = {
+                        Text(
+                            notaEspecialSeleccionada
+                                ?: materia.notaEspecial
+                                ?: "-"
+                        )
+                    },
+
+                    modifier =
+                        Modifier.fillMaxWidth(),
+
+                    shape =
+                        RoundedCornerShape(11.dp),
+
+                    singleLine =
+                        true
+                )
+
+                Spacer(
+                    Modifier.height(8.dp)
+                )
+
+                Text(
+                    text = "Nota especial:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(
+                    Modifier.height(4.dp)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
+                ) {
+                    listOf("C.U", "E.X", "A.P").forEach { marca ->
+                        val seleccionada = notaEspecialSeleccionada == marca
+                        FilterChip(
+                            selected = seleccionada,
+                            onClick = {
+                                if (seleccionada) {
+                                    notaEspecialSeleccionada = null
+                                } else {
+                                    notaEspecialSeleccionada = marca
+                                    notaTexto = ""
+                                }
+                            },
+                            label = {
+                                Text(
+                                    text = marca,
+                                    fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            leadingIcon = if (seleccionada) {
+                                @Composable {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            } else null
+                        )
+                    }
+                }
+
+                if (notaEspecialSeleccionada != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Marcada como $notaEspecialSeleccionada ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(
+                    Modifier.height(8.dp)
+                )
+
+                OutlinedButton(
+                    onClick = {
+                        viewModel.editarMateria(materia, nota = 0f, marca = null, onGuardado = onDismiss)
+                    },
+
+                    modifier =
+                        Modifier.fillMaxWidth()
+                ) {
+
+                    Text(
+                        "Reiniciar nota"
+                    )
+                }
+
+                if (materia.complementaria) {
+
+                    Spacer(
+                        Modifier.height(4.dp)
+                    )
+
+                    TextButton(
+                        onClick = {
+
+                            viewModel.eliminarComplemento(materia, onEliminado = onDismiss)
+                        },
+
+                        modifier =
+                            Modifier.fillMaxWidth(),
+
+                        colors =
+                            ButtonDefaults
+                                .textButtonColors(
+                                    contentColor =
+                                        MaterialTheme
+                                            .colorScheme
+                                            .error
+                                )
+                    ) {
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.Warning,
+
+                            contentDescription =
+                                null,
+
+                            modifier =
+                                Modifier.size(16.dp)
+                        )
+
+                        Spacer(
+                            Modifier.width(5.dp)
+                        )
+
+                        Text(
+                            "Eliminar asignatura"
+                        )
+                    }
+                }
+            }
+        },
+
+        dismissButton = {
+
+            TextButton(
+                onClick =
+                    onDismiss
+            ) {
+
+                Text(
+                    "Cancelar"
+                )
+            }
+        },
+
+        confirmButton = {
+
+            Button(
+                onClick = {
+
+                    val nota = notaTexto.toFloatOrNull()
+                        ?: if (notaTexto.isBlank() && materia.notaEspecial != null) 0f else materia.nota
+                    viewModel.editarMateria(
+                        materia = materia,
+                        semestre = semestreTexto.toIntOrNull() ?: materia.semestre,
+                        nota = nota,
+                        marca = notaEspecialSeleccionada,
+                        nombre = if (esElectiva) nombreTexto else materia.nombre,
+                        codigo = if (esElectiva) codigoTexto else materia.codigo,
+                        creditos = if (esElectiva) creditosTexto.toIntOrNull() ?: materia.creditos else materia.creditos,
+                        onGuardado = onDismiss
+                    )
+                }
+            ) {
+
+                Text(
+                    "Guardar"
+                )
+            }
+        }
+    )
+}
+
+
+

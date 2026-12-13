@@ -30,7 +30,7 @@ internal fun HitoTrabajoGradoGui(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    var abierto by rememberSaveable(periodo) { mutableStateOf(true) }
+    var abierto by remember(periodo) { mutableStateOf(false) }
     // Dibujar sobre la altura real evita cortes en la conexión al animar o ampliar texto.
     Box(
         modifier.fillMaxWidth().drawBehind {

@@ -40,9 +40,9 @@ internal fun TablaPensumGui(
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val estilo = TipografiaGui.encabezadoTabla.copy(fontSize = 11.sp)
-            Text("Asignatura", Modifier.weight(59f), style = estilo, color = scheme.onSurface)
-            Text("Código", Modifier.weight(20f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
+            val estilo = TipografiaGui.encabezadoTabla.copy(fontSize = 13.sp)
+            Text("Asignatura", Modifier.weight(55f), style = estilo, color = scheme.onSurface)
+            Text("Código", Modifier.weight(24f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
             Text("Cr", Modifier.weight(8f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
             Text("Nota", Modifier.weight(13f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
         }
@@ -54,9 +54,9 @@ internal fun TablaPensumGui(
                     .padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val estilo = TipografiaGui.celdaTabla.copy(fontSize = 11.sp, lineHeight = 13.sp)
-                Text(materia.nombre, Modifier.weight(59f).padding(end = 5.dp), style = estilo, color = scheme.onSurface)
-                Text(materia.codigo.trim(), Modifier.weight(20f), style = estilo.copy(fontSize = 10.sp),
+                val estilo = TipografiaGui.celdaTabla.copy(fontSize = 13.sp, lineHeight = 16.sp)
+                Text(materia.nombre, Modifier.weight(55f).padding(end = 5.dp), style = estilo, color = scheme.onSurface)
+                Text(materia.codigo.trim(), Modifier.weight(24f), style = estilo.copy(fontSize = 12.sp),
                     color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 Text(materia.creditos.toString(), Modifier.weight(8f), style = estilo,
                     color = scheme.onSurface, textAlign = TextAlign.Center)

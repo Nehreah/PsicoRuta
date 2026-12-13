@@ -10,7 +10,7 @@ import org.junit.Test
 class RutaTrabajoGradoGuiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun resumenVisibleInicialmenteYContraccionIndependiente() {
+    @Test fun resumenCerradoInicialmenteYExpansionIndependiente() {
         compose.setContent {
             MaterialTheme {
                 Column {
@@ -19,14 +19,18 @@ class RutaTrabajoGradoGuiTest {
                 }
             }
         }
+        compose.onNodeWithText("Anteproyecto").assertDoesNotExist()
+        compose.onNodeWithText("Proyecto").assertDoesNotExist()
+        compose.onNodeWithText("Seminario I", substring = false).performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Anteproyecto").assertIsDisplayed()
+        compose.onNodeWithText("Proyecto").assertDoesNotExist()
+        compose.onNodeWithText("Seminario II", substring = false).performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Proyecto").assertIsDisplayed()
-        compose.onNodeWithText("Seminario I", substring = true).performClick()
+        compose.onNodeWithText("Seminario I", substring = false).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Anteproyecto").assertDoesNotExist()
         compose.onNodeWithText("Proyecto").assertIsDisplayed()
-        compose.onNodeWithText("Seminario I", substring = true).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Anteproyecto").assertIsDisplayed()
     }
 }

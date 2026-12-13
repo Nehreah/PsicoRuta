@@ -59,8 +59,6 @@ fun PantallaPensum(
 
     val programa = viewModel.programa
 
-    var moduloInformacion by remember { mutableStateOf<String?>(null) }
-
     var mostrarFiltros by remember {
         mutableStateOf(false)
     }
@@ -75,22 +73,6 @@ fun PantallaPensum(
 
     var materiaSeleccionada by remember {
         mutableStateOf<Asignatura?>(null)
-    }
-
-    var mostrarElectivas by remember {
-        mutableStateOf(false)
-    }
-
-    var mostrarMenuAgregarComplementaria by remember {
-        mutableStateOf(false)
-    }
-
-    var mostrarDialogoAgregarAsignatura by remember {
-        mutableStateOf(false)
-    }
-
-    var mostrarDialogoAgregarActividad by remember {
-        mutableStateOf(false)
     }
 
     /* ================================================================== */
@@ -110,7 +92,6 @@ fun PantallaPensum(
         .groupBy { it.semestre }
         .toSortedMap()
 
-    val materiasElectivas = programa.materiasElectivasPensum()
 
     // El estado académico derivado vive en ProgramaM; aquí solo se consume
     // para decidir qué semestre abrir al entrar al Pensum.
@@ -173,6 +154,64 @@ fun PantallaPensum(
             )
 
             /* ========================================================== */
+            /* ESTADO VACÍO                                                */
+            /* ========================================================== */
+
+            if (
+                porSemestre
+                    .filterKeys { it in 1..11 }
+                    .isEmpty()
+            ) {
+
+                EstadoVacioPensum()
+            }
+        }
+
+    }
+
+    /* ====================================================================== */
+    /* EDITAR                                                                  */
+    /* ====================================================================== */
+
+    materiaSeleccionada?.let { materia ->
+
+        DialogoEditarAsignatura(
+            materia = materia,
+            viewModel = viewModel,
+
+            onDismiss = {
+                materiaSeleccionada = null
+            }
+        )
+    }
+}
+
+/** Requisitos del plan en Inicio. Conserva las acciones y los diálogos del Pensum. */
+@Composable
+internal fun RequisitosPlanInicio(viewModel: ControlV) {
+    val programa = viewModel.programa
+    var materiaSeleccionada by remember { mutableStateOf<Asignatura?>(null) }
+    var moduloInformacion by remember { mutableStateOf<String?>(null) }
+
+    var mostrarElectivas by remember {
+        mutableStateOf(false)
+    }
+
+    var mostrarMenuAgregarComplementaria by remember {
+        mutableStateOf(false)
+    }
+
+    var mostrarDialogoAgregarAsignatura by remember {
+        mutableStateOf(false)
+    }
+
+    var mostrarDialogoAgregarActividad by remember {
+        mutableStateOf(false)
+    }
+
+    val materiasElectivas = programa.materiasElectivasPensum()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            /* ========================================================== */
             /* CRÉDITOS COMPLEMENTARIOS — 5 CRÉDITOS                     */
             /* ========================================================== */
 
@@ -233,22 +272,7 @@ fun PantallaPensum(
                 onMateriaClick = { materia -> materiaSeleccionada = materia }
             )
 
-            /* ========================================================== */
-            /* ESTADO VACÍO                                                */
-            /* ========================================================== */
-
-            if (
-                porSemestre
-                    .filterKeys { it in 1..11 }
-                    .isEmpty()
-            ) {
-
-                EstadoVacioPensum()
-            }
-        }
-
     }
-
     moduloInformacion?.let { modulo ->
         val descripcion = when (modulo) {
             "Créditos complementarios" -> "Son 5 créditos popularmente conocidos como «créditos fantasma». Corresponden a los créditos que debes certificar mediante actividades académicas o extracurriculares no incluidas en el pénsum: asistencia a eventos, congresos o simposios, presentación de ponencias o, en su defecto, cursar asignaturas equivalentes."

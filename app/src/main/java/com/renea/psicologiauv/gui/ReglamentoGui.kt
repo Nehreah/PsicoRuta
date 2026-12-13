@@ -27,7 +27,7 @@ internal fun SeccionTrabajoGrado(
     inicialmenteAbierta: Boolean = false,
     contenido: @Composable () -> Unit
 ) {
-    var abierta by rememberSaveable(titulo) { mutableStateOf(inicialmenteAbierta) }
+    var abierta by remember(titulo) { mutableStateOf(inicialmenteAbierta) }
     val scheme = MaterialTheme.colorScheme
     val inicio = if (abierta) lerp(scheme.surfaceContainerHigh, scheme.primaryContainer, .32f)
         else scheme.surfaceContainerLow

@@ -413,10 +413,6 @@ fun PantallaPerfil(
         mutableStateOf(false)
     }
 
-    var mostrandoReporteBugs by remember {
-        mutableStateOf(false)
-    }
-
     var mostrandoAcercaDe by rememberSaveable {
         mutableStateOf(false)
     }
@@ -473,7 +469,6 @@ fun PantallaPerfil(
         enabled =
             mostrandoSelectorLinea ||
                     mostrandoDatosPersonales ||
-                    mostrandoReporteBugs ||
                     mostrandoAcercaDe ||
                     mostrandoAgradecimientos ||
                     mostrandoCopiaSeguridad
@@ -486,9 +481,6 @@ fun PantallaPerfil(
 
             mostrandoDatosPersonales ->
                 mostrandoDatosPersonales = false
-
-            mostrandoReporteBugs ->
-                mostrandoReporteBugs = false
 
             mostrandoCopiaSeguridad ->
                 mostrandoCopiaSeguridad = false
@@ -752,6 +744,9 @@ fun PantallaPerfil(
                 hayAvisos = tareasAviso.isNotEmpty(),
                 menuAjustes = {
                     DropdownMenu(expanded = menuAccionesAbierto, onDismissRequest = { menuAccionesAbierto = false }) {
+                        val controlTema = com.renea.psicologiauv.ui.theme.LocalControlTema.current
+                        OpcionAparienciaPerfil("Modo oscuro", controlTema.oscuro, controlTema.alternar)
+                        OpcionAparienciaPerfil("Tema neutro", controlTema.neutro, controlTema.alternarNeutro)
                         OpcionAjustesPerfil("Editar datos personales", Icons.Default.Person) { menuAccionesAbierto = false; mostrandoDatosPersonales = true }
                         OpcionAjustesPerfil("Importar datos", Icons.Default.FileDownload) { menuAccionesAbierto = false; mostrandoImportacion = true }
                         OpcionAjustesPerfil("Copia de seguridad", Icons.Default.Save) { menuAccionesAbierto = false; mostrandoCopiaSeguridad = true }
@@ -818,59 +813,7 @@ fun PantallaPerfil(
 
             Spacer(Modifier.height(2.dp))
 
-            // ============================================================
-            // CONSEJERÍA ESTUDIANTIL
-            // ============================================================
-
-            Surface(
-                modifier =
-                    Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .clickable {
-                            mostrandoReporteBugs = true
-                        },
-                shape = RoundedCornerShape(50.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 0.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier.size(24.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = IconosAcademicosGui.Psychology,
-                                contentDescription = "Consejería e información",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "Consejería e información",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(2.dp))
-
-            Text(
-                text = "Un espacio TUYO para acompañarte.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            RequisitosPlanInicio(viewModel)
 
             // ============================================================
             // AIRE FINAL
@@ -1019,56 +962,6 @@ fun PantallaPerfil(
                     )
 
 
-                    // Tema claro / oscuro
-                    val controlTema = com.renea.psicologiauv.ui.theme.LocalControlTema.current
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Modo oscuro",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedButton(
-                            onClick = controlTema.alternar,
-                            shape = EstiloGui.radio12,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (controlTema.oscuro) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (controlTema.oscuro) "Claro" else "Oscuro")
-                        }
-                    }
-
-                    // Opción: Tema neutro
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Tema neutro",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Blanco y negro sin colores de línea",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = controlTema.neutro,
-                            onCheckedChange = { controlTema.alternarNeutro() }
-                        )
-                    }
-
                     Text(
                         text = "Línea profesional",
                         style = MaterialTheme.typography.labelLarge,
@@ -1197,106 +1090,6 @@ fun PantallaPerfil(
     // ====================================================================
     // DIÁLOGO CONSEJERÍA ESTUDIANTIL
     // ====================================================================
-
-    if (mostrandoReporteBugs) {
-
-        DialogoTematicoGui(
-
-            onDismissRequest = {
-                mostrandoReporteBugs = false
-            },
-
-            icon = {
-                Surface(
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = IconosAcademicosGui.Psychology,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            },
-
-            title = {
-                Text(
-                    text = "Consejería e información",
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "La Consejería Estudiantil es un espacio de escucha que puedes aprovechar para resolver tus asuntos psicológicos, académicos y socioeconómicos, de forma privada y respetuosa.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Text(
-                        text = "Puedes escribirles directamente al correo:",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Button(
-                        onClick = {
-                            abrirCorreo(contexto, "consejeriaestudiantil.psicologia@correounivalle.edu.co")
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = EstiloGui.radio14,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                            contentColor = MaterialTheme.colorScheme.primary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Email,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = "consejeriaestudiantil.psicologia@correounivalle.edu.co",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = EstiloGui.texto12,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-                    // Los accesos rápidos se conservan con su diseño actual,
-                    // integrados al final del contenido de Consejería.
-                    ModuloAccesosRapidos(contexto = contexto)
-                }
-            },
-
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        mostrandoReporteBugs = false
-                    }
-                ) {
-                    Text("Cerrar", fontWeight = FontWeight.SemiBold)
-                }
-            }
-        )
-    }
-
 
     if (MOSTRAR_OPCION_ACERCA_DE && mostrandoAcercaDe) {
         ModuloEmergente(onCerrar = { mostrandoAcercaDe = false }) {
@@ -2124,151 +1917,89 @@ private fun DialogoBienvenida(
     onComenzar: () -> Unit,
     onOmitir: () -> Unit
 ) {
-    val colores = MaterialTheme.colorScheme
-    var lineaElegida by rememberSaveable(lineaActual) {
-        mutableStateOf(lineaActual.takeIf { it in listOf("Clínica", "NeuroClínica", "Social", "Organizacional", "Educativa") } ?: "Social")
-    }
-
-    Dialog(
-        onDismissRequest = onOmitir,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(EstiloGui.radio28)
-                .background(colores.surface)
-                .border(
-                    1.dp,
-                    colores.outlineVariant.copy(alpha = 0.45f),
-                    EstiloGui.radio28
-                )
-                .padding(22.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio14)
+    Dialog(onDismissRequest = onOmitir,
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+        com.renea.psicologiauv.ui.theme.PsicologiaUVTheme(
+            linea = null, darkTheme = com.renea.psicologiauv.ui.theme.LocalControlTema.current.oscuro
         ) {
-            Box(
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(EstiloGui.radio25)
-                    .background(colores.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = IconosAcademicosGui.School,
-                    contentDescription = null,
-                    tint = colores.onPrimaryContainer,
-                    modifier = Modifier.size(39.dp)
-                )
-            }
-
-            Text(
-                text = "¡Bienvenido a PsicoRuta UV!",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = colores.onSurface,
-                textAlign = TextAlign.Center
-            )
-
-            Text(
-                text = "Aquí podrás seguir tu avance en el pénsum, tus prácticas y tu trabajo de grado.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colores.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(EstiloGui.radio14)
-                    .background(colores.surfaceVariant.copy(alpha = 0.55f))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
-            ) {
-                Text(
-                    text = "Para empezar",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colores.onSurface
-                )
-                PasoSira("1", "Descarga tus notas en PDF desde el SIRA.")
-                PasoSira("2", "Impórtalas en la app con un solo toque.")
-                PasoSira("3", "¡Listo! Ya puedes comenzar a usar la aplicación.")
-            }
-
-            Text(
-                text = "Elige tu línea profesional",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = colores.onSurface,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                text = "Puedes cambiarla más adelante en la configuración.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colores.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            )
-            val opcionesLinea = listOf("Educativa", "Social", "Organizacional", "Clínica", "NeuroClínica")
-            opcionesLinea.forEach { opcion ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(EstiloGui.radio12)
-                        .background(if (lineaElegida == opcion) colores.primaryContainer else colores.surfaceVariant.copy(alpha = 0.35f))
-                        .clickable {
-                            lineaElegida = opcion
-                            onLineaSeleccionada(opcion)
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = lineaElegida == opcion,
-                        onClick = {
-                            lineaElegida = opcion
-                            onLineaSeleccionada(opcion)
-                        }
-                    )
-                    Text(
-                        text = opcion,
-                        color = if (lineaElegida == opcion) colores.onPrimaryContainer else colores.onSurface,
-                        fontWeight = if (lineaElegida == opcion) FontWeight.SemiBold else FontWeight.Normal
-                    )
-                }
-            }
-
-            Button(
-                onClick = onComenzar,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                shape = EstiloGui.radio16,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colores.primary,
-                    contentColor = colores.onPrimary
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.FileDownload,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("Importar mis datos", fontWeight = FontWeight.Bold)
-            }
-
-            TextButton(onClick = onOmitir) {
-                Text("Más tarde")
-            }
+            BienvenidaTematicaGui(lineaActual, onLineaSeleccionada, onComenzar, onOmitir)
         }
     }
 }
 
-
 // ========================================================================
 // ACCIÓN FLOTANTE (círculo del menú de acciones)
 // ========================================================================
+
+@Composable
+private fun OpcionAparienciaPerfil(etiqueta: String, activo: Boolean, alternar: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(etiqueta, style = MaterialTheme.typography.bodyMedium) },
+        trailingIcon = { Switch(checked = activo, onCheckedChange = null) },
+        onClick = alternar
+    )
+}
+
+@Composable
+internal fun PantallaConsejeria() {
+    val contexto = LocalContext.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        EncabezadoGui("Consejería e información", "Un espacio TUYO para acompañarte.", IconosAcademicosGui.Psychology)
+        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+            Box(Modifier.padding(12.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "La Consejería Estudiantil es un espacio de escucha que puedes aprovechar para resolver tus asuntos psicológicos, académicos y socioeconómicos, de forma privada y respetuosa.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = "Puedes escribirles directamente al correo:",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Button(
+                        onClick = {
+                            abrirCorreo(contexto, "consejeriaestudiantil.psicologia@correounivalle.edu.co")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = EstiloGui.radio14,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Email,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = "consejeriaestudiantil.psicologia@correounivalle.edu.co",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = EstiloGui.texto12,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+
+
+                }
+            }
+        }
+        ModuloAccesosRapidos(contexto = contexto)
+    }
+}
 
 @Composable
 private fun OpcionAjustesPerfil(etiqueta: String, icono: ImageVector, onClick: () -> Unit) {
