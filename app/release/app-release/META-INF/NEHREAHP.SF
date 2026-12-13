@@ -1,6 +1,6 @@
 Signature-Version: 1.0
 Created-By: Signflinger
-SHA-256-Digest-Manifest: rzasAtKzc4zC6gE+P/fjD39eVZ5ONKzG5gIeBmZk2mQ=
+SHA-256-Digest-Manifest: DUVitGh7CwT99dgfPCaZgJDc6HI2MiHXIQXQQqgC+8M=
 
 Name: BUNDLE-METADATA/com.android.tools.build.gradle/app-metadata.prop
  erties
@@ -11,16 +11,16 @@ Name: BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.p
 SHA-256-Digest: bA6mlOCkyY9g50/9VZZZYR3DwQlKBWD/nT19JqMw1gc=
 
 Name: BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
-SHA-256-Digest: g/ZbkAA1Mc6ztt/Z8HnBaA2TAZ5VuBTAQdZw1clmY6I=
+SHA-256-Digest: 3ZQLf+CZk5Kn7+e2cRx/X4JcxjugWV3OPOmaZ5SJ7+Y=
 
 Name: BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof
-SHA-256-Digest: eHR33suMfItH04Xsud6ihh1sffthXl8NOffvwMXw+D8=
+SHA-256-Digest: ik4t1kcPgHaV0ygAepP6iKGF139y+mwDs4NT6PVu5TA=
 
 Name: BUNDLE-METADATA/com.android.tools.build.profiles/baseline.profm
-SHA-256-Digest: 15dDkG2XE1+qai56L3aMJ14nquc6+mCQmqBS2XN9ntk=
+SHA-256-Digest: yRF9QIJNN9WjAJpgWVEcQMKFMQZ42+G1MLcyAYHZTKI=
 
 Name: BUNDLE-METADATA/com.android.tools/r8.json
-SHA-256-Digest: qy7fjPIYtBTNtGby4dEhb4qcJtLJKsvC/WsID9tt7fg=
+SHA-256-Digest: acRtTvIl7wV/+Bacpk44bgpJPpxGn9b0t3clgC7Jn+o=
 
 Name: BundleConfig.pb
 SHA-256-Digest: OWn8+679vw12tPMvyD5WFqZ4qItrhNuvTkggOrEn8JQ=
@@ -379,6 +379,12 @@ Name: base/assets/com/tom_roush/pdfbox/resources/ttf/LiberationSans-Re
  gular.ttf
 SHA-256-Digest: wEUTdsPm+DyAOC0u6s2ghmVclasvhi8q1r65Mmf/Yyo=
 
+Name: base/assets/data/Asignaturas de constitución política.json
+SHA-256-Digest: wUTyRTMAmDvmN3p4lOy0Bp9rmAFuYeXZqnBZSxEoWNM=
+
+Name: base/assets/data/Asignaturas de inglés.json
+SHA-256-Digest: je4nU2hBIzQCM5qpI3nlWC1f6VNz6KFTcv+DeMHA3z0=
+
 Name: base/assets/data/DeporteFormativo.json
 SHA-256-Digest: X5FySv/H463hy5VQQ5M/tM8HEPS88/IchW/WlWh+p9s=
 
@@ -389,13 +395,13 @@ Name: base/assets/data/Horarios SIRA.json
 SHA-256-Digest: nkCse8lMPp2H7Zmw9zhhiFM4lM70/6Klu0zvlmoar4Y=
 
 Name: base/assets/data/estudiante.json
-SHA-256-Digest: /Tmew2vAFhaPdn9ZIlpq0UX1ULRRf6+E67AnxLA3TBg=
+SHA-256-Digest: A0KDoBAJsfikwNA+QxXVFhtjELiZHqE0wc9QDXoPato=
 
 Name: base/assets/data/estudiante_virtual_melson.json
-SHA-256-Digest: /Z8wV0sS1q7zPzCCf+EIhLnL7ZywfVvbvj0rvccYGtc=
+SHA-256-Digest: i0wdIZbT/Lhyh9P65Wu7bklPKTbUb2NXH6Z9DYX5SQE=
 
 Name: base/dex/classes.dex
-SHA-256-Digest: hVrT5L74bl/xaSNFtHSzcXzQQGUwgpNBml30JZ8lx/g=
+SHA-256-Digest: ZVD4yuAeuspRMyl5Q94jYYPaFunE+8x2euQ3qES+1h4=
 
 Name: base/lib/arm64-v8a/libandroidx.graphics.path.so
 SHA-256-Digest: aPmUudsGMemizZG7o64dkzDoydE6CXxZRaK4gwZY7/g=
@@ -761,14 +767,14 @@ Name: base/root/META-INF/org/jetbrains/kotlinx/kotlinx-serialization-c
  ore-jvm/verification.properties
 SHA-256-Digest: TSKo9k+BlnwIIyeN3l2kSCPSCf4OSE5poUiHEdTRss0=
 
-Name: base/root/META-INF/services/j00
-SHA-256-Digest: WOb7NiqwqFIRYOmHzzYIRO/80FRsxpS3GUfto599m50=
+Name: base/root/META-INF/services/g9
+SHA-256-Digest: KYa/Rcv4fSxCGRbriuQJhR2p4EWYs7elTi8CsaiF8Hs=
 
-Name: base/root/META-INF/services/w8
-SHA-256-Digest: 0RIQcIbVNiBfpSMXVHOvZ8lcmys/2evP219jJBup214=
+Name: base/root/META-INF/services/i20
+SHA-256-Digest: /BxNGRYKWQDNxwMuhw05KkE4q80kTwg2ZZyJCGDbfTc=
 
 Name: base/root/META-INF/version-control-info.textproto
-SHA-256-Digest: +yXsBUYpDkXCqfPBMWJmjjZ6zy4pMuXaT2rSPeX9nUc=
+SHA-256-Digest: /cmEPDNHDK8ZqTP2GdAXKDjHOKGht8tYqZm+ADjpfTE=
 
 Name: base/root/app-update.properties
 SHA-256-Digest: uiW6sfstOq32SPrZ/Pc/8i9eRkBH7ARI9Ug9rM9408U=

@@ -12,9 +12,9 @@ La versión actual conserva la interfaz clásica: Perfil es la pantalla principa
 
 ## Descargar para Android
 
-[**Descargar PsicoRuta UV (.apk)**](https://raw.githubusercontent.com/Nehreah/PsicoRuta/main/docs/PsicoRuta.apk)
+[**Ver página de descarga y política de privacidad**](https://nehreah.github.io/PsicoRuta/) · [**Descargar PsicoRuta UV (.apk)**](https://raw.githubusercontent.com/Nehreah/PsicoRuta/main/docs/PsicoRuta.apk)
 
-Requiere Android 7.0 o posterior. Esta APK usa la firma local de pruebas y se instala fuera de Google Play. Si tienes una instalación con otra firma, exporta tu perfil antes de cambiar de versión.
+Requiere Android 7.0 o posterior. Versión actual: **11 «Agua»**. Esta APK está firmada con la clave de release del proyecto y se instala fuera de Google Play. Si tienes una instalación con otra firma, exporta tu perfil antes de cambiar de versión.
 
 ---
 
@@ -97,7 +97,7 @@ app/src/main/
 
 - [Arquitectura actual y recorridos de la interfaz clásica](docs/ARQUITECTURA.md).
 - [Publicación y actualizaciones en Google Play](PUBLICAR_EN_PLAY.md).
-- [Descarga y política de privacidad](docs/index.html).
+- Página publicada de [descarga y política de privacidad](https://nehreah.github.io/PsicoRuta/); código fuente en [docs/index.html](docs/index.html).
 - [Plan original de arquitectura y rediseño](docs/PLAN_IMPLEMENTACION_PSICORUTA.md): registro histórico de la propuesta y de lo que quedó implementado.
 - Manuales históricos de cambios: [Trabajo de grado](docs/cambios_trabajo_grado/MANUAL_DE_CAMBIOS.md), [Horario](docs/cambios_horario/MANUAL_DE_CAMBIOS.md), [Semestre SIRA](docs/cambios_semestre_sira/MANUAL_DE_CAMBIOS.md) y [Actualizaciones Play](docs/cambios_actualizaciones/MANUAL_DE_CAMBIOS.md).
 
