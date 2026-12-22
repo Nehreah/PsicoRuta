@@ -1134,6 +1134,7 @@ private fun DialogoAgregarAsignaturaComplementaria(
     var notaTexto by remember {
         mutableStateOf("")
     }
+    var errorNota by remember { mutableStateOf<String?>(null) }
 
     var notaEspecialSeleccionada by remember {
         mutableStateOf<String?>(null)
@@ -1215,14 +1216,9 @@ private fun DialogoAgregarAsignaturaComplementaria(
 
                     onValueChange = { input ->
                         notaTexto = input
-                        val upper = input.trim().uppercase()
-                        if (upper in listOf("C.U", "CU", "E.X", "EX", "A.P", "AP")) {
-                            val mapeada = when (upper) {
-                                "CU", "C.U" -> "C.U"
-                                "EX", "E.X" -> "E.X"
-                                "AP", "A.P" -> "A.P"
-                                else -> upper
-                            }
+                        errorNota = null
+                        val mapeada = com.renea.psicologiauv.academico.interpretarMarcaEspecial(input)
+                        if (mapeada != null) {
                             notaEspecialSeleccionada = mapeada
                             notaTexto = ""
                         } else if (input.isNotBlank()) {
@@ -1233,6 +1229,9 @@ private fun DialogoAgregarAsignaturaComplementaria(
                     label =
                         "Nota"
                 )
+                errorNota?.let { msg ->
+                    Text(msg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                }
 
                 Spacer(
                     Modifier.height(8.dp)
@@ -1318,26 +1317,30 @@ private fun DialogoAgregarAsignaturaComplementaria(
                     val semestre =
                         semestreTexto.toIntOrNull()
 
-                    val nota =
-                        notaTexto.toFloatOrNull()
-                            ?: 0f
+                    val resultadoNota = com.renea.psicologiauv.academico.interpretarEntradaNota(notaTexto, notaEspecialSeleccionada)
 
-                    if (
+                    when {
+                        resultadoNota is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Invalida -> {
+                            errorNota = resultadoNota.mensaje
+                        }
                         nombreTexto.isNotBlank() &&
                         codigoTexto.isNotBlank() &&
                         semestre != null &&
-                        creditos != null
-                    ) {
-
-                        val marca = notaEspecialSeleccionada
-                        viewModel.agregarComplemento(
-                            nombre = nombreTexto,
-                            codigo = codigoTexto,
-                            semestre = semestre,
-                            creditos = creditos,
-                            nota = if (marca == null) NotaImportada.Numerica(nota) else NotaImportada.Especial(marca),
-                            onGuardado = onDismiss
-                        )
+                        creditos != null -> {
+                            val calificacion = when (resultadoNota) {
+                                is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Valida -> resultadoNota.calificacion
+                                com.renea.psicologiauv.academico.ResultadoNotaEntrada.Vacia -> NotaImportada.Numerica(0f)
+                                is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Invalida -> return@Button
+                            }
+                            viewModel.agregarComplemento(
+                                nombre = nombreTexto,
+                                codigo = codigoTexto,
+                                semestre = semestre,
+                                creditos = creditos,
+                                nota = calificacion,
+                                onGuardado = onDismiss
+                            )
+                        }
                     }
                 }
             ) {
@@ -1520,6 +1523,7 @@ private fun DialogoEditarAsignatura(
                 ""
         )
     }
+    var errorNota by remember(materia.codigo) { mutableStateOf<String?>(null) }
 
     var notaEspecialSeleccionada by remember(
         materia.notaEspecial
@@ -1640,20 +1644,18 @@ private fun DialogoEditarAsignatura(
 
                     onValueChange = { input ->
                         notaTexto = input
-                        val upper = input.trim().uppercase()
-                        if (upper in listOf("C.U", "CU", "E.X", "EX", "A.P", "AP")) {
-                            val mapeada = when (upper) {
-                                "CU", "C.U" -> "C.U"
-                                "EX", "E.X" -> "E.X"
-                                "AP", "A.P" -> "A.P"
-                                else -> upper
-                            }
+                        errorNota = null
+                        val mapeada = com.renea.psicologiauv.academico.interpretarMarcaEspecial(input)
+                        if (mapeada != null) {
                             notaEspecialSeleccionada = mapeada
                             notaTexto = ""
                         } else if (input.isNotBlank()) {
                             notaEspecialSeleccionada = null
                         }
                     },
+
+                    isError = errorNota != null,
+                    supportingText = errorNota?.let { msg -> { Text(msg) } },
 
                     label = {
                         Text(
@@ -1821,13 +1823,25 @@ private fun DialogoEditarAsignatura(
             Button(
                 onClick = {
 
-                    val nota = notaTexto.toFloatOrNull()
-                        ?: if (notaTexto.isBlank() && materia.notaEspecial != null) 0f else materia.nota
+                    val resultadoNota = com.renea.psicologiauv.academico.interpretarEntradaNota(notaTexto, notaEspecialSeleccionada)
+                    if (resultadoNota is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Invalida) {
+                        errorNota = resultadoNota.mensaje
+                        return@Button
+                    }
+                    val (notaFinal, marcaFinal) = when (resultadoNota) {
+                        is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Valida -> when (val c = resultadoNota.calificacion) {
+                            is NotaImportada.Numerica -> c.valor to null
+                            is NotaImportada.Especial -> 0f to c.marca
+                        }
+                        com.renea.psicologiauv.academico.ResultadoNotaEntrada.Vacia ->
+                            (if (materia.notaEspecial != null) 0f else materia.nota) to null
+                        is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Invalida -> return@Button
+                    }
                     viewModel.editarMateria(
                         materia = materia,
                         semestre = if (semestreTexto.trim() == "-") materia.semestre.takeIf { it <= 0 } ?: -1 else semestreTexto.toIntOrNull() ?: materia.semestre,
-                        nota = nota,
-                        marca = notaEspecialSeleccionada,
+                        nota = notaFinal,
+                        marca = marcaFinal,
                         nombre = if (esElectiva) nombreTexto else materia.nombre,
                         codigo = if (esElectiva) codigoTexto else materia.codigo,
                         creditos = if (esElectiva) creditosTexto.toIntOrNull() ?: materia.creditos else materia.creditos,

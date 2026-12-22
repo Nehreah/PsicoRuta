@@ -33,10 +33,12 @@ internal fun recordarRestauracionPerfil(viewModel: ControlV, onRestaurado: () ->
         }
     }
     respaldo?.let { perfil ->
+        val tienePdfSira = viewModel.sesion.perfil.disponible()?.pdfSira != null
+        val avisoPdf = if (tienePdfSira) " Se desvinculará la copia local del PDF de SIRA." else ""
         DialogoTematicoGui(
             onDismissRequest = { if (!guardando) respaldo = null },
             title = { Text("¿Restaurar el perfil?") },
-            text = { Text("${perfil.nombre.ifBlank { "Estudiante" }} · ${perfil.asignaturas.size} asignaturas. El respaldo sustituirá el perfil actual.") },
+            text = { Text("${perfil.nombre.ifBlank { "Estudiante" }} · ${perfil.asignaturas.size} asignaturas. El respaldo sustituirá el perfil actual.$avisoPdf") },
             dismissButton = {
                 TextButton(onClick = { respaldo = null }, enabled = !guardando) { Text("Cancelar") }
             },

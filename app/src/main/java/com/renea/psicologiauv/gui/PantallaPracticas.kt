@@ -903,6 +903,7 @@ private fun DialogoEditarMateria(
             if (materia.nota > 0) materia.nota.toString() else ""
         )
     }
+    var errorNota by remember(materia.codigo) { mutableStateOf<String?>(null) }
 
     var notaEspecialSeleccionada by remember(materia.notaEspecial) {
         mutableStateOf(materia.notaEspecial)
@@ -960,16 +961,9 @@ private fun DialogoEditarMateria(
                     value = notaTexto,
                     onValueChange = { input ->
                         notaTexto = input
-                        val upper = input.trim().uppercase()
-
-                        if (upper in listOf("C.U", "CU", "E.X", "EX", "A.P", "AP")) {
-                            val mapeada = when (upper) {
-                                "CU", "C.U" -> "C.U"
-                                "EX", "E.X" -> "E.X"
-                                "AP", "A.P" -> "A.P"
-                                else -> upper
-                            }
-
+                        errorNota = null
+                        val mapeada = com.renea.psicologiauv.academico.interpretarMarcaEspecial(input)
+                        if (mapeada != null) {
                             notaEspecialSeleccionada = mapeada
                             notaTexto = ""
                         } else if (input.isNotBlank()) {
@@ -984,6 +978,8 @@ private fun DialogoEditarMateria(
                                 ?: "-"
                         )
                     },
+                    isError = errorNota != null,
+                    supportingText = errorNota?.let { msg -> { Text(msg) } },
                     shape = EstiloGui.radio14,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
@@ -1087,20 +1083,32 @@ private fun DialogoEditarMateria(
                 shape = RoundedCornerShape(50),
                 onClick = {
                     val nuevoSemestre = if (semestreTexto.trim() == "-") materia.semestre.takeIf { it <= 0 } ?: -1 else semestreTexto.toIntOrNull()
-                    val nuevaNota = notaTexto.toFloatOrNull()
                     val codigoValido = codigoTexto.isNotBlank()
+                    val resultadoNota = com.renea.psicologiauv.academico.interpretarEntradaNota(notaTexto, notaEspecialSeleccionada)
 
-                    if (nuevoSemestre != null && codigoValido && viewModel != null) {
-                        val nota = nuevaNota
-                            ?: if (notaTexto.isBlank() && materia.notaEspecial != null) 0f else materia.nota
-                        viewModel.editarMateria(
-                            materia = materia,
-                            semestre = nuevoSemestre,
-                            nota = nota,
-                            marca = notaEspecialSeleccionada,
-                            codigo = codigoTexto,
-                            onGuardado = onDismiss
-                        )
+                    when {
+                        resultadoNota is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Invalida -> {
+                            errorNota = resultadoNota.mensaje
+                        }
+                        nuevoSemestre != null && codigoValido && viewModel != null -> {
+                            val (notaFinal, marcaFinal) = when (resultadoNota) {
+                                is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Valida -> when (val c = resultadoNota.calificacion) {
+                                    is com.renea.psicologiauv.model.NotaImportada.Numerica -> c.valor to null
+                                    is com.renea.psicologiauv.model.NotaImportada.Especial -> 0f to c.marca
+                                }
+                                com.renea.psicologiauv.academico.ResultadoNotaEntrada.Vacia ->
+                                    (if (materia.notaEspecial != null) 0f else materia.nota) to null
+                                is com.renea.psicologiauv.academico.ResultadoNotaEntrada.Invalida -> return@Button
+                            }
+                            viewModel.editarMateria(
+                                materia = materia,
+                                semestre = nuevoSemestre,
+                                nota = notaFinal,
+                                marca = marcaFinal,
+                                codigo = codigoTexto,
+                                onGuardado = onDismiss
+                            )
+                        }
                     }
                 }
             ) {

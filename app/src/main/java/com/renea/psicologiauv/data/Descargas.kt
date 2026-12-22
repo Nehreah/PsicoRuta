@@ -66,7 +66,7 @@ internal class Descargas(private val context: Context) {
     private fun escribirArchivo(nombre: String, contenido: (OutputStream) -> Unit): DocumentoGuardado {
         val carpeta = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         if (!carpeta.isDirectory && !carpeta.mkdirs()) throw IOException("No se pudo abrir Descargas.")
-        val archivo = File(carpeta, nombre)
+        val archivo = archivoUnico(carpeta, nombre)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", archivo)
         val atomico = AtomicFile(archivo)
         val salida = atomico.startWrite()
@@ -78,6 +78,20 @@ internal class Descargas(private val context: Context) {
             atomico.failWrite(salida)
             throw error
         }
-        return DocumentoGuardado(uri, nombre)
+        return DocumentoGuardado(uri, archivo.name)
+    }
+
+    private fun archivoUnico(carpeta: File, nombre: String): File {
+        val inicial = File(carpeta, nombre)
+        if (!inicial.exists()) return inicial
+        val punto = nombre.lastIndexOf('.')
+        val base = if (punto > 0) nombre.substring(0, punto) else nombre
+        val extension = if (punto > 0) nombre.substring(punto) else ""
+        var indice = 1
+        while (true) {
+            val candidato = File(carpeta, "$base ($indice)$extension")
+            if (!candidato.exists()) return candidato
+            indice++
+        }
     }
 }

@@ -13,6 +13,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.renea.psicologiauv.R
+import com.renea.psicologiauv.diseno.PaletaClinica
+import com.renea.psicologiauv.diseno.PaletaEducativa
+import com.renea.psicologiauv.diseno.PaletaInstitucional
+import com.renea.psicologiauv.diseno.PaletaNeuroclinica
+import com.renea.psicologiauv.diseno.PaletaOrganizacional
+import com.renea.psicologiauv.diseno.PaletaSocial
 import com.renea.psicologiauv.model.LineaProfesional
 import kotlin.math.cos
 import kotlin.math.sin

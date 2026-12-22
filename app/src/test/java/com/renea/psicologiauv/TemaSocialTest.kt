@@ -2,7 +2,7 @@ package com.renea.psicologiauv
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import com.renea.psicologiauv.ui.theme.PaletaSocial
+import com.renea.psicologiauv.diseno.PaletaSocial
 import com.renea.psicologiauv.ui.theme.obtenerTemaLinea
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

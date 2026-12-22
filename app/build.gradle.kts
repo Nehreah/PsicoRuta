@@ -85,6 +85,7 @@ android {
 
 dependencies {
     implementation(project(":core:academico"))
+    implementation(project(":core:diseno"))
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.foundation)

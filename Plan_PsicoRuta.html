@@ -1,0 +1,919 @@
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PsicoRuta · Plan de implementación</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#232739;font:16px/1.62 system-ui}main{max-width:1040px;margin:auto;padding:40px 5% 90px;background:white}h1,h2,h3{line-height:1.2;letter-spacing:-.03em;text-wrap:balance}h1{font-size:clamp(32px,5vw,54px);max-width:720px;margin:20px 0;color:#2b2049}h2{font-size:clamp(24px,3vw,32px);margin:50px 0 20px;padding-top:24px;border-top:2px solid #dcd7eb;color:#503579}h3{margin-top:32px;font-size:21px}strong{color:#322351}a{color:#513690;text-underline-offset:4px}li{margin:12px 0}ul,ol{padding-left:22px}table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5}td,th{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid #e1e2ec}td:first-child{font-weight:650;width:23%}th{background:#302647;color:white}tr:nth-child(even){background:#f7f7fb}blockquote{margin:20px 0;background:#f4f1fb;border-left:3px solid #63439a;padding:3px 18px}p,li,td,h2{overflow-wrap:anywhere}code{overflow-wrap:anywhere;white-space:normal}small{color:#6446a0;letter-spacing:.15em;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.mock{font:14px/1.36 system-ui;border:1px solid #9995;border-radius:14px;overflow:hidden;background:var(--bg);color:var(--fg)}.row{display:flex}.day{display:grid;align-content:center;text-align:center;justify-items:center;flex:none;font-size:12px;width:36px;color:var(--ac)}.old .day{width:58px;background:var(--ac);color:var(--bg)}.old .day b{font-size:15px}.day i{font:500 11px system-ui}.new .day b{background:var(--ac);color:var(--bg);border-radius:8px;padding:3px}.classes{flex:1;min-width:0}.session{margin:6px 8px;padding-left:9px;border-left:4px solid var(--ac);overflow-wrap:anywhere}.meta{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:12px;margin-top:4px}.meta span{display:flex;align-items:center;gap:4px}svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5}.classes hr{border:0;border-bottom:1px solid #9995;margin:0 8px}label,select{font:600 14px system-ui}select,label{padding:10px 6px}select{border:1px solid #ccc;border-radius:10px;background:white}section{margin:16px 0 24px}section p{font-size:14px;font-weight:700}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.up .row{display:block}.up .day{display:flex;width:auto;gap:6px;padding:5px 9px;align-items:center}
+@media(max-width:820px){.grid{grid-template-columns:1fr}main{padding:22px 4%}td,th{padding:7px}table{font-size:13px}}@media(max-width:540px){thead{display:none}tr,td{display:block}td:first-child{width:100%;color:#503579}td{border:0}tr{border-bottom:1px solid #ddd;padding:6px}td:before{content:attr(data-title);font-size:11px;font-weight:bold;display:block;color:#635783}}@media print{main{padding:0}body{font-size:11pt}h2,h3{break-after:avoid}tr,.mock{break-inside:avoid}.controls{display:none}*{print-color-adjust:exact}}
+</style><main><small>PSICORUTA　 /　 DISEÑO E INGENIERÍA</small><h1 id="psicoruta-plan-de-implementación">PsicoRuta · Plan de implementación</h1>
+<p><strong>Android · Agua 11 · Plan revisado v6 · Revisión del 21 de diciembre de 2026</strong></p>
+<p><strong>Arquitectura elegida.</strong> MVVM sencillo en :app, con :core:academico y :core:diseno independientes. Mantener las reglas de Clean Architecture donde protejan la lógica o faciliten las pruebas.</p>
+<p><strong>Prioridad de la implementación.</strong> Preservar la lógica académica, los datos y las acciones que ya usa el estudiante. Antes de modificar el horario, el diseño o la arquitectura se debe demostrar el comportamiento de partida. Las pruebas descritas son trabajo previsto para la implementación.</p>
+<p><a href="#documentacion">Sitio web y documentación</a> · <a href="#mvvm">MVVM sencillo</a> · <a href="#proteccion">Protección y regresiones</a> · <a href="#horario">Horario</a> · <a href="#sira">PDF de SIRA</a> · <a href="#apariencia">Apariencia</a> · <a href="#hallazgos">Hallazgos</a> · <a href="#arquitectura">Arquitectura</a> · <a href="#reutilizacion">Reutilización</a> · <a href="#extension">Extensibilidad</a> · <a href="#pantallas">Pantallas</a> · <a href="#ejecucion">Ejecución</a> · <a href="#validacion">Validación</a></p>
+<h2 id="proteccion">00 / Protección de la lógica actual</h2>
+<p><strong>Regla para las nueve fases.</strong> Antes de cambiar una función, registrar qué hace, desde dónde se usa, qué datos modifica y qué debe conservar. Una refactorización se acepta cuando la versión anterior y la nueva producen resultados equivalentes para los mismos casos. Una diferencia sin explicación bloquea la integración aunque todas las pruebas existentes pasen.</p>
+<p><strong>Referencia de partida.</strong> Conservar intacto PsicoRuta-main(2).zip, versión Agua 11. SHA-256 del archivo revisado: <code>8177f599bc5b79e4003133a9b210fedf15024c64a70647b905e69829f8fa5ce9</code>. Registrar el código de referencia, versión de herramientas, configuración regional, zona horaria, fecha de prueba y dispositivo. Verificar qué versión representa el APK de distribución antes de usarlo como referencia para una actualización.</p>
+<h3 id="qué-puede-cambiar-en-cada-revisión">Qué puede cambiar en cada revisión</h3>
+<table>
+
+<thead>
+<tr class="header">
+<th>Tipo de cambio</th>
+<th>Antes de editar</th>
+<th>Límite de aceptación</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Tipo de cambio">Refactorización, limpieza u optimización</td>
+<td data-title="Antes de editar">Escribir pruebas de caracterización que reproduzcan lo que hoy hace la función, incluidos vacíos, errores y cancelaciones.</td>
+<td data-title="Límite de aceptación">Mismos resultados y efectos observables. Conservar rutas públicas o un adaptador temporal. Medir rendimiento por separado.</td>
+</tr>
+<tr class="even">
+<td data-title="Tipo de cambio">Cambio visual</td>
+<td data-title="Antes de editar">Registrar captura, semántica, zonas táctiles, orden de lectura y acción por control.</td>
+<td data-title="Límite de aceptación">Solo se admiten las diferencias descritas. En el horario cambia la franja del día. La sesión mantiene estilo, datos y acciones aunque el ancho ganado cambie un salto de línea.</td>
+</tr>
+<tr class="odd">
+<td data-title="Tipo de cambio">Función nueva</td>
+<td data-title="Antes de editar">Capturar el recorrido actual y especificar el caso nuevo aparte.</td>
+<td data-title="Límite de aceptación">Descargar el original de SIRA debe coexistir con importar, exportar JSON y generar el informe. Las notas importadas para el mismo PDF siguen siendo equivalentes.</td>
+</tr>
+<tr class="even">
+<td data-title="Tipo de cambio">Corrección de defecto</td>
+<td data-title="Antes de editar">Reproducirlo primero mediante una prueba que falle por el motivo previsto. Documentar entrada, resultado actual y esperado.</td>
+<td data-title="Límite de aceptación">La prueba de corrección pasa y los demás casos conservan sus resultados. Cualquier cambio de norma académica o significado de datos exige validación explícita antes de aplicarse.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inventario-de-funciones-y-pruebas-de-regresión">Inventario de funciones y pruebas de regresión</h3>
+<p>Cada identificador enlaza una función con sus pruebas de partida y las comprobaciones adicionales previstas. La presencia de un archivo de pruebas no demuestra que el recorrido completo funcione. <strong>Todos los casos de esta tabla quedan pendientes de ejecución.</strong></p>
+<table>
+
+<thead>
+<tr class="header">
+<th>ID y función</th>
+<th>Evidencia del proyecto</th>
+<th>Regresión obligatoria antes de cerrar</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="ID y función">R01 · Inicio y configuración</td>
+<td data-title="Evidencia del proyecto">InicioAplicacionGuiTest, PerfilResumenGuiTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Primer inicio, aviso, selección u omisión de bienvenida, edición personal y reinicio. Inventariar cada acción de configuración, incluidas las condicionales, y conservar su acceso.</td>
+</tr>
+<tr class="even">
+<td data-title="ID y función">R02 · Navegación</td>
+<td data-title="Evidencia del proyecto">NavegacionAcademicaHistorialTest, NavegacionAcademicaTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Recorrer las cinco raíces, volver desde un consejo de noveno a su semestre, cambiar de pestaña y recuperar posición, búsqueda y selección. Repetir tras recrear la actividad.</td>
+</tr>
+<tr class="odd">
+<td data-title="ID y función">R03 · Perfil local</td>
+<td data-title="Evidencia del proyecto">PerfilAcademicoTest, SerializacionModeloTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Cargar un perfil de Agua con datos, editar, cerrar y reabrir. Probar archivo ausente, ilegible, escritura fallida, reintento y dos ediciones simultáneas. Nunca reemplazar un archivo ilegible en silencio.</td>
+</tr>
+<tr class="even">
+<td data-title="ID y función">R04 · Edición académica</td>
+<td data-title="Evidencia del proyecto">EdicionMateriaTest, EstudianteOperacionesTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Ejecutar los cuatro formularios con número, exención, marca, duplicado, borrado y cancelación. Comparar todos los campos de la materia y asegurar que ninguna otra cambió indebidamente.</td>
+</tr>
+<tr class="odd">
+<td data-title="ID y función">R05 · Créditos, avance y promedios</td>
+<td data-title="Evidencia del proyecto">ProgramaMTest, ProgramaMElectivasTest, CreditosEncabezadoSemestreTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Comparar créditos por área y semestre, pendientes, promedio, estado manual, avance, requisitos y elegibilidad. Incluir recursadas, canceladas, extracurriculares, cero y asignaturas especiales.</td>
+</tr>
+<tr class="even">
+<td data-title="ID y función">R06 · Pénsum e idiomas</td>
+<td data-title="Evidencia del proyecto">BusquedaPensumTest, TablaPensumGuiTest, IdiomasSinElectivasTest, EstadoIdiomaPensumTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Probar filtros combinados, materias repetidas, idioma eximido y electivas. Verificar orden, identidad de cada fila, créditos y persistencia al volver.</td>
+</tr>
+<tr class="odd">
+<td data-title="ID y función">R07 · Reglas SIRA</td>
+<td data-title="Evidencia del proyecto">ImportadorNotasTest, ImportacionSiraTest, FormatoRealSiraTest, IdentidadSiraTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Capturar propuesta antes de confirmar, discrepancias, matrícula del último período, equivalencias y resumen. Reimportar sin duplicar materias. Cancelar sin alterar el perfil.</td>
+</tr>
+<tr class="even">
+<td data-title="ID y función">R08 · PDF real y descarga</td>
+<td data-title="Evidencia del proyecto">ImportacionInstrumentedTest verifica tres casos de recursos internos. Falta cubrir el recorrido del documento completo.</td>
+<td data-title="Regresión obligatoria antes de cerrar">Seleccionar PDF sintético desde un proveedor Android, aplicar automáticamente y con revisión, reiniciar y descargar el original. Comparar bytes. Ensayar los fallos de la sección 02.</td>
+</tr>
+<tr class="odd">
+<td data-title="ID y función">R09 · Horario</td>
+<td data-title="Evidencia del proyecto">RepositorioHorariosTest, AgrupacionHorarioTest, HorariosGuiTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Comprobar código, grupo, día, hora, aula y vínculo de cada sesión con tareas. Mantener dos sesiones de la misma materia. Verificar la franja de días, las tres entradas pendientes y días sin clase.</td>
+</tr>
+<tr class="even">
+<td data-title="ID y función">R10 · Agenda y adjuntos</td>
+<td data-title="Evidencia del proyecto">AgendaCronologicaTest cubre agrupación y fechas. Ampliar a almacenamiento y pantalla.</td>
+<td data-title="Regresión obligatoria antes de cerrar">Crear, editar, vencer y borrar tareas desde horario y agenda. Conservar identificador y adjunto tras reinicio. Cancelar edición y probar acceso perdido, fechas heredadas y documentos compartidos.</td>
+</tr>
+<tr class="odd">
+<td data-title="ID y función">R11 · Apariencia</td>
+<td data-title="Evidencia del proyecto">TemaLineaTest, pruebas de paletas, TokensVisualesTest y TipografiaGuiTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Migrar cada combinación antigua, cambiar tema, cancelar, aplicar y reiniciar. Comparar perfil, línea, créditos, tareas y horario antes y después. Solo deben cambiar preferencias visuales.</td>
+</tr>
+<tr class="even">
+<td data-title="ID y función">R12 · Prácticas y grado</td>
+<td data-title="Evidencia del proyecto">NivelesPracticasTest, EvaluacionPracticasGuiTest, RutaTrabajoGradoGuiTest, ReglamentoGradoGuiTest</td>
+<td data-title="Regresión obligatoria antes de cerrar">Entrar por cada línea, revisar elegibilidad, requisitos, guía y reglamento. Validar estados inmediatamente antes y después de cada umbral académico.</td>
+</tr>
+<tr class="odd">
+<td data-title="ID y función">R13 · Respaldo, informe y borrado</td>
+<td data-title="Evidencia del proyecto">SerializacionModeloTest cubre el modelo. Añadir integración de almacenamiento y exportación.</td>
+<td data-title="Regresión obligatoria antes de cerrar">Exportar JSON, restaurarlo en instalación limpia y cotejar los campos cubiertos. Verificar el informe por contenido y paginación. Cancelar el borrado sin efectos y confirmar solo sobre los datos anunciados.</td>
+</tr>
+<tr class="even">
+<td data-title="ID y función">R14 · Servicios y distribución</td>
+<td data-title="Evidencia del proyecto">ServiciosBienestar, DirectorioBienestarGui, ActualizacionesPlay y rutas de ayuda</td>
+<td data-title="Regresión obligatoria antes de cerrar">Inventariar contactos, enlaces, textos y destinos disponibles. Probar ausencia de aplicación externa, falta de red, actualización cancelada y apertura de la versión optimizada.</td>
+</tr>
+<tr class="odd">
+<td data-title="ID y función">R15 · Web y documentación</td>
+<td data-title="Evidencia del proyecto">docs/index.html, README y manuales existentes</td>
+<td data-title="Regresión obligatoria antes de cerrar">Aplicar la sección 11. Verificar guía, descargas, privacidad, licencia, enlaces y migración de la ficha.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Completar el inventario antes de migrar.</strong> En la fase 0 recorrer todas las acciones de cada pantalla, diálogos, gestos, enlaces y estados condicionales de la versión de referencia. Añadir un caso por acción que todavía no figure en R01–R15. Registrar origen, precondición, pasos, salida, efecto persistido, prueba asociada y ruta equivalente después del cambio. Una función que no se encuentre en la versión nueva se considera pendiente, aunque se haya movido a otro menú.</p>
+<h3 id="comparación-antes-y-después">Comparación antes y después</h3>
+<ol type="1">
+<li><strong>Preparar datos ficticios fijos.</strong> Mantener perfiles de primer uso, avance parcial, matrícula con recursadas, exenciones y electivas, y candidato a grado. Añadir JSON heredado, copia incompleta, agenda con vencidas y PDF sintético de aplicación automática y de revisión. No usar expedientes reales como recursos de prueba.</li>
+<li><strong>Obtener la referencia.</strong> Ejecutar los mismos casos sobre el original. Guardar entradas y salidas de referencia fuera de la lógica nueva. Si una prueba ya falla, registrar el síntoma y reproducirlo. Una referencia crítica sin verificar impide certificar el cambio relacionado.</li>
+<li><strong>Comparar con la versión candidata.</strong> Usar copias independientes de los mismos datos. Comparar por identidad, multiplicidad y orden cuando corresponda. Incluir estado antes de guardar, resultado confirmado y datos tras reinicio. Verificar eventos externos, escrituras, cancelación y mensajes. No realizar dos escrituras sobre un perfil real para comparar versiones.</li>
+<li><strong>Definir igualdad.</strong> Exigir igualdad exacta de códigos, marcas, notas persistidas, créditos, matrícula y decisiones de aprobación. Mantener resultados numéricos de referencia en una extracción. Si cambia la precisión, revisar el caso por separado. Nunca usar tolerancias para ocultar un cambio de umbral. En PDF generado comparar textos, totales, páginas y legibilidad. En PDF original exigir igualdad de bytes.</li>
+<li><strong>Demostrar que la prueba detecta fallos.</strong> En una copia de prueba, alterar deliberadamente el grupo de una sesión o incluir una exención en el promedio. Confirmar que falla el caso esperado y descartar la alteración. Prohibir actualizar resultados de referencia automáticamente para hacer pasar la nueva versión.</li>
+<li><strong>Conservar evidencia.</strong> Por cada caso registrar versión base y candidata, dispositivo, entrada, resultado esperado y real, diferencia, evidencia y estado. Estados admitidos en el registro: pendiente, aprobado, fallido o bloqueado. Un caso omitido no cuenta como aprobado.</li>
+</ol>
+<h3 id="controles-por-entrega">Controles por entrega</h3>
+<table>
+
+<thead>
+<tr class="header">
+<th>Fase</th>
+<th>Casos mínimos que se amplían</th>
+<th>Evidencia que habilita avanzar</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Fase">0 · Base</td>
+<td data-title="Casos mínimos que se amplían">R01–R15 y acciones descubiertas</td>
+<td data-title="Evidencia que habilita avanzar">Inventario trazable, resultados de referencia y lista de fallos previos.</td>
+</tr>
+<tr class="even">
+<td data-title="Fase">1 · Horario</td>
+<td data-title="Casos mínimos que se amplían">R02, R09, R10</td>
+<td data-title="Evidencia que habilita avanzar">Capturas y prueba de apertura de la tarea correcta en cada fila.</td>
+</tr>
+<tr class="odd">
+<td data-title="Fase">2 · PDF</td>
+<td data-title="Casos mínimos que se amplían">R03, R07, R08, R13</td>
+<td data-title="Evidencia que habilita avanzar">Perfil y archivo coherentes tras éxito, cancelación, error y reinicio.</td>
+</tr>
+<tr class="even">
+<td data-title="Fase">3 · Integridad</td>
+<td data-title="Casos mínimos que se amplían">R03–R10, R13</td>
+<td data-title="Evidencia que habilita avanzar">Una prueba por defecto corregido y comparación de los datos no afectados.</td>
+</tr>
+<tr class="odd">
+<td data-title="Fase">4 · Temas</td>
+<td data-title="Casos mínimos que se amplían">R01, R02, R09, R11, R12</td>
+<td data-title="Evidencia que habilita avanzar">Comparativa visual y prueba de que la línea académica sigue intacta.</td>
+</tr>
+<tr class="even">
+<td data-title="Fase">5 · MVVM y paquetes</td>
+<td data-title="Casos mínimos que se amplían">R09 y R10 primero. R01–R14 según la función trasladada.</td>
+<td data-title="Evidencia que habilita avanzar">Pruebas de estado, contratos, recreación, escritura única y recorridos completos desde Inicio.</td>
+</tr>
+<tr class="odd">
+<td data-title="Fase">6 · Dominio</td>
+<td data-title="Casos mínimos que se amplían">R04–R07, R09, R12, R13</td>
+<td data-title="Evidencia que habilita avanzar">Comparación de resultados por perfil y regla, sin diferencias imprevistas.</td>
+</tr>
+<tr class="even">
+<td data-title="Fase">7 · Candidata</td>
+<td data-title="Casos mínimos que se amplían">R01–R14 e inventario funcional completo</td>
+<td data-title="Evidencia que habilita avanzar">Actualización sobre Agua con datos, instalación limpia, versión optimizada y recuperación demostrada.</td>
+</tr>
+<tr class="odd">
+<td data-title="Fase">8 · Documentación y publicación</td>
+<td data-title="Casos mínimos que se amplían">R15 y repetición de R01, R08 y R14 con enlaces definitivos</td>
+<td data-title="Evidencia que habilita avanzar">Sitio validado, inventario conciliado, privacidad y distribución verificadas.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>En cada revisión</strong> ejecutar las pruebas locales de todos los módulos, compilación y análisis estático, además de integración y UI de las rutas afectadas. Al cerrar cada fase repetir los recorridos críticos de perfil, notas, SIRA, horario, tareas y respaldos. Antes de publicar ejecutar la matriz completa de la sección 10. No retirar pruebas al mover módulos. Si una prueba depende de un componente sustituido, migrar primero sus comprobaciones observables y justificar cualquier cambio.</p>
+<p><strong>Detener y recuperar.</strong> Bloquear la entrega si se pierde una acción, cambia un cálculo sin autorización, se mezcla información entre perfiles, desaparecen datos, hay un fallo nuevo o queda un recorrido crítico sin ejecutar. Aislar el primer cambio responsable, revertirlo o desactivarlo y repetir la batería afectada. Si ya se migraron datos, comprobar la recuperación sobre una copia y preservar las ediciones posteriores. Restaurar una copia antigua sin conciliar cambios recientes puede causar pérdida de información.</p>
+<h2 id="horario">01 / El horario</h2>
+<p><strong>La mayor oportunidad está en el ancho.</strong> En HorariosGui.kt, el día ocupa 58 dp y crece hasta 81,2 dp con la escala de fuente. Dentro de cada sesión se reservan otros 29 dp entre márgenes y sangría. En un bloque de 320 dp quedan unos 233 dp antes de bordes. El título ya usa 14 sp y los metadatos 12 sp. Cuando el salón salta a otra línea, la fila crece aunque tenga un mínimo de 48 dp.</p>
+<p><strong>Cambio acotado a la primera columna.</strong> Conservar FilaSesionHorarioGui y MetadatoHorarioGui íntegros, con sus iconos, barra, texto, espaciado, acción y altura mínima. En BloqueDiaHorarioGui, pasar de 58 a 36 dp de ancho base. Mostrar «Mié» en 12 sp seminegrita, centrado sobre fondo de superficie. Usar una pequeña cápsula de acento solo para el día actual y «Hoy» debajo en 11 sp. Retirar el conteo visible de la franja. El lector de pantalla conserva «Miércoles, hoy, dos sesiones».</p>
+<section id="demo"><div class=controls><label for="pal">Paleta</label><select id="pal"><option>Clínica</option><option>Educativa</option><option>Institucional</option><option>Neuroclínica</option><option>Organizacional</option><option>Social</option></select><label><input type=checkbox id=dark> Oscuro</label><label><input type=checkbox id=up> Día arriba</label></div><div class=grid><div><p>Referencia · 58 dp</p><div class="mock old"><div class=row><div class=day><b>Mié</b>2 sesiones<i>Hoy</i></div><div class=classes><div class=session><b>Psicología Organizacional III</b><div class=meta><span><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 4V10L14 12"/></svg>07:00 – 10:00</span><span><svg viewBox="0 0 20 20"><path d="M10 18Q-2 3 10 2Q22 3 10 18Z"/><circle cx="10" cy="8" r="2"/></svg>E23-1026</span></div></div><hr><div class=session><b>Orientación Profesional y de Carrera</b><div class=meta><span><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 4V10L14 12"/></svg>10:00 – 13:00</span><span><svg viewBox="0 0 20 20"><path d="M10 18Q-2 3 10 2Q22 3 10 18Z"/><circle cx="10" cy="8" r="2"/></svg>E26-2003</span></div></div></div></div></div></div><div><p>Propuesta · 36 dp</p><div class="mock new"><div class=row><div class=day><b>Mié</b><i>Hoy</i></div><div class=classes><div class=session><b>Psicología Organizacional III</b><div class=meta><span><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 4V10L14 12"/></svg>07:00 – 10:00</span><span><svg viewBox="0 0 20 20"><path d="M10 18Q-2 3 10 2Q22 3 10 18Z"/><circle cx="10" cy="8" r="2"/></svg>E23-1026</span></div></div><hr><div class=session><b>Orientación Profesional y de Carrera</b><div class=meta><span><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 4V10L14 12"/></svg>10:00 – 13:00</span><span><svg viewBox="0 0 20 20"><path d="M10 18Q-2 3 10 2Q22 3 10 18Z"/><circle cx="10" cy="8" r="2"/></svg>E26-2003</span></div></div></div></div></div></div></div></section><script>
+const colors=[['Clínica', '#873E51', '#FDF1F3', '#F19CAC', '#221217'], ['Educativa', '#8A4E08', '#FDF8EE', '#F2C17A', '#261C0F'], ['Institucional', '#26262B', '#FFFFFF', '#D5D5DE', '#0F0F12'], ['Neuroclínica', '#184978', '#EEF5FC', '#9AC9FA', '#0F1B2C'], ['Organizacional', '#503579', '#F7F3FC', '#BD9AF5', '#161321'], ['Social', '#346747', '#EFF7F1', '#A4CDB1', '#111E15']], q=id=>document.getElementById(id);q('pal').selectedIndex=4;
+function paint(){let c=colors[q('pal').selectedIndex],d=q('dark').checked,s=q('demo').style;s.setProperty('--ac',c[d?3:1]);s.setProperty('--bg',c[d?4:2]);s.setProperty('--fg',d?'#fafafa':'#22232a');document.querySelector('.new').classList.toggle('up',q('up').checked);document.querySelector('.new').previousElementSibling.textContent=q('up').checked?'Alternativa · Día arriba':'Propuesta · 36 dp'}
+q('demo').onchange=paint;paint()</script>
+<p><em>Comparación esquemática con datos de ejemplo. La referencia reconstruye la distribución del código. Estas muestras web no son capturas ni mediciones de Android.</em></p>
+<h3 id="especificación-para-la-primera-entrega">Especificación para la primera entrega</h3>
+<ul>
+<li><strong>Ancho recuperado.</strong> A escala normal, de 58 a 36 dp libera 22 dp para la misma información de clase. La columna disminuye un 38 %. La altura solo baja si se evita un salto de línea o si el contenido del día imponía el alto mínimo. No prometer una reducción vertical uniforme.</li>
+<li><strong>Peso visual.</strong> Eliminar el fondo vertical de altura completa y el degradado que utiliza el mismo color en ambos extremos. Mantener los bordes existentes durante la comparación. Centrar el día en el conjunto de sus sesiones, sin repetirlo. Preservar el conteo general del encabezado.</li>
+<li><strong>Accesibilidad.</strong> Medir el texto real con márgenes de 3 dp. Permitir que la columna crezca hasta 44 dp. Si el día o «Hoy» no caben, mover ambos arriba del grupo. Evitar cortar «Mié» y «Sáb». En esa variante la cabecera crece con la fuente. No comprimir la letra del sistema.</li>
+<li><strong>Prueba A/B.</strong> Comparar la franja fina con el diseño actual usando el mismo perfil, densidad y tema. La alternativa superior solo debe activarse si la lateral ya no cabe. Verificar agrupación con una, dos y cuatro sesiones. Registrar como cambio visual explícito la retirada del conteo por día de la franja y mantenerlo visible en el detalle del día o de la clase. Actualizar HorariosGuiTest para comprobar el conteo visible en detalle y mediante semántica en la franja, conservando las comprobaciones de hora, aula y clic de cada sesión.</li>
+<li><strong>Límite de alcance.</strong> No añadir filtros, cambiar el alto de las filas ni rediseñar el contenido de las clases en esta entrega. Registrar cualquier ajuste posterior por separado.</li>
+</ul>
+<p><strong>Estados independientes.</strong> Sin matrícula → importar tabulado. Con matrícula sin coincidencias → mostrar códigos y grupos por revisar. Sin hora asignada → sección aparte, sin fabricar «00:00». Catálogo ilegible → indicar origen y antigüedad de la última versión válida si corresponde al mismo perfil y período. Conservar la rama de candidato a grado y verificar su precedencia con matrícula activa.</p>
+<h2 id="sira">02 / Configuración → Mi PDF de SIRA</h2>
+<p><strong>P1 · Función solicitada.</strong> Agregar «Mi PDF de SIRA» justo bajo «Importar datos» en menuAjustes de PantallaEditar.kt, líneas 753–764. Conservar «Generar reporte» para el documento producido por PsicoRuta y «Copia de seguridad» para el perfil JSON. La descarga de SIRA entrega los bytes originales, con páginas, firmas y formato intactos.</p>
+<blockquote>
+<p><strong>Mi PDF de SIRA</strong><br />
+Tabulado original · Importado el 12 de agosto · 248 KB<br />
+<strong>Descargar original</strong>　·　Ver PDF<br />
+Reemplazar mediante importación　·　Eliminar copia local</p>
+</blockquote>
+<p><em>Ejemplo del panel. Solo fecha de importación y tamaño si el archivo no acredita un período. El menú principal sigue ocupando una fila.</em></p>
+<h3 id="ciclo-de-vida-y-recuperación">Ciclo de vida y recuperación</h3>
+<ol type="1">
+<li><strong>Sin copia.</strong> Mostrar «Todavía no hay un PDF guardado» e «Importar PDF de SIRA». ImportadorNotas.extraerTexto hoy abre y cierra el flujo. Las versiones previas que solo conservaron notas requieren volver a seleccionar el archivo. No reconstruirlo desde calificaciones.</li>
+<li><strong>Selección.</strong> Copiar el flujo por bloques a un temporal privado por intento y perfil. Validar tamaño y legibilidad. Analizar esa misma copia fuera del hilo de interfaz. No depender de la URI externa después de la copia. Si se selecciona B mientras se lee A, solo el intento vigente puede publicar.</li>
+<li><strong>Confirmación.</strong> En FlujoSira.seleccionar hay aplicación automática y revisión manual. Ambas convergen en aplicar. Asociar el temporal a la propuesta y verificar versión del perfil antes de guardarla. Cancelar, error de lectura o falta de espacio conservan el último conjunto válido. Permitir reintento en revisión.</li>
+<li><strong>Consistencia.</strong> Guardar el PDF como archivo privado inmutable de identificador nuevo. Publicar su referencia, tamaño y fecha junto con el perfil mediante una escritura atómica versionada. Mantener compatibilidad de lectura con estudiante.json anterior y separar el formato de exportación. Actualizar la referencia incluso si las notas son idénticas, pues PerfilAcademico.guardar omite escrituras al comparar estudiantes iguales. Eliminar la copia sustituida solo tras confirmar. Al arrancar, retirar temporales huérfanos sin borrar archivos referenciados.</li>
+<li><strong>Descarga sin conexión.</strong> «Descargar original» escribe una copia independiente en Descargas mediante Descargas.escribir, tipo application/pdf, nombre sugerido SIRA_2026-08-12.pdf y sufijo único. Mostrar nombre final y Abrir. Resolver permiso denegado en API 24–28 con destino elegido por el usuario. Un fallo de descarga conserva la copia interna.</li>
+<li><strong>Privacidad.</strong> Conservar por defecto solo el último original válido del perfil activo. Informar al importar. No exponer nombre personal o código en el nombre sugerido. Eliminar copia local con confirmación no modifica notas ni archivos descargados. Al borrar datos eliminar también la copia privada. Una restauración JSON sin asociación verificable debe desvincular el PDF anterior y advertir antes de reemplazar. La copia privada queda fuera del JSON exportado.</li>
+</ol>
+<p><strong>Cierre obligatorio.</strong> Importar A, borrar el archivo de origen, cerrar, reiniciar sin red, descargar y comparar byte a byte. Repetir con B cancelado, B inválido, B válido con notas idénticas y cierre forzado entre escrituras. Comprobar descarga doble, almacenamiento lleno, cambio de perfil y eliminación. No debe quedar un perfil nuevo enlazado al PDF antiguo.</p>
+<h2 id="apariencia">03 / Apariencia y selección de temas</h2>
+<p>El perfil ofrece «Modo oscuro» y «Tema neutro» en PantallaEditar.kt, líneas 755–757. PreferenciasApp ya conoce Sistema, Claro y Oscuro. MainActivity.kt, líneas 143–156, solo alterna los dos modos explícitos y usa la línea del estudiante para obtener el color. El usuario pierde el camino de regreso a Sistema desde ese control.</p>
+<ol type="1">
+<li><strong>Entrada única.</strong> Sustituir ambos interruptores por una fila «Apariencia» con muestra de color y resumen, por ejemplo «Sistema · Organizacional». Mantener «Línea profesional» en la edición académica.</li>
+<li><strong>Modo.</strong> Tres opciones de selección exclusiva. Sistema responde al cambio del dispositivo sin guardar un valor claro u oscuro derivado.</li>
+<li><strong>Paleta.</strong> Primera opción «Seguir mi línea» con nombre resuelto. Después, seis muestras fijas con nombre, fondo, texto, acento y marca de selección. Dos columnas si caben, una con texto ampliado. Institucional sustituye la etiqueta ambigua «Neutro».</li>
+<li><strong>Vista previa.</strong> Usar el mismo horario, indicador de avance y botón en todas las muestras principales. Probar el borrador dentro del panel. Aplicar confirma modo y paleta juntos. Atrás y Cancelar descartan. Reabrir muestra la selección guardada. No escribir en Estudiante.linea.</li>
+<li><strong>Migración.</strong> Si no existe versión nueva, ausencia de tema_oscuro equivale a Sistema, verdadero a Oscuro y falso a Claro. tema_neutro activo equivale a Institucional fija. En otro caso, Seguir mi línea. Sin línea reconocida usar Institucional y conservar la preferencia automática. Guardar identificadores estables, validar lectura y conservar claves antiguas durante la transición. Repetir la migración no debe cambiar una elección ya hecha.</li>
+</ol>
+<p><strong>Identidad visual.</strong> Reutilizar las seis paletas de ui/theme. Mantener el color de marca en títulos breves, selección y acción principal. Reservar rojo de error para fallos, con icono y texto incluso en Clínica. Aplicar ondas solo en la cabecera principal y evitar degradados bajo texto pequeño. Hacer que la bienvenida permita omitir la elección académica sin perder acceso a Apariencia. Evaluar la personalización de la bienvenida, hoy forzada a línea nula en PantallaEditar.kt, 1935.</p>
+<h2 id="hallazgos">04 / Registro de hallazgos</h2>
+<p><strong>P1</strong> antes de publicar cambios que afecten datos o acciones. <strong>P2</strong> durante la extracción de cada función. <strong>P3</strong> mantenimiento. «Observado» describe código o datos comprobados. «Riesgo» requiere reproducción. Las decisiones de producto propuestas son reversibles.</p>
+<h3 id="p1-datos-y-acciones">P1 · Datos y acciones</h3>
+<ul>
+<li><p><strong>01 · Observado · Catálogo incompleto en la lectura.</strong> De 98 registros de Horarios SIRA.json, 95 tienen rango entero y 3 tienen «—» en día y hora. RepositorioHorarios.cargarCatalogo usa mapNotNull y los omite. Son 990001C grupo 19, 999031M y 999043M grupo 01. Clasificar programados, pendientes e inválidos antes de filtrar matrícula. Probar las tres coincidencias y que ninguna se contabilice como sesión con hora.</p></li>
+<li><p><strong>02 · Riesgo · Horario desactualizado o sustituido.</strong> SesionApp.Factory memoriza incluso un catálogo nulo mediante lazy. PerfilAcademico.calcularEstado conserva el horario anterior ante null, pero reemplaza los datos por una lista vacía si el catálogo resulta legible sin coincidencias. Versionar período y procedencia, invalidar el fallo al reintentar y comparar grupos. Probar restauración de una copia de otro período con catálogo vacío, ausente y parcial. Nunca presentar datos antiguos como actuales.</p></li>
+<li><p><strong>03 · Observado · Acciones ignoradas.</strong> ControlV.ejecutar retorna sin aviso si ya hay una operación activa. Simular una exportación lenta y guardar una tarea. Separar el estado de actividad por operación, bloquear duplicados visibles y serializar cambios sobre el mismo recurso. Cada acción aceptada debe producir resultado o error.</p></li>
+<li><p><strong>04 · Observado · Adjunto sin apertura.</strong> ModuloTareas.kt, 278–292 y 328–350, conserva la URI y anuncia el PDF, pero el detalle carece de acción para abrirlo. Incorporar Abrir, Reemplazar y Quitar. Probar documento movido, acceso perdido y ausencia de visor. Conservar la tarea si falla el archivo.</p></li>
+<li><p><strong>05 · Riesgo · Agenda cruzada entre perfiles.</strong> RepositorioTareas usa una clave global tareas_v1. DocumentosAcademicos.exportarRespaldo codifica solo Estudiante y PerfilAcademico.restaurar no cambia la agenda. Crear una tarea en A, restaurar B y comprobar qué sigue visible. Propuesta inicial de un perfil activo con agendas aisladas por identificador local estable. Archivar la agenda previa y ofrecer vinculación explícita para datos heredados, sin borrado automático. Informar que la copia actual cubre solo el perfil.</p></li>
+<li><p><strong>06 · Riesgo · Restauración sin validación integral.</strong> Serializador.importarEstudianteDesdeUri decodifica el JSON y RestaurarPerfil muestra nombre y cantidad. Añadir versión de formato, validación de coherencia académica, advertencias por datos descartados y copia previa recuperable. Validar identificadores según las reglas de repetición y equivalencia, sin eliminar repeticiones legítimas. Una copia truncada, futura incompatible o con valores inválidos debe dejar intacto el perfil.</p></li>
+<li><p><strong>19 · Riesgo · Nota inválida aceptada sin aviso.</strong> PantallaAvance.kt 937–943 y PantallaPracticas.kt 1090–1096 usan la nota anterior si falla la conversión de texto no vacío. Ensayar «4,5» sobre una nota 3,0 y una entrada mal escrita. Comprobar el dato tras reabrir. Corregir primero este comportamiento en los cuatro editores con el contrato de la sección 06.</p></li>
+</ul>
+<h3 id="p2-fiabilidad-y-claridad">P2 · Fiabilidad y claridad</h3>
+<ul>
+<li><strong>07 · Observado · Guardado en versiones antiguas.</strong> Descargas.escribirArchivo usa el nombre directamente en API 24–28. Dos exportaciones del mismo código pueden sustituir la anterior. Generar nombre único o pedir confirmación y mostrar el nombre realmente escrito. Ensayar doble exportación y permiso denegado a ambos lados de API 29.</li>
+<li><strong>08 · Riesgo · Adjuntos persistentes.</strong> ModuloTareas adquiere permiso al elegir el PDF. No se encontró liberación equivalente en el código principal. Probar cancelar el formulario, reemplazar y eliminar con dos tareas que comparten archivo. Liberar solo tras comprobar que no quedan referencias y distinguir permisos recién adquiridos de los preexistentes.</li>
+<li><strong>09 · Observado · Selección de Sistema.</strong> Corregir la ruta indicada en la sección 03. Validar la secuencia Sistema → Oscuro → Sistema → reinicio y los cambios del dispositivo mientras el panel está abierto.</li>
+<li><strong>10 · Riesgo · Estado al rotar.</strong> ModuloTareas usa remember para campos del editor y PantallaEditar para la expansión y clase elegida. Guardar borradores pequeños e identificadores, recuperar los objetos desde el estado vigente y descartar referencias obsoletas. Probar rotación, cambio de tema y recreación del proceso.</li>
+<li><strong>11 · Riesgo · Rangos incoherentes.</strong> RepositorioHorarios interpreta dos enteros sin comprobar orden ni segmentos adicionales. horaHorarioGui añade «:00». Validar inicio menor que fin y límites del día. Diferenciar «—» de un error. Si aparecen minutos, migrar el modelo explícitamente. Ensayar 7–9, 10–7, 7–9–11 y 7:30–9:00.</li>
+<li><strong>12 · Riesgo · Trabajo con archivos grandes.</strong> ImportadorNotas carga el PDF y acumula posiciones por página. Serializador lee el JSON completo. Medir tiempo y memoria con muestras progresivas. Limitar lectura según resultados, permitir cancelar antes de confirmar y recuperar el estado previo ante PDF vacío, escaneado o ilegible.</li>
+<li><strong>13 · Observado · Informe con recortes.</strong> ImprimirPDF acorta nombres a 32 caracteres y aplica límites a varias listas. Comparar contra ProgramaM antes de cambiar cupos que podrían ser reglas legítimas. Ajustar por ancho medido, partir líneas y paginar con encabezado repetido. Probar nombres con prefijo idéntico, salto de página y totales frente a Avance.</li>
+<li><strong>14 · Riesgo · Edición concurrente.</strong> AgendaLocal.guardar comprueba la versión original, mientras eliminar resta el objeto recibido sin confirmar que exista. Probar editar y después borrar desde un detalle antiguo. Mostrar conflicto si cambió y evitar anunciar éxito al eliminar cero elementos.</li>
+<li><strong>15 · Observado · Mensajes de Inicio.</strong> PantallaEditar.kt, 2359–2467, presenta falta de grupos como error y sugiere importar incluso ante falta de coincidencias. Usar estados específicos de la sección 01. Corregir el mensaje de grado a «Completaste el plan de estudios» solo si esa condición está acreditada. Evitar afirmar que terminó el trabajo de grado a partir de créditos.</li>
+</ul>
+<h3 id="p3-distribución-y-mantenimiento">P3 · Distribución y mantenimiento</h3>
+<ul>
+<li><strong>16 · Observado · Peso del repositorio.</strong> app/release contiene dos árboles de unos 65 MiB cada uno con mapas de ofuscación. No implica que la aplicación instalada pese eso. Comparar versiones, conservar mapas asociados a cada publicación fuera del árbol de fuentes y excluir futuras salidas. Mantener docs/PsicoRuta.apk hasta verificar si la web lo distribuye.</li>
+<li><strong>17 · Observado · Datos de ejemplo.</strong> estudiante_virtual_melson.json está en assets de producción y lo referencia AssetsJsonTest. Confirmar su uso en ejecución y, si es solo una muestra, moverlo a recursos de prueba anonimizados. Verificar el contenido del paquete final.</li>
+<li><strong>18 · Riesgo · Cálculos repetidos.</strong> HorarioAcademico.resolver ordena y agruparHorarioGui vuelve a ordenar. Medir recomposiciones al cambiar pestaña, día y tema. Preparar la agrupación al cambiar la lista inmutable si hay coste apreciable. Conservar el orden determinista que esperan las pruebas.</li>
+</ul>
+<h2 id="arquitectura">05 / Arquitectura limpia y SOLID</h2>
+<p><strong>Decisión de arquitectura.</strong> Mantener los dos módulos actuales y crear únicamente :core:diseno. La aplicación usa los dos núcleos. Ambos son independientes entre sí. Las funciones de producto se organizan en paquetes internos de :app. No se prevé un proyecto Gradle por pantalla ni por capa.</p>
+<p><strong>Punto de partida.</strong> settings.gradle.kts incluye :app y :core:academico. El núcleo ya es Kotlin/JVM. Hay 85 archivos Kotlin de producción en app y 20 en el núcleo. Preservar el dominio sin Android, las interfaces AlmacenPerfil y AlmacenTareas, los Mutex, la publicación tras guardar, AtomicFile, la revisión de SIRA y el historial de navegación. Extraer una función completa por vez, evitando una reescritura simultánea.</p>
+<h3 id="tres-módulos-gradle">Tres módulos Gradle</h3>
+<table>
+
+<thead>
+<tr class="header">
+<th>Módulo</th>
+<th>Responsabilidad</th>
+<th>Dependencias permitidas</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Módulo">:app</td>
+<td data-title="Responsabilidad">Arranque, navegación, adaptación del perfil al tema, pantallas, casos de uso, persistencia, PDF y servicios Android.</td>
+<td data-title="Dependencias permitidas">Ambos núcleos y bibliotecas de plataforma necesarias.</td>
+</tr>
+<tr class="even">
+<td data-title="Módulo">:core:academico</td>
+<td data-title="Responsabilidad">Estudiante, reglas, créditos, matrícula, resolución de horario y decisiones SIRA puras.</td>
+<td data-title="Dependencias permitidas">Kotlin/JVM y serialización existente. Sin Android ni Compose.</td>
+</tr>
+<tr class="odd">
+<td data-title="Módulo">:core:diseno</td>
+<td data-title="Responsabilidad">Biblioteca Android de Compose con paletas, tipografía, dimensiones, formas, ondas, iconos compartidos y componentes visuales reutilizables.</td>
+<td data-title="Dependencias permitidas">Compose, Material y recursos propios. Sin acceso al perfil, almacenamiento, navegación ni núcleo académico.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Por qué separar diseño.</strong> Las seis paletas, sus variantes, los componentes comunes y las pruebas visuales se utilizan en varias rutas. Un módulo propio impide que el estilo dependa accidentalmente de una pantalla. El coste es una configuración adicional de biblioteca y una API visual que mantener. La separación se justifica por este límite verificable, sin presuponer mejoras de velocidad.</p>
+<h3 id="frontera-entre-apariencia-y-contenido">Frontera entre apariencia y contenido</h3>
+<ul>
+<li><strong>Dependencia actual.</strong> TemaLinea.kt importa el R de :app y usa TipoLinea como alias de LineaProfesional. Copiarlo íntegro al nuevo módulo arrastraría dependencias hacia el perfil y la aplicación.</li>
+<li><strong>Resolución en :app.</strong> Mantener LineaProfesional.desde, la opción «Seguir mi línea», la elección manual, la lectura de preferencias y las etiquetas académicas en la aplicación. Un adaptador pequeño traduce esos datos a un identificador de paleta visual y un modo efectivo claro u oscuro. Conservar el significado de cada preferencia previa.</li>
+<li><strong>Representación en :core:diseno.</strong> Recibir la paleta resuelta, textos, valores y acciones. Migrar Type.kt, TokensVisuales, las seis paletas y las primitivas compartidas de superficies, ondas y diálogos. Mover los recursos visuales compartidos a la biblioteca y actualizar sus referencias. Los iconos exclusivos de una pantalla se pasan desde :app. Mantener internos los detalles de dibujo.</li>
+<li><strong>Ejemplo de límite.</strong> El núcleo académico calcula los créditos. La aplicación decide qué avance presentar y su descripción accesible. Diseño dibuja la barra con la etiqueta recibida. El horario decide qué día es hoy y diseño proporciona el estilo. El editor de notas y las reglas de aprobación siguen fuera de diseño.</li>
+<li><strong>API pequeña.</strong> Exponer el tema, roles y componentes que ya tengan consumidores. Evitar envolver cada control de Material. Extraer una variante común cuando dos usos compartan aspecto, conducta y accesibilidad. Preservar los nombres existentes con adaptadores temporales solo durante la transición.</li>
+</ul>
+<h3 id="paquetes-dentro-de-app">Paquetes dentro de :app</h3>
+<p>Mantener aplicacion para coordinación y contratos, data para adaptadores y almacenamiento, navegacion para destinos y gui organizado por horario, agenda, perfil, importación, pénsum, avance, prácticas y grado. Respetar los paquetes existentes cuando sea posible. El anfitrión recibe la clave de materia de Horario y abre Agenda. Evitar que una pantalla controle los detalles internos de otra. Comprobar los límites del mismo módulo mediante revisión de imports y pruebas de arquitectura, pues Gradle por sí solo no aísla paquetes.</p>
+<h3 id="mvvm">MVVM sencillo en PsicoRuta</h3>
+<p><strong>La ruta más corta para entender una función.</strong> Empezar por la pantalla y seguir la acción hasta el objeto que cambia el dato. Para «Ver tareas», la fila de horario entrega la clave de la materia al anfitrión, que abre Agenda. Para «Guardar tarea», Agenda valida el borrador, solicita el guardado a AgendaLocal y presenta el resultado confirmado. El horario no necesita conocer el almacenamiento de tareas.</p>
+<ul>
+<li><strong>Modelo.</strong> Las reglas académicas pertenecen a :core:academico. En :app, PerfilAcademico y AgendaLocal mantienen los datos confirmados y coordinan sus escrituras. Los adaptadores leen y guardan archivos. Reutilizar estos objetos antes de introducir nuevas capas.</li>
+<li><strong>Vista.</strong> La entrada de una pantalla observa el estado con collectAsStateWithLifecycle y conecta acciones y navegación. Los componentes Compose reciben datos y funciones concretas. Un componente de diseño puede mostrarse con datos de ejemplo sin construir SesionApp.</li>
+<li><strong>ViewModel.</strong> Cuando una función lo necesite, combina fuentes observables, coordina acciones asíncronas y expone el estado de presentación. Recibe dependencias por constructor. No conserva Activity, vistas, lanzadores de permisos ni otro ViewModel. Las fórmulas y las escrituras siguen en sus propietarios actuales.</li>
+</ul>
+<p><strong>Qué conservar del código existente.</strong> SesionApp ya es un ViewModel y MainActivity ya observa preferencias y perfil con el ciclo de vida. ControlV es un objeto creado mediante remember, aunque la variable local se llame viewModel. Mantener SesionApp como punto de sesión compartida durante la migración. Inyectar en cada consumidor solo las dependencias que utiliza. Crear los almacenes compartidos una vez por sesión para evitar cargas repetidas y escrituras independientes sobre el mismo archivo.</p>
+<table>
+
+<thead>
+<tr class="header">
+<th>Situación</th>
+<th>Solución mínima</th>
+<th>Cuándo separar más</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Situación">Horario integrado en Inicio</td>
+<td data-title="Solución mínima">Conservar HorariosGui.kt y la agrupación existente. Recibir sesiones, día y acción de abrir detalle. Guardar expansión y clave seleccionada localmente.</td>
+<td data-title="Cuándo separar más">Un HorarioViewModel se justificaría si el horario adquiriera edición, carga o filtros independientes del perfil.</td>
+</tr>
+<tr class="even">
+<td data-title="Situación">Agenda con edición y guardado</td>
+<td data-title="Solución mínima">Primer candidato a AgendaViewModel. Observar AgendaLocal, conservar el borrador durante la operación y distinguir guardando, fallo y éxito.</td>
+<td data-title="Cuándo separar más">Separar el formulario si crece y tiene pruebas propias. No replicar la lista persistida.</td>
+</tr>
+<tr class="odd">
+<td data-title="Situación">Revisión de SIRA</td>
+<td data-title="Solución mínima">FlujoSira ya gestiona lectura, revisión y confirmación. Reutilizar su estado y ciclo de vida.</td>
+<td data-title="Cuándo separar más">Añadir un ViewModel propio solo si debe vivir en una ruta independiente. Mantener una sola operación activa por intento.</td>
+</tr>
+<tr class="even">
+<td data-title="Situación">Pénsum y avance</td>
+<td data-title="Solución mínima">Derivar consultas del perfil confirmado. Mantener búsqueda, filtros y desplazamiento cerca de la vista que los utiliza.</td>
+<td data-title="Cuándo separar más">Extraer estado de pantalla si varias acciones deben coordinarse o una consulta costosa requiere cancelación.</td>
+</tr>
+<tr class="odd">
+<td data-title="Situación">Preferencias y temas</td>
+<td data-title="Solución mínima">La aplicación resuelve el modo y la paleta. El panel mantiene un borrador hasta aplicar. Diseño recibe el resultado visual.</td>
+<td data-title="Cuándo separar más">Compartir un controlador de estado únicamente si varias rutas editan el mismo borrador.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Organización orientativa.</strong> En gui/agenda, conservar ModuloTareas.kt para la vista y añadir AgendaViewModel.kt cuando se traslade la coordinación. El tipo AgendaUiState puede vivir junto a ese ViewModel si es breve. Separar un archivo de componentes cuando haya una parte reutilizable o difícil de localizar. En gui/horario, los archivos actuales pueden bastar. Evitar renombrar todos los archivos para imponer sufijos en inglés.</p>
+<p><strong>Regla de lectura y mantenimiento.</strong> Una acción simple puede llamar directamente a una operación existente. Extraer un caso de uso si combina varios recursos, protege una transacción o repite una regla entre recorridos. Usar interfaces donde haya un límite externo o una sustitución útil para pruebas. Mantener los modelos existentes si conservan el mismo significado. Crear un estado de presentación cuando agrupe datos derivados, errores o acciones disponibles. Evitar clases que solo reenvían una llamada, jerarquías de ViewModels y un framework de inyección adicional.</p>
+<h3 id="migración-y-pruebas-de-presentación">Migración y pruebas de presentación</h3>
+<ol type="1">
+<li><strong>Antes de mover una acción</strong>, documentar su entrada, qué objeto modifica, resultado, mensaje y navegación. Añadir una prueba de comportamiento sobre la ruta actual. Registrar por separado cualquier fallo preexistente.</li>
+<li><strong>Primera migración en Agenda.</strong> Trasladar el guardado desde ControlV a un único responsable. Mantener la entrada anterior como delegación temporal únicamente si aún tiene consumidores. Evitar que un mismo toque invoque las dos rutas. Probar con un almacén de prueba que retrase o rechace el guardado.</li>
+<li><strong>Estado recuperable.</strong> Conservar valores pequeños de interfaz con rememberSaveable o SavedStateHandle según su propietario. Al recrear el proceso, recuperar perfil y tareas desde almacenamiento, validar la identidad de la selección y pedir que se elija otra vez un documento temporal si ya no existe. No introducir el PDF ni el perfil completo en el estado guardado.</li>
+<li><strong>Avanzar por recorrido.</strong> Después de Agenda, revisar perfil, importación, pénsum, prácticas y avance. Repetir la decisión de la tabla en cada caso. Retirar cada método antiguo cuando ya no haya consumidores y las pruebas sean equivalentes. Separar el traslado de la lógica de cualquier cambio visual o de reglas.</li>
+</ol>
+<table>
+
+<thead>
+<tr class="header">
+<th>Prueba vinculada</th>
+<th>Acción</th>
+<th>Resultado exigido</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Prueba vinculada">R09 y R10 · Vista</td>
+<td data-title="Acción">Abrir una clase y entrar a sus tareas. Volver tras recomponer la pantalla.</td>
+<td data-title="Resultado exigido">Misma materia y posición. La navegación ocurre una vez.</td>
+</tr>
+<tr class="even">
+<td data-title="Prueba vinculada">R03 y R10 · ViewModel</td>
+<td data-title="Acción">Pulsar Guardar dos veces durante una escritura lenta. Simular fallo y reintentar.</td>
+<td data-title="Resultado exigido">Una escritura por intento aceptado. Mantener el borrador y la lista confirmada tras el fallo. Cerrar una sola vez tras el éxito.</td>
+</tr>
+<tr class="odd">
+<td data-title="Prueba vinculada">R07 y R08 · Integración</td>
+<td data-title="Acción">Recrear la actividad durante la revisión SIRA y después de confirmar.</td>
+<td data-title="Resultado exigido">No repetir lectura ni importación por recomposición. Verificar el perfil y la copia del PDF tras reiniciar.</td>
+</tr>
+<tr class="even">
+<td data-title="Prueba vinculada">R01 y R11 · Estado compartido</td>
+<td data-title="Acción">Alternar tema durante una edición y cancelar el cambio de apariencia.</td>
+<td data-title="Resultado exigido">Mantener borrador, línea académica y preferencias confirmadas. No cargar otra sesión.</td>
+</tr>
+<tr class="odd">
+<td data-title="Prueba vinculada">R04 y R05 · Dominio</td>
+<td data-title="Acción">Editar una nota y consultar Inicio, Pénsum, Avance e informe.</td>
+<td data-title="Resultado exigido">Todas las vistas usan el perfil confirmado y conservan los mismos cálculos de referencia.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cierre de la migración.</strong> Cada dato tiene una autoridad de escritura identificada. Una pantalla de prueba se puede representar con estado ficticio. Las operaciones críticas se prueban sin renderizar Compose. Las acciones que siguen siendo simples conservan una implementación directa. El número de ViewModels y archivos no es una medida de éxito.</p>
+<h3 id="extracción-segura-del-diseño-en-la-fase-4">Extracción segura del diseño en la fase 4</h3>
+<ol type="1">
+<li>Congelar capturas de las seis paletas en claro y oscuro y registrar estados, eventos, texto y accesibilidad. Hacerlo sobre el resultado aprobado de la fase 3 para conservar el ajuste de los días.</li>
+<li>Crear la biblioteca con la configuración de Compose compatible con :app. Migrar primero roles, paletas y recursos, después componentes compartidos. Mantener la selección anterior durante este traslado.</li>
+<li>Migrar por pantalla. Comparar antes y después en el mismo dispositivo y con la misma escala. Cualquier diferencia visual durante la extracción debe explicarse antes de continuar. Aplicar el nuevo selector en una revisión posterior.</li>
+<li>Trasladar pruebas de tokens, geometría y paletas a diseño. Conservar en :app las que verifican perfil, navegación, temas automáticos y persistencia. Separar las pruebas mixtas sin perder aserciones. Validar R09 y R11, incluidas las segundas columnas del horario, los recursos en compilación optimizada y el cambio de tema sin modificar calificaciones.</li>
+<li>Comprobar que cada núcleo se compila por separado, que ninguno importa al otro ni a :app y que una paleta adicional no exige modificar reglas académicas. Retirar adaptadores temporales sin consumidores. No abrir otro módulo sin evidencia de una necesidad independiente de aislamiento, reutilización o compilación.</li>
+</ol>
+<h3 id="cómo-descomponer-los-archivos-de-mayor-responsabilidad">Cómo descomponer los archivos de mayor responsabilidad</h3>
+<ul>
+<li><strong>PantallaEditar.kt · 2.512 líneas.</strong> Dejar Inicio como composición de perfil, accesos, horario y agenda. Extraer primero el contenedor del horario y su detalle. Después menú de ajustes, bienvenida, edición personal, respaldos y revisión de importación. Mover cada prueba junto con su función.</li>
+<li><strong>PantallaPensum.kt · 1.848.</strong> Separar ruta, filtros, búsqueda, tabla, detalle y editor. Un estado por pantalla con consultas derivadas. Mantener búsqueda y desplazamiento al volver.</li>
+<li><strong>PantallaPracticas.kt · 1.382 y PantallaAvance.kt · 958.</strong> Separar evaluación y datos derivados de tarjetas, indicadores y textos. Reutilizar los componentes ya extraídos de líneas y progreso.</li>
+<li><strong>ProgramaM.kt · 929.</strong> Mantener una fachada temporal. Extraer primero cálculo semestral, después créditos, promedios, elegibilidad y proyecciones del pénsum. Mover consejos de presentación fuera de las fórmulas. Comparar cada resultado con perfiles conocidos antes de retirar la fachada.</li>
+<li><strong>AnalizadorNotas.kt · 658 e ImprimirPDF.kt · 648.</strong> Separar lectura, reconocimiento, resolución y resumen. Construir un modelo de informe desde las mismas reglas de Avance. Aislar paginación y dibujo Android.</li>
+<li><strong>MainActivity.kt · 580, SesionApp y ControlV.</strong> Mantener en Activity el ciclo de vida y montaje. Mover la fábrica al ensamblaje de app. Migrar las acciones de ControlV de forma gradual según la tabla de MVVM. Conservar la coordinación de sesión que ya funciona. Sacar Context, Toast, Uri y Log del núcleo de aplicación. No simular un ProgramaM vacío durante la carga.</li>
+</ul>
+<h3 id="solid-aplicado-a-decisiones-verificables">SOLID aplicado a decisiones verificables</h3>
+<table>
+
+<thead>
+<tr class="header">
+<th>Principio</th>
+<th>Aplicación</th>
+<th>Comprobación</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Principio">S · Responsabilidad única</td>
+<td data-title="Aplicación">Separar lectura de PDF, aplicación de notas y composición del informe.</td>
+<td data-title="Comprobación">Cambiar diseño del informe sin editar el analizador.</td>
+</tr>
+<tr class="even">
+<td data-title="Principio">O · Abierto a extensión</td>
+<td data-title="Aplicación">Definir catálogo de paletas con identificador, etiqueta, muestras y esquemas. Mantener selección exhaustiva.</td>
+<td data-title="Comprobación">Añadir una paleta sin tocar perfil ni fórmulas.</td>
+</tr>
+<tr class="odd">
+<td data-title="Principio">L · Sustitución</td>
+<td data-title="Aplicación">Almacenes reales y de prueba distinguen ausencia, corrupción y fallo de escritura.</td>
+<td data-title="Comprobación">Ejecutar la misma batería de contratos para ambos.</td>
+</tr>
+<tr class="even">
+<td data-title="Principio">I · Interfaces pequeñas</td>
+<td data-title="Aplicación">Separar leer tabulado, descargar original, leer catálogos y generar informe.</td>
+<td data-title="Comprobación">El panel de PDF funciona sin conocer el motor de notas.</td>
+</tr>
+<tr class="odd">
+<td data-title="Principio">D · Inversión</td>
+<td data-title="Aplicación">DocumentosAcademicos deja de construir su flujo sobre cuatro clases concretas de datos.</td>
+<td data-title="Comprobación">Probar la coordinación en JVM con un destino que falla y sin Context.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Estado y persistencia.</strong> Un único origen observable por recurso. Mantener preferencias del dispositivo separadas del perfil académico. Usar identificador estable local y versión de modificación para invalidar propuestas antiguas. Mantener el formato anterior como lector de transición. No introducir una base de datos ni un contenedor de inyección adicional sin una necesidad medida. El primer paso puede usar inyección por constructor.</p>
+<h2 id="reutilizacion">06 / Reutilización y optimización</h2>
+<p><strong>Primera extracción recomendada para el dominio.</strong> Unificar la interpretación de notas. Las cuatro pantallas de edición deben producir el mismo resultado para la misma entrada, incluso si una permite editar créditos y otra únicamente el semestre. Para conservar el comportamiento de las versiones anteriores, separar la extracción mecánica de la corrección de entradas inválidas en dos cambios revisables.</p>
+<h3 id="inventario-de-duplicaciones-y-responsabilidades">Inventario de duplicaciones y responsabilidades</h3>
+<table>
+
+<thead>
+<tr class="header">
+<th>Lugar comprobado</th>
+<th>Decisión y propietario</th>
+<th>Prueba para retirar la repetición</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Lugar comprobado">PantallaPensum.kt 1216 y 1641, PantallaPracticas.kt 961, PantallaAvance.kt 808</td>
+<td data-title="Decisión y propietario">Cuatro bloques interpretan CU, EX y AP con y sin puntos. Unificar equivalencias en el núcleo académico. El estado de edición conserva texto parcial, marca y error. Usar NotaImportada y EdicionMateria ya existentes para guardar.</td>
+<td data-title="Prueba para retirar la repetición">Ejecutar la misma tabla de entradas en los cuatro formularios. Verificar que el cambio de marca a número limpia la marca y que cancelar mantiene el original.</td>
+</tr>
+<tr class="even">
+<td data-title="Lugar comprobado">PantallaPracticas.kt 677 y 888, PantallaAvance.kt 492 y 735</td>
+<td data-title="Decisión y propietario">Separar el contenedor de detalle y edición, reutilizar campo de nota y acciones. Conservar reglas de idioma y prácticas junto a su función. Compartir el editor académico en un paquete de presentación con pruebas propias.</td>
+<td data-title="Prueba para retirar la repetición">Editar un idioma eximido y una práctica con nota numérica. Los permisos de edición y los créditos de cada caso se mantienen.</td>
+</tr>
+<tr class="odd">
+<td data-title="Lugar comprobado">ProgramaM.kt 366–394</td>
+<td data-title="Decisión y propietario">Extraer el cálculo ponderado puro para los promedios general y semestral. Mantener separada la selección por semestre. Conservar aprobadas numéricas, exclusión de marcas y tratamiento actual de extracurriculares.</td>
+<td data-title="Prueba para retirar la repetición">Con 4,0 de tres créditos y 5,0 de dos, el resultado es 4,4. Añadir una marca sin alterar el promedio. Probar cero créditos y separar dos semestres.</td>
+</tr>
+<tr class="even">
+<td data-title="Lugar comprobado">ProgramaM.kt 134 y 294, BusquedaPensum.kt 12</td>
+<td data-title="Decisión y propietario">Compartir solo la eliminación de marcas Unicode si hay equivalencia comprobada. El tratamiento de puntuación, espacios, códigos y búsqueda parcial cambia por caso de uso.</td>
+<td data-title="Prueba para retirar la repetición">Probar «Psicología», mayúsculas, dobles espacios, códigos con guion y nombres parecidos. Ninguna búsqueda flexible debe conceder créditos por sí sola.</td>
+</tr>
+<tr class="odd">
+<td data-title="Lugar comprobado">AgrupacionHorario.kt y PantallaEditar.kt 2509</td>
+<td data-title="Decisión y propietario">Unificar nombres de día completos y abreviados en presentación. Mantener normalización de entradas en RepositorioHorarios y orden semanal en HorarioAcademico.</td>
+<td data-title="Prueba para retirar la repetición">Comparar fila, detalle y lectura accesible de los siete días. Definir «Día sin definir» para vacío y conservar códigos desconocidos.</td>
+</tr>
+<tr class="even">
+<td data-title="Lugar comprobado">ProgramaM.kt 488–515, PantallaAvance.kt 147, 261 y 316, PantallaEditar.kt 744–745, ImprimirPDF.kt 622–623</td>
+<td data-title="Decisión y propietario">Ampliar el resumen de avance ya existente. Calcular totales por área una vez por versión del perfil y derivar créditos, faltantes y porcentaje. Mantener formatos de pantalla e informe separados.</td>
+<td data-title="Prueba para retirar la repetición">Un mismo perfil produce los mismos valores base. Probar 99,96 % para que redondear en PDF no comunique titulación ni cambie la regla de grado.</td>
+</tr>
+<tr class="odd">
+<td data-title="Lugar comprobado">Type.kt, TipografiaCompacta.kt y EstiloGui.kt</td>
+<td data-title="Decisión y propietario">Consolidar roles en diseño, mantener alias temporales hasta migrar consumidores. Dejar geometría específica en cada pantalla.</td>
+<td data-title="Prueba para retirar la repetición">Capturas con fuentes normales y ampliadas. Mantener la segunda columna del horario y conservar tablas legibles.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Qué conservar separado.</strong> Un PDF importado, un informe generado y un adjunto de tarea comparten operaciones de archivo, pero tienen distinta propiedad, vigencia y eliminación. Compartir la escritura segura del destino donde corresponda. Mantener tres casos de uso con nombres y reglas propios. La misma separación aplica al color elegido y la línea profesional.</p>
+<h3 id="contrato-de-entrada-de-notas">Contrato de entrada de notas</h3>
+<ul>
+<li><strong>Durante la escritura</strong>, permitir estados parciales como «4,» y «C.». No modificar la asignatura hasta confirmar. Preservar borrador al mostrar un error.</li>
+<li><strong>Al guardar</strong>, aceptar un separador decimal de coma o punto, comprobar número finito entre 0 y 5 y resolver las marcas admitidas con la convención actual. «4,5» y «4.5» deben representar el mismo valor. Rechazar «4,5.0», «abc», «NaN» y valores fuera de rango. No convertir una entrada inválida en la nota anterior.</li>
+<li><strong>Al vaciar</strong>, distinguir conservar, quitar calificación e introducir cero. Documentar la semántica vigente de Asignatura.cambiarNota antes de modificarla. Una nueva distinción persistente entre cero y ausencia requeriría una migración independiente.</li>
+<li><strong>Al aplicar</strong>, reutilizar Estudiante.editarMateria como última validación. Conservar los controles de códigos repetidos, identidad de la materia y exenciones. Si el perfil cambió mientras se editaba, pedir recarga del detalle sin escribir sobre la nueva versión.</li>
+<li><strong>En SIRA</strong>, compartir el significado de las marcas verificadas, manteniendo separada la extracción posicional de glifos y las correcciones propias del PDF.</li>
+</ul>
+<h3 id="rendimiento-con-evidencia">Rendimiento con evidencia</h3>
+<table>
+
+<thead>
+<tr class="header">
+<th>Hipótesis</th>
+<th>Medición comparable</th>
+<th>Cambio condicionado al resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Hipótesis">Avance recorre varias veces las asignaturas</td>
+<td data-title="Medición comparable">Contar llamadas por versión al abrir Inicio, entrar en Avance y alternar tema. PantallaAvance ya usa remember(programa).</td>
+<td data-title="Cambio condicionado al resultado">Reutilizar el resumen inmutable entre consumidores si las llamadas adicionales cuestan tiempo. Invalidar con cada edición, restauración o importación.</td>
+</tr>
+<tr class="even">
+<td data-title="Hipótesis">Buscar en el pénsum repite normalización en cada pulsación</td>
+<td data-title="Medición comparable">Medir de pulsación a resultado con consulta vacía, corta y de varias palabras. Comparar el mismo conjunto de filas visibles.</td>
+<td data-title="Cambio condicionado al resultado">Precalcular claves de búsqueda por versión si mejora latencia. Invalidar tras editar nombre, código o filtros. Preservar el orden por semestre.</td>
+</tr>
+<tr class="odd">
+<td data-title="Hipótesis">La agenda vuelve a agrupar o formatear al recomponer</td>
+<td data-title="Medición comparable">Medir con 0, 50 y 500 tareas ficticias al cambiar día, abrir detalle y alternar tema.</td>
+<td data-title="Cambio condicionado al resultado">Derivar grupos por lista, fecha y filtro. Usar claves estables y carga visual diferida solo donde la traza muestre coste. No guardar una segunda lista persistente.</td>
+</tr>
+<tr class="even">
+<td data-title="Hipótesis">El PDF aumenta memoria máxima</td>
+<td data-title="Medición comparable">Medir lectura, análisis, confirmación y descarga por separado en tres tamaños de documento. Registrar pico de memoria y cancelación.</td>
+<td data-title="Cambio condicionado al resultado">Copiar por bloques, evitar otra copia completa en memoria y liberar recursos de cada intento. Verificar integridad y limpieza tras error.</td>
+</tr>
+<tr class="odd">
+<td data-title="Hipótesis">Demasiados módulos ralentizan el desarrollo</td>
+<td data-title="Medición comparable">Comparar compilación limpia e incremental al cambiar un color, una regla y una pantalla. Revisar módulos recompilados.</td>
+<td data-title="Cambio condicionado al resultado">Ajustar visibilidad de dependencias. Mantener paquetes juntos si se modifican siempre a la vez y separarlos no aporta aislamiento.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Protocolo.</strong> Fijar dispositivo, perfil de prueba, variante optimizada, estado térmico y condiciones de inicio. Separar arranques fríos de recorridos en caliente. Como punto de partida, hacer cinco calentamientos y treinta repeticiones para recorridos breves. Guardar registros base y posteriores, mediana, percentil 95 y memoria máxima. Repetir si hay dispersión alta. Aceptar una optimización cuando la mejora supera la variación entre ejecuciones y no empeora una ruta crítica. No atribuir ahorro de memoria o velocidad a una reducción de líneas.</p>
+<h2 id="extension">07 / Extender sin romper funciones existentes</h2>
+<h3 id="límites-prácticos-de-clean-architecture">Límites prácticos de Clean Architecture</h3>
+<ol type="1">
+<li><strong>Dominio.</strong> Define qué significa aprobar, qué cuenta para créditos y cómo se resuelve un horario. Las reglas puras se prueban en JVM. Un campo nuevo de presentación no cambia el formato almacenado.</li>
+<li><strong>Aplicación.</strong> Coordina acciones como editar una materia, confirmar SIRA y descargar el original. Define el contrato que necesita de archivos, tiempo y persistencia. Conservar la operación de perfil y referencia al PDF bajo una única autoridad de escritura.</li>
+<li><strong>Adaptadores.</strong> Traducen entre modelos de archivo, modelos académicos y estado de pantalla. Los errores técnicos se convierten en resultados distinguibles. Ningún caso de uso recibe texto de interfaz, Context, Uri ni objetos de Compose.</li>
+<li><strong>Plataforma.</strong> Android resuelve permisos, selección y destinos. La raíz de composición inyecta adaptadores. Cada pantalla observa su estado y comunica intenciones. Estado temporal, datos persistentes y eventos de una sola vez se prueban por separado.</li>
+</ol>
+<p><strong>Prueba de dependencias.</strong> Verificar el grafo Gradle y los imports entre paquetes en cada revisión. Fallar si dominio importa presentación, aplicación depende de una implementación de datos, diseño incluye reglas académicas o una función depende directamente de otra. Mientras existan dependencias antiguas, registrar excepciones concretas, impedir nuevas y retirarlas al migrar. Para pruebas entre módulos, compartir datos ficticios y contratos, sin exportar detalles internos de producción.</p>
+<h3 id="simulaciones-de-ampliación">Simulaciones de ampliación</h3>
+<table>
+
+<thead>
+<tr class="header">
+<th>Cambio futuro</th>
+<th>Qué debería tocar</th>
+<th>Qué permanece estable</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Cambio futuro">Séptima paleta</td>
+<td data-title="Qué debería tocar">Definición, registro, resolución, muestra y pruebas de contraste.</td>
+<td data-title="Qué permanece estable">Perfil, créditos, horario y tablas de datos. Los identificadores anteriores se resuelven igual.</td>
+</tr>
+<tr class="even">
+<td data-title="Cambio futuro">Nuevo formato de tabulado</td>
+<td data-title="Qué debería tocar">Lector alternativo que produce la propuesta común, detección de formato y archivos de prueba.</td>
+<td data-title="Qué permanece estable">Revisión, confirmación, almacenamiento del original y resultados del formato anterior.</td>
+</tr>
+<tr class="odd">
+<td data-title="Cambio futuro">Nueva regla de créditos</td>
+<td data-title="Qué debería tocar">Política académica, vigencia y casos de referencia de los planes afectados.</td>
+<td data-title="Qué permanece estable">Controles visuales y cálculo de planes históricos. Inicio, Avance e informe leen el mismo resultado.</td>
+</tr>
+<tr class="even">
+<td data-title="Cambio futuro">Nuevo destino de exportación</td>
+<td data-title="Qué debería tocar">Adaptador del contrato de salida y selector de destino.</td>
+<td data-title="Qué permanece estable">Extracción de notas, PDF original y presentación de resultados académicos.</td>
+</tr>
+<tr class="odd">
+<td data-title="Cambio futuro">Nueva pantalla de resumen</td>
+<td data-title="Qué debería tocar">Ruta, estado de lectura y componentes existentes.</td>
+<td data-title="Qué permanece estable">Almacenamiento, fórmulas y flujo de edición. Una consulta de lectura no obtiene acceso a borrado.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="reglas-de-mantenimiento">Reglas de mantenimiento</h3>
+<ul>
+<li><strong>DRY y cohesión.</strong> Una regla que debe cambiar al mismo tiempo tiene un propietario. Compartir por significado y contrato. Las coincidencias de aspecto o de unas líneas justifican revisión, no una abstracción automática.</li>
+<li><strong>KISS y YAGNI.</strong> Preferir una función pura para una transformación simple. Crear una interfaz en un límite externo, cuando haya sustitución real o sea necesario comprobar un contrato. Evitar clases base de pantallas, repositorios universales y utilidades sin responsabilidad definida.</li>
+<li><strong>Composición y mínimo conocimiento.</strong> La UI recibe datos preparados y acciones concretas. Sustituir recorridos como viewModel.sesion.perfil por una entrada del caso de uso durante la migración. Mantener tipos internos y colecciones inmutables en los límites.</li>
+<li><strong>Cambios compatibles.</strong> Caracterizar el comportamiento anterior, extraer sin cambiar resultados, migrar consumidores uno por uno y retirar el código antiguo después de comprobar referencias. Registrar los cambios de comportamiento en revisiones distintas con prueba que reproduce el problema original.</li>
+<li><strong>Código sin uso.</strong> Revisar avisos de lint, búsquedas de referencias, recursos XML, manifiesto, serialización y compilación optimizada antes de eliminar símbolos o recursos. Separar código legado, muestras, pruebas y distribución. No borrar por una búsqueda textual vacía.</li>
+<li><strong>Calidad de interfaz.</strong> Revisar estados cargando, vacío, listo, error, sin conexión y recuperación donde correspondan. Unificar etiquetas y acciones con recursos de texto, plurales y lectura accesible. Evitar que una animación, una rotación o un fallo borren lo escrito.</li>
+</ul>
+<h3 id="condición-para-aprobar-cada-extracción">Condición para aprobar cada extracción</h3>
+<p>La revisión debe mostrar la regla que queda centralizada, sus consumidores migrados, los archivos retirados, la prueba que impide una regresión y cómo deshacer el cambio. El registro de deuda debe distinguir duplicación intencional, deuda pendiente y código consolidado. Una extensión está bien aislada cuando un caso de ampliación de la tabla se resuelve dentro de sus límites y los recorridos anteriores siguen pasando.</p>
+<h2 id="pantallas">08 / Dirección visual por pantalla</h2>
+<p><strong>Jerarquía compacta.</strong> Consolidar Type.kt, TipografiaCompacta, TokensVisuales y EstiloGui por roles. Partir de título de pantalla de 21 sp, módulo de 15, fila de 14, cuerpo de 13, detalle de 12 y etiqueta breve de 11. Conservar 12 sp en tablas. Reservar cifras de 24–27 sp para un único indicador prioritario. Sin escalado forzado. Márgenes generales de 12–16 dp, separación de módulos de 8–12 dp e interiores de 4–8 dp. Limitar la elevación a elementos flotantes.</p>
+<table>
+
+<thead>
+<tr class="header">
+<th>Superficie</th>
+<th>Cambio de diseño</th>
+<th>Criterio de aceptación</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Superficie">Inicio y perfil</td>
+<td data-title="Cambio de diseño">Resumen de nombre y semestre en dos líneas, ajustes a la derecha, accesos secundarios plegables.</td>
+<td data-title="Criterio de aceptación">El horario se encuentra sin atravesar explicaciones largas.</td>
+</tr>
+<tr class="even">
+<td data-title="Superficie">Navegación</td>
+<td data-title="Cambio de diseño">Conservar las cinco raíces y el historial contextual. Acento e indicador de selección con texto breve.</td>
+<td data-title="Criterio de aceptación">Volver desde un enlace contextual recupera el origen y posición.</td>
+</tr>
+<tr class="odd">
+<td data-title="Superficie">Pénsum</td>
+<td data-title="Cambio de diseño">Encabezado de semestre compacto con créditos alineados. Búsqueda y filtros en una franja adaptable. Alternativa en lista con letra grande.</td>
+<td data-title="Criterio de aceptación">Identificar aprobadas, pendientes y equivalencias sin depender del color ni del zoom.</td>
+</tr>
+<tr class="even">
+<td data-title="Superficie">Avance y consejería</td>
+<td data-title="Cambio de diseño">Un porcentaje principal, barras finas por área, numerador y denominador visibles, requisito pendiente explicado.</td>
+<td data-title="Criterio de aceptación">Cada cifra coincide con el informe del mismo perfil.</td>
+</tr>
+<tr class="odd">
+<td data-title="Superficie">Agenda</td>
+<td data-title="Cambio de diseño">Fecha como separador, tarea en primer nivel, asignatura y adjunto en segundo. Vencidas en grupo identificable.</td>
+<td data-title="Criterio de aceptación">Abrir tarea desde su clase, consultar PDF y volver al mismo día.</td>
+</tr>
+<tr class="even">
+<td data-title="Superficie">Prácticas</td>
+<td data-title="Cambio de diseño">Selector de línea con nombre e indicador, requisitos agrupados por nivel, textos largos bajo detalle.</td>
+<td data-title="Criterio de aceptación">Cambiar paleta no altera la línea ni la evaluación.</td>
+</tr>
+<tr class="odd">
+<td data-title="Superficie">Trabajo de grado</td>
+<td data-title="Cambio de diseño">Ruta por etapas, estado y requisito pendiente. Reglamento y guía con índice y sección recordada.</td>
+<td data-title="Criterio de aceptación">Regresar a la misma sección desde el detalle.</td>
+</tr>
+<tr class="even">
+<td data-title="Superficie">Bienestar y directorio</td>
+<td data-title="Cambio de diseño">Filas por servicio, horario y acción con icono rotulado.</td>
+<td data-title="Criterio de aceptación">Contenido largo crece sin tapar el contacto.</td>
+</tr>
+<tr class="odd">
+<td data-title="Superficie">Importación y respaldo</td>
+<td data-title="Cambio de diseño">Explicar por separado original SIRA, reporte generado y JSON. Resumen de cambios antes de decisiones ambiguas.</td>
+<td data-title="Criterio de aceptación">Cada acción indica qué guarda, dónde y qué reemplaza.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Acabado transversal.</strong> Sustituir colores literales como los de CandidatoGradoGui por roles de éxito, advertencia y error. Una superficie por grupo, separadores tenues, radios de 12–16 dp, familia de iconos coherente y áreas táctiles de al menos 48 dp aunque el icono mida 18–20 dp. Animar expansión y cambios de estado en 150–200 ms si el sistema permite movimiento. Reservar confirmaciones para reemplazo y borrado. Priorizar mensajes junto al problema y conservar el formulario al fallar.</p>
+<h2 id="ejecucion">09 / Orden de ejecución</h2>
+<p>Aplicar a cada fase los controles de la sección 00. Cada fila es una entrega revisable. Cerrar pruebas y restauración antes de avanzar. Los cambios visuales y de almacenamiento deben quedar en revisiones separadas.</p>
+<table>
+
+<thead>
+<tr class="header">
+<th>Fase</th>
+<th>Trabajo en orden</th>
+<th>Condición de cierre</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Fase">0 · Base</td>
+<td data-title="Trabajo en orden">Compilar la versión recibida, ejecutar pruebas, capturar pantallas y preparar perfiles ficticios de referencia. Registrar tiempos de arranque, importación, memoria y desplazamiento.</td>
+<td data-title="Condición de cierre">Resultados reproducibles. Separar fallos previos de regresiones.</td>
+</tr>
+<tr class="even">
+<td data-title="Fase">1 · Horario visual</td>
+<td data-title="Trabajo en orden">Modificar solo la columna del día y sus pruebas. Comparar los tres tamaños de ancho.</td>
+<td data-title="Condición de cierre">Segunda columna intacta, día legible y conteo accesible. Reversión local del bloque.</td>
+</tr>
+<tr class="odd">
+<td data-title="Fase">2 · Contratos y PDF</td>
+<td data-title="Trabajo en orden">Extraer contratos mínimos de documentos y almacenamiento. Introducir perfil versionado, copia privada, panel y descarga.</td>
+<td data-title="Condición de cierre">Superar todos los casos de la sección 02. Recuperar copia anterior ante interrupción.</td>
+</tr>
+<tr class="even">
+<td data-title="Fase">3 · Integridad</td>
+<td data-title="Trabajo en orden">Resolver incidencias 01–08, 14 y 19 por recurso. Extraer el intérprete de notas y migrar los cuatro editores. Separar errores, pendientes y ausencia.</td>
+<td data-title="Condición de cierre">Catálogo conciliado, adjuntos operables, sin cruces de perfil ni pérdidas silenciosas.</td>
+</tr>
+<tr class="odd">
+<td data-title="Fase">4 · Diseño y temas</td>
+<td data-title="Trabajo en orden">Extraer :core:diseno sin cambios visuales. Después implementar el selector y la migración de preferencias. Conservar las paletas.</td>
+<td data-title="Condición de cierre">Doce combinaciones visuales verificadas y retorno a Sistema sin modificar datos académicos.</td>
+</tr>
+<tr class="even">
+<td data-title="Fase">5 · MVVM y paquetes</td>
+<td data-title="Trabajo en orden">Migrar primero el guardado de Agenda. Mantener Horario como componente de Inicio. Revisar perfil y SIRA antes de añadir otro ViewModel.</td>
+<td data-title="Condición de cierre">Completar las pruebas de presentación de la sección 05. Conservar los flujos Inicio → clase → tarea y SIRA con una sola escritura por operación.</td>
+</tr>
+<tr class="odd">
+<td data-title="Fase">6 · Dominio y pantallas</td>
+<td data-title="Trabajo en orden">Consolidar promedios y resumen de avance según la sección 06. Dividir ProgramaM con pruebas comparativas. Migrar pénsum, avance, prácticas y grado uno a uno.</td>
+<td data-title="Condición de cierre">Igualdad de cálculos, navegación y reportes para los perfiles de referencia.</td>
+</tr>
+<tr class="even">
+<td data-title="Fase">7 · Candidata</td>
+<td data-title="Trabajo en orden">Ensayar una extensión de la sección 07, cerrar hallazgos restantes, depurar artefactos, verificar versión optimizada y actualización desde Agua.</td>
+<td data-title="Condición de cierre">Sin P1 abiertos, sin diferencias funcionales imprevistas, sin regresiones de accesibilidad, recuperación ensayada y paquete trazable.</td>
+</tr>
+<tr class="odd">
+<td data-title="Fase">8 · Documentación y publicación</td>
+<td data-title="Trabajo en orden">Consolidar docs y crear el sitio de la sección 11. Publicar primero la política, actualizar Play y activar la portada.</td>
+<td data-title="Condición de cierre">R15 completo, enlaces verificados y entrega documental coherente con la versión final.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reversión.</strong> Conservar copia previa durante la migración y comprobar su lectura antes de activar el nuevo formato. Separar activación de UI del cambio de datos. Si falla la nueva interfaz, recuperar la anterior manteniendo el lector compatible. No instalar una versión antigua que ignore datos nuevos sin preparar primero una exportación compatible. Documentar el alcance del respaldo antes de cada cambio de esquema.</p>
+<h2 id="validacion">10 / Verificación y alcance</h2>
+<ul>
+<li><strong>Inventario estático.</strong> 44 archivos de pruebas locales en app, 11 en el núcleo y 20 instrumentados. Se contaron 288, 68 y 44 apariciones de <span class="citation" data-cites="Test">@Test</span> respectivamente. Son referencias en el código, no resultados de ejecución. Ampliar HorariosGuiTest, AgrupacionHorarioTest, RepositorioHorariosTest, PerfilAcademicoTest, ImportacionInstrumentedTest y las pruebas existentes de temas.</li>
+<li><strong>Automatización.</strong> En cada revisión ejecutar :core:academico:test, :app:testDebugUnitTest, :app:lintDebug y :app:assembleDebug. Desde la fase 4 añadir :core:diseno:testDebugUnitTest, :core:diseno:lintDebug y :core:diseno:assembleDebug. Ejecutar las pruebas instrumentadas de diseño al trasladarlas. Ejecutar :app:connectedDebugAndroidTest en emuladores y comprobar una compilación de distribución con reducción de código. No se encontró un flujo en .github/workflows dentro del ZIP.</li>
+<li><strong>Matriz visual.</strong> 320, 360 y 412 dp, más tableta de 600 dp. Fuentes al 100, 130 y 200 %. Claro y oscuro en las seis paletas. En horario probar Mié y Sáb, varias sesiones, aula larga, ausencia de salón y clase con nombre extenso. Comparar la segunda columna con ancho equivalente. Verificar lectura de día, hora, lugar y acción con TalkBack. Objetivo de contraste de 4,5 a 1 para texto habitual.</li>
+<li><strong>Matriz de compatibilidad.</strong> API 24, 28, 29 y 37. Instalación limpia y actualización con perfil, agenda y preferencias anteriores. Probar pérdida de conexión, reapertura, almacenamiento lleno y cierre durante escritura. En SIRA verificar tanto aplicación automática como revisión manual.</li>
+<li><strong>Regresión académica.</strong> Perfil vacío, semestre manual, nota especial, curso repetido, grupo GR01 frente a 01, electivas, inglés, español, deporte, Constitución, prácticas y grado. Comparar antes y después créditos, promedio, matrícula, requisitos y resumen PDF. Aprobar por separado cualquier corrección funcional intencional.</li>
+<li><strong>Rendimiento.</strong> Repetir las mismas operaciones en el mismo dispositivo y compilación equivalente. Comparar mediana y percentil 95 de tiempos y memoria máxima. Investigar retrocesos antes de fusionar. No atribuir mejoras a la modularización sin mediciones.</li>
+</ul>
+<h2 id="documentacion">11 / Cierre documental y sitio web</h2>
+<p><strong>Fase 8 · Última entrega antes de publicar.</strong> Actualizar la documentación a partir de la versión que superó la fase 7. Contrastar cada función con el producto, sus pruebas y la compilación de distribución. Durante las fases anteriores registrar decisiones y cambios en la matriz de regresión. Al cierre convertirlos en documentación actual, sin trasladar al sitio promesas de este plan ni resultados de pruebas antiguas.</p>
+<p><strong>Aviso para Google Play.</strong> La política comparte hoy el archivo docs/index.html con la descarga. El README enlaza la raíz de GitHub Pages. Con la nueva portada, la dirección prevista para la política será <strong>https://nehreah.github.io/PsicoRuta/privacidad.html</strong>. Si Play Console apunta a la raíz, a index.html o a otra dirección que deje de mostrar la política, hay que cambiar ese campo por la nueva URL una vez publicada y comprobada. No se ha consultado la configuración privada de Play Console.</p>
+<h3 id="páginas-públicas-de-la-raíz-de-docs">Páginas públicas de la raíz de docs</h3>
+<table>
+
+<thead>
+<tr class="header">
+<th>Archivo</th>
+<th>Contenido y propósito</th>
+<th>Comprobación</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Archivo">index.html</td>
+<td data-title="Contenido y propósito">Portada de PsicoRuta UV. Explicar a quién ayuda, cómo consultar el avance y cómo organizar el semestre. Mostrar la motivación social del autor, capturas reales con datos ficticios y acceso a guía, descarga, código fuente, contacto y páginas legales.</td>
+<td data-title="Comprobación">En el primer bloque se entiende para quién es y cómo empezar. Conservar el ancla #descarga y un enlace visible a Privacidad desde el inicio.</td>
+</tr>
+<tr class="even">
+<td data-title="Archivo">guia.html</td>
+<td data-title="Contenido y propósito">Guía de uso por tareas. Primer inicio, PDF de SIRA, notas, pénsum, horario, agenda, prácticas, grado, temas, respaldo y recuperación. Incorporar bienestar y preguntas frecuentes.</td>
+<td data-title="Comprobación">Cada paso reproduce la etiqueta y ruta de la versión publicada. Distinguir descargar el original, generar informe y exportar perfil.</td>
+</tr>
+<tr class="odd">
+<td data-title="Archivo">privacidad.html</td>
+<td data-title="Contenido y propósito">Página exclusiva de la política revisada, íntegra en HTML, con fecha efectiva, alcance, responsable y canal de contacto confirmado.</td>
+<td data-title="Comprobación">Lectura directa sin inicio de sesión, ventanas obligatorias, descarga, restricciones regionales ni dependencia de JavaScript.</td>
+</tr>
+<tr class="even">
+<td data-title="Archivo">eula.html</td>
+<td data-title="Contenido y propósito">Licencia de usuario final. Explicar versión aplicable, derechos de uso, estudio, modificación y distribución, acceso al código correspondiente, avisos, dependencias, garantías y enlace al texto íntegro.</td>
+<td data-title="Comprobación">Validar la licencia real y los derechos de terceros. No introducir limitaciones adicionales incompatibles ni condicionar el uso a un acuerdo contradictorio.</td>
+</tr>
+<tr class="odd">
+<td data-title="Archivo">terminos.html</td>
+<td data-title="Contenido y propósito">Términos y condiciones de uso del sitio y la aplicación. Alcance educativo, independencia institucional, verificación de datos con fuentes oficiales, responsabilidad sobre documentos, enlaces externos, soporte, cambios y vigencia.</td>
+<td data-title="Comprobación">Distinguir las condiciones del servicio de la licencia del software y de la política de datos. Revisar coherencia y aplicabilidad antes de publicar.</td>
+</tr>
+<tr class="even">
+<td data-title="Archivo">README.md</td>
+<td data-title="Contenido y propósito">Índice para mantener el sitio. Describir carpetas, páginas, publicación, pruebas de enlaces, revisión de privacidad y ubicación de la documentación técnica.</td>
+<td data-title="Comprobación">Todos los destinos existen y cada tema tiene una fuente principal.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="texto-propuesto-para-la-portada">Texto propuesto para la portada</h3>
+<blockquote>
+<p><strong>PsicoRuta UV</strong><br />
+<strong>Tu semestre, tus decisiones.</strong></p>
+<p>Consulta las materias que has aprobado, los créditos que te faltan y los requisitos para avanzar. Reúne tu horario y tus tareas en un mismo lugar y revisa tu información académica aunque estés sin conexión.</p>
+<p><strong>Por qué creé PsicoRuta</strong></p>
+<p>Creé PsicoRuta por mi amor a la transformación social. Creo que entender cómo avanzar en la universidad no debería depender de tener a quién preguntarle. A veces, saber qué materia falta o qué requisito sigue cambia la manera de planear un semestre.</p>
+<p>Quise poner la psicología y el desarrollo de software al servicio de una necesidad cotidiana de la comunidad estudiantil. Mi propósito es que cada estudiante tenga más autonomía para decidir sobre su formación y que otras personas puedan estudiar, mejorar y compartir esta herramienta.</p>
+</blockquote>
+<p><strong>Recorrido visual.</strong> Encabezado compacto con identidad de la app, «Ver guía» y «Descargar». Después, tres ejemplos con capturas verificadas de avance, horario y requisitos. Continuar con la motivación personal, privacidad local, instalación y pie común con las páginas legales. Presentar la independencia de la Universidad del Valle cerca de la descripción y distinguir canales de instalación. Mostrar la versión real junto a la descarga. Evitar testimonios, cifras de impacto y vínculos de tienda sin verificar.</p>
+<p><strong>Diseño común.</strong> Portada adaptable, lectura en una columna en móvil, navegación por teclado, foco visible, enlace para saltar al contenido y modo oscuro del sistema. Usar la identidad visual de PsicoRuta, imágenes comprimidas con texto alternativo y CSS compartido. Mantener legibles los textos legales con índice de secciones y ancho de lectura moderado. Usar rutas relativas compatibles con el prefijo /PsicoRuta/. El sitio debe seguir siendo navegable con los scripts desactivados.</p>
+<h3 id="organización-y-consolidación-de-los-69-archivos-actuales">Organización y consolidación de los 69 archivos actuales</h3>
+<p>El ZIP contiene 15 archivos directamente en docs y 41 dentro de rediseno_integral. La raíz final de docs tendrá <strong>únicamente los cinco HTML anteriores y README.md</strong>. Los recursos, descargas, guías técnicas y comprobaciones se guardan en subcarpetas. Esta restricción corresponde a docs. El README principal y LICENSE permanecen en la raíz del repositorio.</p>
+<table>
+
+<thead>
+<tr class="header">
+<th>Origen en el ZIP</th>
+<th>Destino dentro de docs</th>
+<th>Tratamiento</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-title="Origen en el ZIP">index.html y PsicoRuta.apk</td>
+<td data-title="Destino dentro de docs">Páginas anteriores y descargas/PsicoRuta.apk</td>
+<td data-title="Tratamiento">Separar portada y política. Conservar la descarga directa si sigue vigente, verificar firma, versión y compatibilidad. Actualizar la URL raw y todos los botones.</td>
+</tr>
+<tr class="even">
+<td data-title="Origen en el ZIP">Estilos incrustados y nuevos recursos</td>
+<td data-title="Destino dentro de docs">recursos/css/sitio.css, recursos/imagenes/ y recursos/iconos/</td>
+<td data-title="Tratamiento">Compartir estilos y recursos, evitar copias por página. Añadir scripts solo si aportan una función necesaria.</td>
+</tr>
+<tr class="odd">
+<td data-title="Origen en el ZIP">ARQUITECTURA.md, cambios_horario, cambios_actualizaciones y partes técnicas de los otros manuales</td>
+<td data-title="Destino dentro de docs">tecnica/arquitectura.md</td>
+<td data-title="Tratamiento">Documentar los tres módulos, la propiedad del estado, la navegación y los recorridos MVVM reales. Incluir un ejemplo de lectura y otro de escritura con sus pruebas. Enlazar las reglas y el proceso de publicación en lugar de repetirlos.</td>
+</tr>
+<tr class="even">
+<td data-title="Origen en el ZIP">IMPORTACION_IDENTIDAD_SIRA.md, FUSION_VISUAL_SIRA_INGLES.md, CORRECCION_PDF_REAL_SIRA.md y cambios_semestre_sira</td>
+<td data-title="Destino dentro de docs">tecnica/reglas-academicas.md</td>
+<td data-title="Tratamiento">Consolidar matrícula, identidad, equivalencias, idiomas, notas y casos límite en un documento con referencia a sus pruebas. Llevar instrucciones para estudiantes a guia.html.</td>
+</tr>
+<tr class="odd">
+<td data-title="Origen en el ZIP">GUIA_PEDAGOGICA_TRABAJO_GRADO.md, ETAPAS_TRABAJO_GRADO_RES_60_2019.md, cambios_trabajo_grado, BUSQUEDA_PENSUM.md y SERVICIOS_BIENESTAR.md</td>
+<td data-title="Destino dentro de docs">guia.html y apartados técnicos de reglas-academicas.md</td>
+<td data-title="Tratamiento">Unificar por audiencia. Verificar normativa, contactos y enlaces antes de conservarlos. Mantener la distinción entre explicación pedagógica y requisito formal.</td>
+</tr>
+<tr class="even">
+<td data-title="Origen en el ZIP">REDISENO_VISUAL.md, REDISENO_VISUAL_FASE_2.md y decisiones vigentes de rediseno_integral</td>
+<td data-title="Destino dentro de docs">tecnica/diseno.md</td>
+<td data-title="Tratamiento">Un solo catálogo de tipografía, densidad, paletas, accesibilidad y componentes. Descartar variantes superadas después de comprobar la implementación final.</td>
+</tr>
+<tr class="odd">
+<td data-title="Origen en el ZIP">36 informes de fases, correcciones, PLAN_IMPLEMENTACION_PSICORUTA.md, ACTUALIZACION_ACUMULADA.md y correcciones_etapa_02</td>
+<td data-title="Destino dentro de docs">calidad/regresiones.md y mantenimiento/cambios.md</td>
+<td data-title="Tratamiento">Extraer contratos, pruebas útiles y cambios efectivamente entregados. Retirar instrucciones de aplicar parches antiguos como las de FASE_36_ENTREGA_FINAL.md. Excluir propuestas abandonadas y afirmaciones de pruebas no reproducidas.</td>
+</tr>
+<tr class="even">
+<td data-title="Origen en el ZIP">Diagramas .mmd, .svg y .png de los manuales</td>
+<td data-title="Destino dentro de docs">tecnica/diagramas/</td>
+<td data-title="Tratamiento">Verificar cada relación contra el código. Mantener una fuente editable y una representación web solo si se usa. Quitar duplicados y gráficos desactualizados.</td>
+</tr>
+<tr class="odd">
+<td data-title="Origen en el ZIP">BASELINE_PROTEGIDA.sha256, ENTREGA_FINAL.sha256 y MANIFIESTO_FINAL.tsv</td>
+<td data-title="Destino dentro de docs">calidad/evidencias/</td>
+<td data-title="Tratamiento">Preservar en control de versiones la evidencia de la entrega correspondiente. Publicar únicamente evidencias vigentes y saneadas. Nunca reutilizar hashes históricos como comprobación de una nueva entrega.</td>
+</tr>
+<tr class="even">
+<td data-title="Origen en el ZIP">Revisión articulo.odt</td>
+<td data-title="Destino dentro de docs">Decisión documentada en el inventario</td>
+<td data-title="Tratamiento">Revisar autoría, contenido, comentarios y pertinencia antes de exponerlo. Si aporta información vigente, incorporarla al documento temático. Si es material editorial ajeno al producto, conservar el original fuera del sitio con respaldo antes de retirarlo.</td>
+</tr>
+<tr class="odd">
+<td data-title="Origen en el ZIP">PUBLICAR_EN_PLAY.md de la raíz del repositorio</td>
+<td data-title="Destino dentro de docs">mantenimiento/publicacion.md</td>
+<td data-title="Tratamiento">Centralizar firma, canales, política, comprobaciones y reversión. Actualizar vínculos del README principal y cualquier automatización antes de retirar la guía duplicada. Mantener secretos fuera del sitio.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Procedimiento de limpieza.</strong> Crear primero una referencia recuperable de la versión original. En calidad/inventario.tsv asignar a cada ruta fuente una decisión, destino o motivo de retiro, referencias entrantes y verificación. Recontar los archivos añadidos después del ZIP. Marcar como obsoleto solo lo que contradiga la entrega comprobada o haya quedado sustituido. Evitar repetir en la documentación vigente historias de módulos retirados o funciones que nunca se publicaron. Preservar autoría, licencias, decisiones relevantes e historial real en el control de versiones. Ninguna eliminación se ejecuta sobre un original único sin respaldo.</p>
+<p><strong>Exposición pública.</strong> Tratar todo lo que se incorpore a docs como potencialmente público. Excluir perfiles, notas reales, documentos personales, registros con identificadores, claves, datos de firma privados y material editorial interno. Una subcarpeta sin enlaces no garantiza privacidad.</p>
+<h3 id="revisión-concreta-de-la-política-existente">Revisión concreta de la política existente</h3>
+<p>La política ya explica el perfil, los adjuntos, el almacenamiento local, las exportaciones, la copia JSON, las actualizaciones y el borrado. Conservar estas distinciones. Separar la descarga de la política y sustituir las notas dirigidas al desarrollador por información útil para quien usa PsicoRuta.</p>
+<ul>
+<li><strong>Identidad y versión.</strong> Verificar los campos actuales marcados como pending en el HTML, la identidad que figura en Google Play y el correo de contacto. Informar fecha efectiva y versión cubierta. Evitar atribuir a Agua 11 el almacenamiento del PDF original previsto para una versión posterior.</li>
+<li><strong>Datos y finalidad.</strong> Explicar por categoría qué se lee, para qué se usa, dónde queda, qué terceros pueden acceder, cuánto se conserva y cómo se elimina. Incluir datos opcionales de compañeros, documentos seleccionados, preferencias y archivos exportados.</li>
+<li><strong>PDF de SIRA.</strong> Si se implementa la sección 02, identificar el archivo completo como una nueva copia privada, separada de las notas extraídas. Explicar sustitución tras importación válida, temporales, descarga, borrado y comportamiento al cambiar de perfil. Indicar que el original elegido y las copias descargadas se administran aparte.</li>
+<li><strong>Borrado.</strong> En la versión revisada, restablecer el perfil conserva la agenda y los ajustes. Actualizar la explicación después de probar la versión final. Distinguir eliminar una tarea, quitar un adjunto, borrar el PDF privado, restablecer el perfil, borrar datos desde Android y desinstalar.</li>
+<li><strong>Comprobación técnica.</strong> Revisar el manifiesto combinado y los componentes de la versión publicada, permisos por versión, bibliotecas, copias de Android y accesos de terceros. Sustituir afirmaciones absolutas sobre almacenamiento o conectividad por descripciones verificables. Separar el tratamiento local de la app de las solicitudes al alojamiento web y a enlaces externos.</li>
+<li><strong>Información en la aplicación.</strong> InicioAplicacionGui.kt remite a la ficha de Play. Incluir acceso directo a la política desde el aviso y Configuración, junto a términos y licencia, conservando la opción de consulta posterior. Alinear la ficha, el apartado Seguridad de los datos y el producto final.</li>
+</ul>
+<p><strong>Borrador de la cláusula del PDF para la versión que incorpore esta función</strong></p>
+<blockquote>
+<p>Al importar correctamente un tabulado de SIRA, PsicoRuta guarda en tu dispositivo una copia privada del último PDF aceptado para tu perfil. Así puedes recuperarlo desde Configuración aunque el archivo que seleccionaste ya no esté disponible. Si cancelas la importación o se produce un error, se conserva el documento anterior.</p>
+<p>Puedes eliminar la copia privada sin borrar las notas importadas. Al elegir «Descargar original» se crea otro archivo en el destino que selecciones o en Descargas. Esa copia queda fuera del almacenamiento privado de la aplicación. Para eliminarla debes hacerlo desde el lugar donde la guardaste. El respaldo JSON del perfil no contiene el PDF.</p>
+</blockquote>
+<h3 id="licencia-y-condiciones-antes-de-publicar">Licencia y condiciones antes de publicar</h3>
+<p>El README declara GPLv3. El LICENSE del ZIP tiene 176 líneas y su apartado 12 incluye una obligación de interacción remota que corresponde al contenido de AGPLv3, sección 13. La numeración tampoco coincide con GPLv3. Registrar la discrepancia como bloqueo de la publicación del EULA definitivo. Confirmar la intención del titular y las contribuciones, cotejar la licencia con el texto íntegro aplicable y revisar avisos de terceros. No cambiar unilateralmente la licencia ni copiar el texto abreviado como contrato definitivo. Revisar también la frase del README sobre publicación de toda modificación. El plan no presupone que esté autorizada una relicencia.</p>
+<p>Fuentes de contraste para la revisión: <a href="https://spdx.org/licenses/GPL-3.0-only.html">GPLv3 en SPDX</a> y <a href="https://spdx.org/licenses/AGPL-3.0-only.html">AGPLv3 en SPDX</a>. Estas referencias permiten cotejar textos y no determinan por sí mismas la elección de licencia del proyecto.</p>
+<h3 id="migración-de-enlaces-y-publicación-sin-interrupción">Migración de enlaces y publicación sin interrupción</h3>
+<ol type="1">
+<li><strong>Inventariar los enlaces actuales.</strong> Revisar la ficha real de Play Console, la raíz https://nehreah.github.io/PsicoRuta/, las rutas index.html y #descarga, README.md, PUBLICAR_EN_PLAY.md, enlaces de la app y URL de descarga directa. Registrar destinos externos que no puedan modificarse desde el repositorio.</li>
+<li><strong>Publicar primero la nueva política.</strong> Mantener temporalmente intacta la política de la portada mientras se habilita privacidad.html. Probar en ventana privada y móvil la respuesta correcta, HTTPS, contenido legible sin autenticación y descarga independiente. No retirar la política anterior si falla el nuevo destino.</li>
+<li><strong>Actualizar Google Play.</strong> En Play Console seleccionar PsicoRuta → Contenido de la aplicación → Política de privacidad → Administrar. Si la URL registrada ya no será la política, sustituirla por la dirección validada y guardar. Tramitar la publicación de los cambios pendientes cuando corresponda. Comprobar el enlace de la ficha pública y la coherencia de Seguridad de los datos.</li>
+<li><strong>Activar la portada.</strong> Tras comprobar el cambio en Play, sustituir index.html. Mantener «Política de privacidad» visible arriba y en el pie. Conservar el ancla de descarga, actualizar la ruta del APK en la web y el repositorio y comunicar que las antiguas URL directas de archivo pueden dejar de funcionar. Un ancla HTML no redirige una URL raw anterior.</li>
+<li><strong>Revertir sin interrumpir el acceso.</strong> Si se restaura la portada anterior, conservar operativa privacidad.html mientras haya enlaces publicados a esa ruta. Restaurar archivos y enlaces afectados desde la referencia registrada. Comunicar al responsable la URL final, la URL anterior, la fecha y si queda alguna acción pendiente en Play.</li>
+</ol>
+<p>Referencia operativa de Google Play: <a href="https://support.google.com/googleplay/android-developer/answer/9859455?hl=es-419">Prepara tu app para la revisión</a> y <a href="https://support.google.com/googleplay/android-developer/answer/10144311?hl=es-419">Datos de usuario</a>.</p>
+<h3 id="r15-criterios-de-aceptación-documental">R15 · Criterios de aceptación documental</h3>
+<ul>
+<li>La raíz de docs contiene únicamente README.md y las cinco páginas HTML acordadas. El inventario cubre todos los archivos anteriores y nuevos. Ningún enlace interno, ancla, recurso ni descarga vigente queda roto.</li>
+<li>La navegación común funciona desde cada página, también con teclado y sin scripts. Comprobar a 320, 360, 412 y 1280 px, zoom al 200 %, tema claro y oscuro, sin texto recortado ni desplazamiento lateral involuntario.</li>
+<li>Validar enlaces en local y en GitHub Pages con distinción de mayúsculas y minúsculas. Verificar que cada URL entrega el documento esperado y que el APK corresponde a la versión anunciada. Mantener una comprobación automática de estructura y enlaces en futuras entregas.</li>
+<li>Cada instrucción de la guía se reproduce sobre la app publicada o candidata. Cada declaración de privacidad se coteja con la versión correspondiente y el comportamiento observado. EULA, términos y licencia tienen revisión registrada.</li>
+<li>El cierre documental requiere evidencia de enlaces, capturas sin datos personales, inventario de retiros y estado de Play Console. Si falta acceso a la consola, registrar «pendiente de verificación» y la acción exacta que corresponde al responsable. No marcar como publicada una modificación que solo existe en el repositorio.</li>
+</ul>
+<p><strong>Alcance de la revisión.</strong> PsicoRuta-main(2).zip · versionCode 11 · minSdk 24 · targetSdk 37. Inspección estática de fuentes, configuración, catálogo y pruebas. Sin compilación ni ejecución Android. Las maquetas son ilustrativas. Las medidas y los criterios son objetivos para validar durante la implementación. No se modificó el proyecto.</p>
+</main></html>

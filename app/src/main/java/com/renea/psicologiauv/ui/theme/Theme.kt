@@ -29,24 +29,32 @@ class ControlTema(
 
 val LocalControlTema = staticCompositionLocalOf { ControlTema(false, {}) }
 
-// Una única selección exhaustiva para ambas variantes. No modifica la preferencia guardada.
-internal fun esquemaPorLinea(tipo: TipoLinea, oscuro: Boolean): ColorScheme = when (tipo) {
-    TipoLinea.ORGANIZACIONAL -> PaletaOrganizacional.esquema(oscuro)
-    TipoLinea.CLINICA -> PaletaClinica.esquema(oscuro)
-    TipoLinea.SOCIAL -> PaletaSocial.esquema(oscuro)
-    TipoLinea.EDUCATIVA -> PaletaEducativa.esquema(oscuro)
-    TipoLinea.NEUROCLINICA -> PaletaNeuroclinica.esquema(oscuro)
-    TipoLinea.NINGUNA -> PaletaInstitucional.esquema(oscuro)
+internal fun esquemaPorLinea(tipo: TipoLinea, oscuro: Boolean): ColorScheme =
+    tipo.aPaletaDiseno().esquema(oscuro)
+
+internal fun TipoLinea.aPaletaDiseno(): com.renea.psicologiauv.diseno.PaletaDiseno = when (this) {
+    TipoLinea.ORGANIZACIONAL -> com.renea.psicologiauv.diseno.PaletaDiseno.ORGANIZACIONAL
+    TipoLinea.CLINICA -> com.renea.psicologiauv.diseno.PaletaDiseno.CLINICA
+    TipoLinea.SOCIAL -> com.renea.psicologiauv.diseno.PaletaDiseno.SOCIAL
+    TipoLinea.EDUCATIVA -> com.renea.psicologiauv.diseno.PaletaDiseno.EDUCATIVA
+    TipoLinea.NEUROCLINICA -> com.renea.psicologiauv.diseno.PaletaDiseno.NEUROCLINICA
+    TipoLinea.NINGUNA -> com.renea.psicologiauv.diseno.PaletaDiseno.INSTITUCIONAL
 }
 
 @Composable
 fun PsicologiaUVTheme(
     linea: String? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
+    paletaForzada: com.renea.psicologiauv.diseno.PaletaDiseno? = null,
     content: @Composable () -> Unit
 ) {
-    val tema = obtenerTemaLinea(linea)
-    val colorScheme = esquemaPorLinea(tema.tipo, darkTheme)
+    val temaBase = obtenerTemaLinea(linea)
+    val tema = if (paletaForzada != null) {
+        obtenerTemaLinea(paletaForzada.aNombreLinea())
+    } else {
+        temaBase
+    }
+    val colorScheme = (paletaForzada ?: tema.tipo.aPaletaDiseno()).esquema(darkTheme)
 
     CompositionLocalProvider(LocalTemaLinea provides tema) {
         MaterialTheme(
@@ -55,4 +63,13 @@ fun PsicologiaUVTheme(
             content = content
         )
     }
+}
+
+private fun com.renea.psicologiauv.diseno.PaletaDiseno.aNombreLinea(): String? = when (this) {
+    com.renea.psicologiauv.diseno.PaletaDiseno.CLINICA -> "Clínica"
+    com.renea.psicologiauv.diseno.PaletaDiseno.EDUCATIVA -> "Educativa"
+    com.renea.psicologiauv.diseno.PaletaDiseno.ORGANIZACIONAL -> "Organizacional"
+    com.renea.psicologiauv.diseno.PaletaDiseno.SOCIAL -> "Social"
+    com.renea.psicologiauv.diseno.PaletaDiseno.NEUROCLINICA -> "Neuroclínica"
+    com.renea.psicologiauv.diseno.PaletaDiseno.INSTITUCIONAL -> null
 }

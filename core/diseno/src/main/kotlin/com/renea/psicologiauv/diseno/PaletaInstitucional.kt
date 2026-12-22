@@ -1,4 +1,4 @@
-package com.renea.psicologiauv.ui.theme
+package com.renea.psicologiauv.diseno
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -6,7 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** Tema neutro: conserva la identidad y no sustituye la línea profesional guardada. */
-internal object PaletaInstitucional {
+object PaletaInstitucional {
     val marca = Color(0xFF111114)
     val marcaProfunda = Color(0xFF26262B)
     val fondoClaro = Color(0xFFFFFFFF)

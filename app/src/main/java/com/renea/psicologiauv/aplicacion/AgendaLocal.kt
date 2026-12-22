@@ -17,6 +17,9 @@ import java.util.Locale
 internal interface AlmacenTareas {
     fun leer(): List<Tarea>
     fun guardar(tareas: List<Tarea>)
+    fun cambiarPerfil(codigoEstudiante: Int) {}
+    fun tieneAgendaHeredada(): Boolean = false
+    fun vincularAgendaHeredada(): List<Tarea> = leer()
 }
 
 internal sealed interface EstadoTareas {
@@ -55,7 +58,22 @@ internal class AgendaLocal(private val almacen: AlmacenTareas) {
         }
     }
 
-    suspend fun eliminar(tarea: Tarea) = actualizar { it - tarea }
+    suspend fun eliminar(tarea: Tarea) = actualizar { actual ->
+        require(tarea in actual) { "La tarea ya no existe o cambió." }
+        actual - tarea
+    }
+
+    suspend fun cambiarPerfil(codigoEstudiante: Int) {
+        almacen.cambiarPerfil(codigoEstudiante)
+        cargar()
+    }
+
+    fun tieneAgendaHeredada(): Boolean = almacen.tieneAgendaHeredada()
+
+    suspend fun vincularAgendaHeredada() = cambios.withLock {
+        val vinculadas = withContext(Dispatchers.IO) { almacen.vincularAgendaHeredada() }
+        estadoMutable.value = EstadoTareas.Disponible(vinculadas)
+    }
 
     private suspend fun actualizar(transformar: (List<Tarea>) -> List<Tarea>) = cambios.withLock {
         val actual = (estado.value as? EstadoTareas.Disponible)?.tareas

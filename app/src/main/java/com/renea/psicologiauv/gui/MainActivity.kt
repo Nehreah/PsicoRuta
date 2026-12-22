@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.renea.psicologiauv.aplicacion.EstadoPerfil
 import com.renea.psicologiauv.aplicacion.SesionApp
 import com.renea.psicologiauv.data.ModoTema
+import com.renea.psicologiauv.data.PreferenciaPaleta
 import com.renea.psicologiauv.ui.app.ActualizacionesPlay
 import com.renea.psicologiauv.ui.theme.PsicologiaUVTheme
 import com.renea.psicologiauv.ui.theme.ondasFondoTematico
@@ -153,8 +154,12 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.ui.platform.LocalConfiguration provides configuracionTema,
                 com.renea.psicologiauv.ui.theme.LocalControlTema provides controlTema
             ) {
-                val lineaParaTema = if (temaNeutro) null else viewModel.programa.estudiante?.linea
-                PsicologiaUVTheme(linea = lineaParaTema, darkTheme = oscuro) {
+                val paletaForzada = (ajustes.paleta as? PreferenciaPaleta.Fija)?.paleta
+                PsicologiaUVTheme(
+                    linea = viewModel.programa.estudiante?.linea,
+                    darkTheme = oscuro,
+                    paletaForzada = paletaForzada
+                ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
                             when {

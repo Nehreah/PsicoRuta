@@ -7,6 +7,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
+import com.renea.psicologiauv.diseno.PaletaClinica
+import com.renea.psicologiauv.diseno.PaletaEducativa
+import com.renea.psicologiauv.diseno.PaletaInstitucional
+import com.renea.psicologiauv.diseno.PaletaNeuroclinica
+import com.renea.psicologiauv.diseno.PaletaOrganizacional
+import com.renea.psicologiauv.diseno.PaletaSocial
 
 /** Se usa la paleta activa, incluso cuando el perfil tiene otra línea seleccionada. */
 internal fun colorOndaTematica(tipo: TipoLinea, oscuro: Boolean): Color = when (tipo) {

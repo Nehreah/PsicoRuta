@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "PsicologiaUV"
 include(":app")
 include(":core:academico")
+include(":core:diseno")

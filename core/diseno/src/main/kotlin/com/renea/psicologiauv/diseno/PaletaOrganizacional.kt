@@ -1,4 +1,4 @@
-package com.renea.psicologiauv.ui.theme
+package com.renea.psicologiauv.diseno
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -6,7 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** Paleta de referencia exclusiva de Organizacional; no modifica estados académicos. */
-internal object PaletaOrganizacional {
+object PaletaOrganizacional {
     val marca = Color(0xFF8050B4)
     val marcaProfunda = Color(0xFF503579)
     val fondoOscuro = Color(0xFF161321)

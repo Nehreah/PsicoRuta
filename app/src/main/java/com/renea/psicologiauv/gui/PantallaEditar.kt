@@ -117,7 +117,10 @@ import androidx.core.net.toUri
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.renea.psicologiauv.academico.sira.DecisionComplementaria
+import com.renea.psicologiauv.aplicacion.EstadoPerfil
 import com.renea.psicologiauv.aplicacion.EstadoSira
+import com.renea.psicologiauv.data.DocumentoGuardado
+import com.renea.psicologiauv.gui.horario.ModuloHorarioEstudiante
 import com.renea.psicologiauv.model.HorarioAcademico
 import com.renea.psicologiauv.model.ProgramaM
 import com.renea.psicologiauv.model.AsignaturaHorario
@@ -131,7 +134,7 @@ import com.renea.psicologiauv.ui.theme.TokensVisuales
 // SELECTOR DE DOCUMENTOS
 // ========================================================================
 
-private enum class DescargaPerfil { INFORME, RESPALDO }
+private enum class DescargaPerfil { INFORME, RESPALDO, SIRA_ORIGINAL }
 
 private class AbrirDocumentoEnCarpeta(
     private val uriInicial: Uri?
@@ -429,6 +432,12 @@ fun PantallaPerfil(
     var mostrandoImportacion by rememberSaveable {
         mutableStateOf(false)
     }
+    var mostrandoMiPdfSira by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var mostrandoApariencia by rememberSaveable {
+        mutableStateOf(false)
+    }
     var asignaturaTareasSolicitada by remember { mutableStateOf<AsignaturaHorario?>(null) }
 
     var mostrandoAvisos by rememberSaveable { mutableStateOf(false) }
@@ -471,7 +480,9 @@ fun PantallaPerfil(
                     mostrandoDatosPersonales ||
                     mostrandoAcercaDe ||
                     mostrandoAgradecimientos ||
-                    mostrandoCopiaSeguridad
+                    mostrandoCopiaSeguridad ||
+                    mostrandoMiPdfSira ||
+                    mostrandoApariencia
     ) {
 
         when {
@@ -484,6 +495,12 @@ fun PantallaPerfil(
 
             mostrandoCopiaSeguridad ->
                 mostrandoCopiaSeguridad = false
+
+            mostrandoMiPdfSira ->
+                mostrandoMiPdfSira = false
+
+            mostrandoApariencia ->
+                mostrandoApariencia = false
 
             mostrandoAcercaDe ->
                 mostrandoAcercaDe = false
@@ -502,22 +519,46 @@ fun PantallaPerfil(
     var confirmarCancelacion by rememberSaveable { mutableStateOf(false) }
     var descargaPendiente by rememberSaveable { mutableStateOf<DescargaPerfil?>(null) }
 
+    val estadoPerfil by viewModel.sesion.perfil.estado.collectAsStateWithLifecycle()
+    val referenciaPdfSira = (estadoPerfil as? EstadoPerfil.Disponible)?.pdfSira
+    var pdfSiraDescargado by remember { mutableStateOf<DocumentoGuardado?>(null) }
+
+    fun abrirPdfExterno(uri: android.net.Uri, mensajeSinVisor: String) {
+        val abrir = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (runCatching { contexto.startActivity(abrir) }.isFailure) {
+            viewModel.avisar(mensajeSinVisor)
+        }
+    }
+
     fun descargar(tipo: DescargaPerfil) {
         viewModel.ejecutar("No se pudo guardar el archivo en Descargas.") {
             when (tipo) {
                 DescargaPerfil.INFORME -> {
                     val archivo = documentos.generarInforme(viewModel.programa)
-                    val abrir = Intent(Intent.ACTION_VIEW).setDataAndType(archivo.uri, "application/pdf")
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    if (runCatching { contexto.startActivity(abrir) }.isFailure) {
-                        viewModel.avisar("El informe se guardó en Descargas: ${archivo.nombre}")
-                    }
+                    abrirPdfExterno(archivo.uri, "El informe se guardó en Descargas: ${archivo.nombre}")
                 }
                 DescargaPerfil.RESPALDO -> {
                     val perfilActual = checkNotNull(viewModel.programa.estudiante)
                     val archivo = documentos.exportarRespaldo(perfilActual)
                     viewModel.avisar("Copia guardada en Descargas: ${archivo.nombre}")
                 }
+                DescargaPerfil.SIRA_ORIGINAL -> {
+                    val ref = checkNotNull(referenciaPdfSira) { "No hay un PDF de SIRA guardado." }
+                    pdfSiraDescargado = documentos.descargarOriginalSira(ref)
+                }
+            }
+        }
+    }
+
+    val selectorDestinoSira = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val ref = referenciaPdfSira ?: return@rememberLauncherForActivityResult
+        if (uri != null) {
+            viewModel.ejecutar("No se pudo guardar el PDF en la ubicación elegida.") {
+                documentos.exportarOriginalSiraA(ref, uri)
+                pdfSiraDescargado = DocumentoGuardado(uri, documentos.nombreSugeridoSira(ref.importadoEpochMs))
             }
         }
     }
@@ -526,7 +567,14 @@ fun PantallaPerfil(
         val tipo = descargaPendiente
         descargaPendiente = null
         if (concedido && tipo != null) descargar(tipo)
-        else if (!concedido) viewModel.avisar("Se necesita permiso de almacenamiento para guardar el archivo.")
+        else if (!concedido && tipo == DescargaPerfil.SIRA_ORIGINAL) {
+            val ref = referenciaPdfSira
+            if (ref != null) {
+                selectorDestinoSira.launch(documentos.nombreSugeridoSira(ref.importadoEpochMs))
+            }
+        } else if (!concedido) {
+            viewModel.avisar("Se necesita permiso de almacenamiento para guardar el archivo.")
+        }
     }
 
     fun guardarEnDescargas(tipo: DescargaPerfil) {
@@ -609,6 +657,73 @@ fun PantallaPerfil(
                 onImportar = restaurar
             )
         }
+    }
+
+    val ajustesApp by viewModel.sesion.preferencias.estado.collectAsStateWithLifecycle()
+
+    if (mostrandoApariencia) {
+        ModuloEmergente(
+            onCerrar = { mostrandoApariencia = false }
+        ) {
+            TarjetaApariencia(
+                modoActual = ajustesApp.tema,
+                paletaActual = ajustesApp.paleta,
+                lineaEstudiante = estudiante.linea,
+                onCerrar = { mostrandoApariencia = false },
+                onAplicar = { modo, paleta ->
+                    viewModel.sesion.preferencias.aplicarApariencia(modo, paleta)
+                    mostrandoApariencia = false
+                }
+            )
+        }
+    }
+
+    if (mostrandoMiPdfSira) {
+        ModuloEmergente(
+            onCerrar = { mostrandoMiPdfSira = false }
+        ) {
+            TarjetaMiPdfSira(
+                referencia = referenciaPdfSira,
+                onCerrar = { mostrandoMiPdfSira = false },
+                onImportar = {
+                    mostrandoMiPdfSira = false
+                    selectorPdfNotas.launch(arrayOf("application/pdf"))
+                },
+                onDescargar = { guardarEnDescargas(DescargaPerfil.SIRA_ORIGINAL) },
+                onVerPdf = {
+                    val ref = referenciaPdfSira
+                    if (ref != null) {
+                        viewModel.ejecutar("No se pudo abrir el PDF de SIRA.") {
+                            val uri = checkNotNull(documentos.uriVerPdfSira(ref))
+                            abrirPdfExterno(uri, "No se encontró una aplicación para ver archivos PDF.")
+                        }
+                    }
+                },
+                onEliminar = {
+                    viewModel.ejecutar("No se pudo eliminar la copia local del PDF.") {
+                        viewModel.sesion.perfil.eliminarPdfSira()
+                        viewModel.avisar("Se eliminó la copia local del PDF de SIRA.")
+                    }
+                }
+            )
+        }
+    }
+
+    pdfSiraDescargado?.let { guardado ->
+        DialogoTematicoGui(
+            onDismissRequest = { pdfSiraDescargado = null },
+            title = { Text("PDF original guardado") },
+            text = { Text("Se guardó una copia independiente: ${guardado.nombre}") },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pdfSiraDescargado = null }) { Text("Cerrar") }
+            },
+            confirmButton = {
+                androidx.compose.material3.Button(onClick = {
+                    pdfSiraDescargado = null
+                    abrirPdfExterno(guardado.uri, "Archivo guardado: ${guardado.nombre}. No se encontró un visor PDF.")
+                }) { Text("Abrir") }
+            }
+        )
     }
 
     if (mostrandoImportacion) {
@@ -752,11 +867,27 @@ fun PantallaPerfil(
                 hayAvisos = tareasAviso.isNotEmpty(),
                 menuAjustes = {
                     DropdownMenu(expanded = menuAccionesAbierto, onDismissRequest = { menuAccionesAbierto = false }) {
-                        val controlTema = com.renea.psicologiauv.ui.theme.LocalControlTema.current
-                        OpcionAparienciaPerfil("Modo oscuro", controlTema.oscuro, controlTema.alternar)
-                        OpcionAparienciaPerfil("Tema neutro", controlTema.neutro, controlTema.alternarNeutro)
+                        val (resumenTema, paletaMuestra) = resumenApariencia(ajustesApp.tema, ajustesApp.paleta, estudiante.linea)
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text("Apariencia", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                    Text(resumenTema, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            },
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(paletaMuestra.marca())
+                                )
+                            },
+                            onClick = { menuAccionesAbierto = false; mostrandoApariencia = true }
+                        )
                         OpcionAjustesPerfil("Editar datos personales", Icons.Default.Person) { menuAccionesAbierto = false; mostrandoDatosPersonales = true }
                         OpcionAjustesPerfil("Importar datos", Icons.Default.FileDownload) { menuAccionesAbierto = false; mostrandoImportacion = true }
+                        OpcionAjustesPerfil("Mi PDF de SIRA", Icons.Default.Description) { menuAccionesAbierto = false; mostrandoMiPdfSira = true }
                         OpcionAjustesPerfil("Copia de seguridad", Icons.Default.Save) { menuAccionesAbierto = false; mostrandoCopiaSeguridad = true }
                         OpcionAjustesPerfil("Generar reporte", Icons.Default.PictureAsPdf) { menuAccionesAbierto = false; guardarEnDescargas(DescargaPerfil.INFORME) }
                         OpcionAjustesPerfil("Agradecimientos", IconosAcademicosGui.Favorite) { menuAccionesAbierto = false; mostrandoAgradecimientos = true }
@@ -802,11 +933,14 @@ fun PantallaPerfil(
                 }
             )
 
+            val disponiblePerfil = estadoPerfil as? EstadoPerfil.Disponible
             ModuloHorarioEstudiante(
                 horario = estudiante.horario,
                 semestreActual = semestreActual,
                 hayGrupoMatriculado = HorarioAcademico.gruposVigentes(estudiante, semestreActual).isNotEmpty(),
                 candidatoAGrado = viewModel.programa.cumpleRequisitosGrado(),
+                catalogoLegible = disponiblePerfil?.catalogoHorarioLegible ?: true,
+                sesionesPendientes = disponiblePerfil?.sesionesPendientesHorario.orEmpty(),
                 onImportarDatos = { mostrandoImportacion = true },
                 onGestionarTareas = { asignaturaTareasSolicitada = it }
             )
@@ -2158,7 +2292,7 @@ private fun ModuloAccesosRapidos(
 
 
 @Composable
-private fun AccionSiraCompacta(
+internal fun AccionSiraCompacta(
     modifier: Modifier = Modifier,
     texto: String,
     icono: ImageVector,
@@ -2345,168 +2479,4 @@ private fun AccesoCuadrado(
 // HORARIO DEL ESTUDIANTE — LISTA AGRUPADA POR DÍA
 // ========================================================================
 
-@Composable
-private fun ModuloHorarioEstudiante(
-    horario: List<AsignaturaHorario>,
-    semestreActual: Int,
-    hayGrupoMatriculado: Boolean,
-    candidatoAGrado: Boolean,
-    onImportarDatos: () -> Unit,
-    onGestionarTareas: (AsignaturaHorario) -> Unit
-) {
-    var expandido by remember { mutableStateOf(false) }
-    var claseSeleccionada by remember { mutableStateOf<AsignaturaHorario?>(null) }
-    // Con el 100 % de los créditos ya no hay horario que importar.
-    if (candidatoAGrado) {
-        TarjetaGui(
-            modifier = Modifier.fillMaxWidth(),
-            shape = EstiloGui.radio18,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
-            ) {
-                Icon(
-                    IconosAcademicosGui.School,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Text(
-                    "Felicitaciones, has culminado tu proyecto con exito, eres candidato a grado.",
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        return
-    }
-
-    if (!hayGrupoMatriculado) {
-        TarjetaGui(
-            modifier = Modifier.fillMaxWidth(),
-            shape = EstiloGui.radio18,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
-            ) {
-                Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
-                ) {
-                    Text(
-                        "Ingresa tu tabulado con tus asignaturas de este semestre",
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Button(onClick = onImportarDatos) {
-                        Icon(Icons.Default.FileDownload, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Importar mis datos")
-                    }
-                }
-            }
-        }
-        return
-    }
-
-    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(6.dp),
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio9)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EstiloGui.radio12)
-                    .encabezadoDesplegableGui(expandido) { expandido = !expandido }
-                    .padding(horizontal = 4.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconoTematicoGui(Icons.Default.CalendarMonth, tamano = 30.dp, tamanoIcono = 19.dp)
-                Spacer(Modifier.width(6.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Horario de clases", style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Semestre $semestreActual · ${horario.size} ${if (horario.size == 1) "sesión encontrada" else "sesiones encontradas"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Icon(
-                    imageVector = if (expandido) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
-                )
-            }
-            ContenidoDesplegableGui(expandido) {
-                if (horario.isEmpty()) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            "No se encontraron horarios para tus asignaturas del semestre actual. Importa tus datos para cargar tu tabulado.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                        Button(onClick = onImportarDatos) {
-                            Icon(Icons.Default.FileDownload, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Importar mis datos")
-                        }
-                    }
-                } else {
-                    HorarioSemanalGui(horario = horario, diaHoy = recordarDiaActual().value.codigo,
-                        onClaseClick = { claseSeleccionada = it })
-                }
-            }
-        }
-    }
-
-    claseSeleccionada?.let { clase ->
-        DialogoTematicoGui(
-            onDismissRequest = { claseSeleccionada = null },
-            title = { Text(clase.nombreAsignatura) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-                    DatoHorario("Código", clase.codigo)
-                    DatoHorario("Grupo", clase.grupo.ifBlank { "No especificado" })
-                    DatoHorario("Día de clase", nombreDiaHorario(clase.diaClase))
-                    DatoHorario("Horas de clase", clase.horasClase)
-                    DatoHorario("Hora de inicio", horaHorarioGui(clase.horaInicio))
-                    DatoHorario("Espacio", clase.espacio)
-                    Spacer(Modifier.height(6.dp))
-                    Button(onClick = { onGestionarTareas(clase); claseSeleccionada = null }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Agregar o eliminar tareas")
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { claseSeleccionada = null }) { Text("Cerrar") } }
-        )
-    }
-
-}
-
-@Composable
-private fun DatoHorario(etiqueta: String, valor: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio1)) {
-        Text(etiqueta, style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-    }
-}
-
-private fun nombreDiaHorario(dia: String): String = when (dia) {
-    "LUN" -> "Lunes"; "MAR" -> "Martes"; "MIE" -> "Miércoles"; "JUE" -> "Jueves"
-    "VIE" -> "Viernes"; "SAB" -> "Sábado"; "DOM" -> "Domingo"; else -> dia
-}
+// ModuloHorarioEstudiante extraído a com.renea.psicologiauv.gui.horario.ModuloHorarioEstudiante

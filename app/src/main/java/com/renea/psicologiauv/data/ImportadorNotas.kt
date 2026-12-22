@@ -13,15 +13,23 @@ import java.io.IOException
 
 internal class ImportadorNotas(private val context: Context) {
     fun extraerTexto(uri: Uri): String {
-        PDFBoxResourceLoader.init(context.applicationContext)
         val entrada = context.contentResolver.openInputStream(uri)
             ?: throw IOException("No se pudo abrir el PDF.")
-        entrada.use {
-            return PDDocument.load(it).use { documento ->
-                val lector = LectorSiraPosicional()
-                val texto = lector.getText(documento)
-                NombresSiraPorPosicion.corregirTexto(texto, lector.filas)
-            }
+        return extraerTextoDesdeStream(entrada)
+    }
+
+    fun extraerTexto(archivo: java.io.File): String =
+        archivo.inputStream().use { extraerTextoDesdeFlujo(it) }
+
+    private fun extraerTextoDesdeStream(entrada: java.io.InputStream): String =
+        entrada.use { extraerTextoDesdeFlujo(it) }
+
+    private fun extraerTextoDesdeFlujo(entrada: java.io.InputStream): String {
+        PDFBoxResourceLoader.init(context.applicationContext)
+        return PDDocument.load(entrada).use { documento ->
+            val lector = LectorSiraPosicional()
+            val texto = lector.getText(documento)
+            NombresSiraPorPosicion.corregirTexto(texto, lector.filas)
         }
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.renea.psicologiauv.aplicacion.EstadoTareas
 import com.renea.psicologiauv.aplicacion.fechaIso
 import com.renea.psicologiauv.aplicacion.fechaValida
+import com.renea.psicologiauv.gui.agenda.AgendaViewModel
 import com.renea.psicologiauv.model.AsignaturaHorario
 import com.renea.psicologiauv.model.Tarea
 import java.util.UUID
@@ -45,29 +47,21 @@ internal fun ModuloTareas(
     claseInicial: AsignaturaHorario? = null, onClaseInicialConsumida: () -> Unit = {}
 ) {
     // El módulo inicia recogido y solo se despliega cuando el usuario lo solicita.
-    var expandido by remember { mutableStateOf(false) } // Cerrado por defecto al abrir la pantalla.
+    var expandido by rememberSaveable { mutableStateOf(false) } // Cerrado por defecto al abrir la pantalla.
     val agenda = viewModel.sesion.agenda
-    val estado by agenda.estado.collectAsStateWithLifecycle()
+    val agendaVm = remember(agenda) { AgendaViewModel(agenda) }
+    val estado by agendaVm.estadoTareas.collectAsStateWithLifecycle()
+    val editorEstado by agendaVm.estadoEditor.collectAsStateWithLifecycle()
     val tareas = (estado as? EstadoTareas.Disponible)?.tareas.orEmpty()
     val hoy = recordarDiaActual().value.fecha
-    var asignaturaActiva by remember { mutableStateOf<AsignaturaHorario?>(claseInicial) }
-    var tareaEditando by remember { mutableStateOf<Tarea?>(null) }
-    var tareaPresentando by remember { mutableStateOf<Tarea?>(null) }
-    var creando by remember { mutableStateOf(false) }
-    var gestionandoAsignatura by remember { mutableStateOf<AsignaturaHorario?>(null) }
-    var seleccionandoAsignatura by remember { mutableStateOf(false) }
-    var incluirVencidas by remember { mutableStateOf(false) }
-    LaunchedEffect(claseInicial) {
-        if (claseInicial != null) {
-            // Desde el horario se abre el gestor con todas las tareas de la asignatura,
-            // incluidas las vencidas; no se fuerza directamente la creación.
-            gestionandoAsignatura = claseInicial
-            asignaturaActiva = null
-            creando = false
-            tareaEditando = null
-            onClaseInicialConsumida()
-        }
-    }
+    var asignaturaActivaClave by rememberSaveable { mutableStateOf<String?>(claseInicial?.claveAgenda()) }
+    var tareaEditandoId by rememberSaveable { mutableStateOf<String?>(null) }
+    var tareaPresentandoId by rememberSaveable { mutableStateOf<String?>(null) }
+    var creando by rememberSaveable { mutableStateOf(false) }
+    var gestionandoClave by rememberSaveable { mutableStateOf<String?>(null) }
+    var seleccionandoAsignatura by rememberSaveable { mutableStateOf(false) }
+    var incluirVencidas by rememberSaveable { mutableStateOf(false) }
+
     val delHorario = remember(horario) { horario.distinctBy { it.claveAgenda() } }
     val materiasConTareas = remember(tareas, delHorario) {
         tareas.map { tarea ->
@@ -85,6 +79,64 @@ internal fun ModuloTareas(
     }
     val asignaturas = (delHorario + materiasConTareas.map { it.first })
         .distinctBy { it.claveAgenda() }.sortedBy { it.nombreAsignatura }
+
+    val asignaturaActiva = asignaturaActivaClave?.let { clave -> asignaturas.firstOrNull { it.claveAgenda() == clave } }
+    val gestionandoAsignatura = gestionandoClave?.let { clave -> asignaturas.firstOrNull { it.claveAgenda() == clave } }
+    val tareaEditando = tareaEditandoId?.let { id -> tareas.firstOrNull { it.id == id } }
+    val tareaPresentando = tareaPresentandoId?.let { id -> tareas.firstOrNull { it.id == id } }
+
+    fun liberarPermisoSiHuerfano(uriTexto: String, tareaExcluidaId: String?) {
+        if (uriTexto.isBlank()) return
+        val enUsoPorOtra = tareas.any { it.id != tareaExcluidaId && it.pdfUri == uriTexto }
+        if (!enUsoPorOtra) {
+            runCatching {
+                contexto.contentResolver.releasePersistableUriPermission(
+                    Uri.parse(uriTexto),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
+    }
+
+    val selectorReemplazoDetalle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val actual = tareaPresentando ?: return@rememberLauncherForActivityResult
+        if (uri != null) {
+            val tomado = runCatching {
+                contexto.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }.isSuccess
+            if (tomado) {
+                val uriNueva = uri.toString()
+                val anterior = actual.pdfUri
+                viewModel.ejecutar("No se pudo actualizar el PDF adjunto.", clave = "agenda") {
+                    val actualizada = actual.copy(pdfUri = uriNueva)
+                    agenda.guardar(actualizada, actual)
+                    if (anterior != uriNueva) liberarPermisoSiHuerfano(anterior, actual.id)
+                    tareaPresentandoId = actualizada.id
+                }
+            } else {
+                viewModel.avisar("No se pudo conservar el acceso al PDF.")
+            }
+        }
+    }
+    LaunchedEffect(claseInicial) {
+        if (claseInicial != null) {
+            // Desde el horario se abre el gestor con todas las tareas de la asignatura,
+            // incluidas las vencidas; no se fuerza directamente la creación.
+            gestionandoClave = claseInicial.claveAgenda()
+            asignaturaActivaClave = null
+            creando = false
+            tareaEditandoId = null
+            onClaseInicialConsumida()
+        }
+    }
+    LaunchedEffect(editorEstado.cerrarPendiente) {
+        if (editorEstado.cerrarPendiente) {
+            creando = false
+            tareaEditandoId = null
+            asignaturaActivaClave = null
+            agendaVm.consumirCierre()
+        }
+    }
 
     TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
@@ -132,9 +184,9 @@ internal fun ModuloTareas(
                     if (grupos.isEmpty()) Text("No hay tareas próximas.", style = TipografiaGui.cuerpo,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
                     else AgendaCronologicaGui(grupos, hoy) { materia, tarea ->
-                        asignaturaActiva = materia
-                        tareaPresentando = tarea
-                        tareaEditando = null
+                        asignaturaActivaClave = materia.claveAgenda()
+                        tareaPresentandoId = tarea.id
+                        tareaEditandoId = null
                         creando = false
                     }
                 }
@@ -152,7 +204,7 @@ internal fun ModuloTareas(
                         val cantidad = tareasPorClave[materia.claveAgenda()].orEmpty().size
                         Surface(Modifier.fillMaxWidth().clickable {
                             seleccionandoAsignatura = false
-                            gestionandoAsignatura = materia
+                            gestionandoClave = materia.claveAgenda()
                         }, shape = EstiloGui.radio12, color = MaterialTheme.colorScheme.surfaceContainerLow,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                             Column(Modifier.padding(12.dp)) {
@@ -171,7 +223,7 @@ internal fun ModuloTareas(
     gestionandoAsignatura?.let { materia ->
         val tareasMateria = tareasPorClave[materia.claveAgenda()].orEmpty().sortedBy { it.fecha }
         DialogoTematicoGui(
-            onDismissRequest = { gestionandoAsignatura = null },
+            onDismissRequest = { gestionandoClave = null },
             title = { Text("Tareas · ${materia.nombreAsignatura}") },
             text = {
                 Column(
@@ -180,10 +232,10 @@ internal fun ModuloTareas(
                 ) {
                     Text("Aquí aparecen todas las tareas, incluidas las vencidas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(enabled = estado is EstadoTareas.Disponible, onClick = {
-                        asignaturaActiva = materia
+                        asignaturaActivaClave = materia.claveAgenda()
                         creando = true
-                        tareaEditando = null
-                        gestionandoAsignatura = null
+                        tareaEditandoId = null
+                        gestionandoClave = null
                     }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -195,11 +247,11 @@ internal fun ModuloTareas(
                         val vencida = fechaValida(tarea.fecha) && tarea.fecha < hoy
                         Surface(
                             modifier = Modifier.fillMaxWidth().clickable {
-                                asignaturaActiva = materia
-                                tareaPresentando = tarea
-                                tareaEditando = null
+                                asignaturaActivaClave = materia.claveAgenda()
+                                tareaPresentandoId = tarea.id
+                                tareaEditandoId = null
                                 creando = false
-                                gestionandoAsignatura = null
+                                gestionandoClave = null
                             },
                             shape = EstiloGui.radio12,
                             color = MaterialTheme.colorScheme.surfaceVariant,
@@ -218,14 +270,14 @@ internal fun ModuloTareas(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { gestionandoAsignatura = null }) { Text("Cerrar") } }
+            confirmButton = { TextButton(onClick = { gestionandoClave = null }) { Text("Cerrar") } }
         )
     }
 
     tareaPresentando?.let { tarea ->
         val vencida = fechaValida(tarea.fecha) && tarea.fecha < hoy
         DialogoTematicoGui(
-            onDismissRequest = { tareaPresentando = null },
+            onDismissRequest = { tareaPresentandoId = null },
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)) {
                     Text("DETALLE DE LA TAREA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -280,12 +332,42 @@ internal fun ModuloTareas(
                             shape = EstiloGui.radio10,
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
-                            Row(Modifier.fillMaxWidth().padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Description, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                                Spacer(Modifier.width(8.dp))
-                                Column {
-                                    Text("Documento adjunto", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                                    Text("Hay un PDF asociado a esta tarea.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Column(
+                                Modifier.fillMaxWidth().padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Description, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Documento adjunto", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        Text("Hay un PDF asociado a esta tarea.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
+                                ) {
+                                    TextButton(onClick = {
+                                        val abrir = Intent(Intent.ACTION_VIEW)
+                                            .setDataAndType(Uri.parse(tarea.pdfUri), "application/pdf")
+                                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        if (runCatching { contexto.startActivity(abrir) }.isFailure) {
+                                            viewModel.avisar("No se pudo abrir el PDF. Verifica que exista una app lectora o que el archivo siga disponible.")
+                                        }
+                                    }) { Text("Abrir") }
+                                    TextButton(onClick = {
+                                        selectorReemplazoDetalle.launch(arrayOf("application/pdf"))
+                                    }) { Text("Reemplazar") }
+                                    TextButton(onClick = {
+                                        val anterior = tarea.pdfUri
+                                        viewModel.ejecutar("No se pudo quitar el adjunto.", clave = "agenda") {
+                                            val actualizada = tarea.copy(pdfUri = "")
+                                            agenda.guardar(actualizada, tarea)
+                                            liberarPermisoSiHuerfano(anterior, tarea.id)
+                                            tareaPresentandoId = actualizada.id
+                                        }
+                                    }) { Text("Quitar") }
                                 }
                             }
                         }
@@ -294,15 +376,15 @@ internal fun ModuloTareas(
             },
             confirmButton = {
                 Button(onClick = {
-                    tareaPresentando = null
-                    tareaEditando = tarea
+                    tareaPresentandoId = null
+                    tareaEditandoId = tarea.id
                     creando = false
                 }) {
                     Text("Editar tarea")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { tareaPresentando = null }) { Text("Cerrar") }
+                TextButton(onClick = { tareaPresentandoId = null }) { Text("Cerrar") }
             },
             shape = EstiloGui.radio24
         )
@@ -310,23 +392,56 @@ internal fun ModuloTareas(
 
     if (asignaturaActiva != null && (creando || tareaEditando != null)) {
         val original = tareaEditando
-        val cerrar = { creando = false; tareaEditando = null; asignaturaActiva = null }
-        DialogoTarea(contexto, asignaturaActiva!!, original, creando, onDismiss = cerrar, onGuardar = { tarea ->
-            viewModel.ejecutar("No se pudo guardar la tarea.") { agenda.guardar(tarea, original); cerrar() }
-        }, onEliminar = { tarea ->
-            viewModel.ejecutar("No se pudo eliminar la tarea.") { agenda.eliminar(tarea); cerrar() }
-        })
+        val cerrar = {
+            if (!editorEstado.guardando) {
+                agendaVm.limpiarError()
+                creando = false
+                tareaEditandoId = null
+                asignaturaActivaClave = null
+            }
+        }
+        DialogoTarea(
+            contexto = contexto,
+            asignatura = asignaturaActiva,
+            original = original,
+            nueva = creando,
+            guardando = editorEstado.guardando,
+            errorGuardado = editorEstado.error,
+            onDismiss = cerrar,
+            onGuardar = { tarea ->
+                agendaVm.guardar(tarea, original) {
+                    if (original != null && original.pdfUri.isNotBlank() && original.pdfUri != tarea.pdfUri) {
+                        liberarPermisoSiHuerfano(original.pdfUri, tarea.id)
+                    }
+                }
+            },
+            onEliminar = { tarea ->
+                agendaVm.eliminar(tarea) {
+                    liberarPermisoSiHuerfano(tarea.pdfUri, tarea.id)
+                }
+            }
+        )
     }
 }
 
 @Composable
-private fun DialogoTarea(contexto: Context, asignatura: AsignaturaHorario, original: Tarea?, nueva: Boolean, onDismiss: () -> Unit, onGuardar: (Tarea) -> Unit, onEliminar: (Tarea) -> Unit) {
-    var nombre by remember(original?.id) { mutableStateOf(original?.nombre ?: "") }
-    var descripcion by remember(original?.id) { mutableStateOf(original?.descripcion ?: "") }
-    var fecha by remember(original?.id) { mutableStateOf(original?.fecha ?: fechaIso()) }
-    var companero by remember(original?.id) { mutableStateOf(original?.companero ?: "") }
-    var pdfUri by remember(original?.id) { mutableStateOf(original?.pdfUri ?: "") }
-    var errorAdjunto by remember { mutableStateOf(false) }
+private fun DialogoTarea(
+    contexto: Context,
+    asignatura: AsignaturaHorario,
+    original: Tarea?,
+    nueva: Boolean,
+    guardando: Boolean,
+    errorGuardado: String?,
+    onDismiss: () -> Unit,
+    onGuardar: (Tarea) -> Unit,
+    onEliminar: (Tarea) -> Unit
+) {
+    var nombre by rememberSaveable(original?.id) { mutableStateOf(original?.nombre ?: "") }
+    var descripcion by rememberSaveable(original?.id) { mutableStateOf(original?.descripcion ?: "") }
+    var fecha by rememberSaveable(original?.id) { mutableStateOf(original?.fecha ?: fechaIso()) }
+    var companero by rememberSaveable(original?.id) { mutableStateOf(original?.companero ?: "") }
+    var pdfUri by rememberSaveable(original?.id) { mutableStateOf(original?.pdfUri ?: "") }
+    var errorAdjunto by rememberSaveable(original?.id) { mutableStateOf(false) }
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             errorAdjunto = runCatching {
@@ -338,17 +453,18 @@ private fun DialogoTarea(contexto: Context, asignatura: AsignaturaHorario, origi
     DialogoTematicoGui(onDismissRequest = onDismiss, title = { Text(if (nueva) "Agregar tarea" else "Editar tarea") }, text = {
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
             Text(asignatura.nombreAsignatura, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            OutlinedTextField(nombre, { nombre = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Nombre de la tarea") }, singleLine = true)
-            OutlinedTextField(descripcion, { descripcion = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Descripción") }, minLines = 2)
-            OutlinedTextField(fecha, { fecha = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Fecha (AAAA-MM-DD)") }, singleLine = true, supportingText = { Text("Usa el formato 2026-10-22") })
-            OutlinedTextField(companero, { companero = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Compañero (opcional)") }, singleLine = true)
-            OutlinedButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Description, null); Spacer(Modifier.width(6.dp)); Text(if (pdfUri.isBlank()) "Adjuntar PDF" else "Cambiar PDF adjunto") }
+            OutlinedTextField(nombre, { nombre = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Nombre de la tarea") }, singleLine = true, enabled = !guardando)
+            OutlinedTextField(descripcion, { descripcion = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Descripción") }, minLines = 2, enabled = !guardando)
+            OutlinedTextField(fecha, { fecha = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Fecha (AAAA-MM-DD)") }, singleLine = true, supportingText = { Text("Usa el formato 2026-10-22") }, enabled = !guardando)
+            OutlinedTextField(companero, { companero = it }, modifier = Modifier.fillMaxWidth(), shape = EstiloGui.radio12, label = { Text("Compañero (opcional)") }, singleLine = true, enabled = !guardando)
+            OutlinedButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth(), enabled = !guardando) { Icon(Icons.Default.Description, null); Spacer(Modifier.width(6.dp)); Text(if (pdfUri.isBlank()) "Adjuntar PDF" else "Cambiar PDF adjunto") }
             if (pdfUri.isNotBlank()) Text("PDF adjunto", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
             if (errorAdjunto) Text("No se pudo conservar el acceso al PDF.", color = MaterialTheme.colorScheme.error)
+            if (!errorGuardado.isNullOrBlank()) Text(errorGuardado, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-    }, confirmButton = { TextButton(enabled = nombre.isNotBlank() && fechaValida(fecha), onClick = {
+    }, confirmButton = { TextButton(enabled = !guardando && nombre.isNotBlank() && fechaValida(fecha), onClick = {
         onGuardar(Tarea(original?.id ?: UUID.randomUUID().toString(), asignatura.codigo, asignatura.nombreAsignatura, nombre.trim(), descripcion.trim(), fecha.trim(), pdfUri, companero.trim()))
-    }) { Text("Guardar") } }, dismissButton = {
-        Row { if (original != null) TextButton(onClick = { onEliminar(original) }) { Icon(Icons.Default.Delete, null); Text("Eliminar") }; TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    }) { Text(if (guardando) "Guardando…" else "Guardar") } }, dismissButton = {
+        Row { if (original != null) TextButton(enabled = !guardando, onClick = { onEliminar(original) }) { Icon(Icons.Default.Delete, null); Text("Eliminar") }; TextButton(enabled = !guardando, onClick = onDismiss) { Text("Cancelar") } }
     })
 }

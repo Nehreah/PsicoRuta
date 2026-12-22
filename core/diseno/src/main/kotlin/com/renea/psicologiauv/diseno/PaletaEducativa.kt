@@ -1,4 +1,4 @@
-package com.renea.psicologiauv.ui.theme
+package com.renea.psicologiauv.diseno
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -6,7 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** Paleta de referencia exclusiva de Educativa; no modifica estados académicos. */
-internal object PaletaEducativa {
+object PaletaEducativa {
     val marca = Color(0xFFD88523)
     val marcaProfunda = Color(0xFF8A4E08)
     val fondoOscuro = Color(0xFF261C0F)

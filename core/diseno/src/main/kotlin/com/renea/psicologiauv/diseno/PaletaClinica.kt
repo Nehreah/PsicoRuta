@@ -1,4 +1,4 @@
-package com.renea.psicologiauv.ui.theme
+package com.renea.psicologiauv.diseno
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -6,7 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** Paleta de referencia exclusiva de Clínica; no modifica estados académicos. */
-internal object PaletaClinica {
+object PaletaClinica {
     val marca = Color(0xFFB33752)
     val marcaProfunda = Color(0xFF873E51)
     val fondoOscuro = Color(0xFF221217)

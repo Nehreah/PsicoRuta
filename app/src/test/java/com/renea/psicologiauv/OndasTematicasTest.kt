@@ -1,5 +1,8 @@
 package com.renea.psicologiauv
 
+import com.renea.psicologiauv.diseno.GeometriaOndas
+import com.renea.psicologiauv.diseno.PaletaInstitucional
+import com.renea.psicologiauv.diseno.PaletaOrganizacional
 import com.renea.psicologiauv.ui.theme.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

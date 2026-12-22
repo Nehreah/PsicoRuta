@@ -24,6 +24,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.renea.psicologiauv.diseno.PaletaClinica
+import com.renea.psicologiauv.diseno.PaletaEducativa
+import com.renea.psicologiauv.diseno.PaletaInstitucional
+import com.renea.psicologiauv.diseno.PaletaNeuroclinica
+import com.renea.psicologiauv.diseno.PaletaOrganizacional
+import com.renea.psicologiauv.diseno.PaletaSocial
 import com.renea.psicologiauv.ui.theme.*
 
 internal data class ColoresProgresoGui(val inicio: Color, val fin: Color, val pista: Color)

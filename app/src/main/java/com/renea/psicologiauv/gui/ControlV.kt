@@ -22,12 +22,15 @@ class ControlV internal constructor(
     private val perfil: State<EstadoPerfil>,
     private val contexto: Context
 ) {
-    private var operacion: Job? = null
+    private val operaciones = mutableMapOf<String, Job>()
     val programa: ProgramaM get() = (perfil.value as? EstadoPerfil.Disponible)?.programa ?: ProgramaM()
 
-    internal fun ejecutar(mensajeError: String, trabajo: suspend () -> Unit) {
-        if (operacion?.isActive == true) return
-        operacion = sesion.viewModelScope.launch {
+    internal fun ejecutar(mensajeError: String, clave: String = "general", trabajo: suspend () -> Unit) {
+        if (operaciones[clave]?.isActive == true) {
+            avisar("Espera a que termine la operación actual.")
+            return
+        }
+        operaciones[clave] = sesion.viewModelScope.launch {
             try {
                 trabajo()
             } catch (e: CancellationException) {
@@ -37,6 +40,8 @@ class ControlV internal constructor(
             } catch (e: Exception) {
                 android.util.Log.w("PsicoRuta", mensajeError, e)
                 avisar(mensajeError)
+            } finally {
+                operaciones.remove(clave)
             }
         }
     }

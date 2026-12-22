@@ -18,32 +18,84 @@ private data class RegistroHorarioSira(
     val Espacio: String = ""
 )
 
+internal data class CatalogoHorarioResultado(
+    val sesiones: List<AsignaturaHorario>,
+    val pendientes: List<AsignaturaHorario> = emptyList(),
+    val invalidos: Int = 0,
+    val legible: Boolean = true
+)
+
 object RepositorioHorarios {
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun cargarCatalogo(context: Context): List<AsignaturaHorario>? = try {
+    fun cargarCatalogo(context: Context): List<AsignaturaHorario>? {
+        val resultado = cargarCatalogoDetallado(context)
+        return if (resultado.legible) resultado.sesiones else null
+    }
+
+    internal fun cargarCatalogoDetallado(context: Context): CatalogoHorarioResultado = try {
         val texto = context.assets.open("data/Horarios SIRA.json")
             .bufferedReader(Charsets.UTF_8).use { it.readText() }
-        json.decodeFromString<List<RegistroHorarioSira>>(texto).mapNotNull { registro ->
-            val rango = registro.Hora.replace('–', '-').replace('—', '-').replace('−', '-')
+        interpretarCatalogo(texto)
+    } catch (e: Exception) {
+        Log.e("RepositorioHorarios", "No se pudo cargar Horarios SIRA.json", e)
+        CatalogoHorarioResultado(sesiones = emptyList(), legible = false)
+    }
+
+    internal fun interpretarCatalogo(texto: String): CatalogoHorarioResultado {
+        val registros = json.decodeFromString<List<RegistroHorarioSira>>(texto)
+        val sesiones = mutableListOf<AsignaturaHorario>()
+        val pendientes = mutableListOf<AsignaturaHorario>()
+        var invalidos = 0
+        for (registro in registros) {
+            val horaCruda = registro.Hora.trim()
+            val diaCrudo = registro.Día.trim()
+            if (esMarcaPendiente(horaCruda) || (horaCruda.isEmpty() && esMarcaPendiente(diaCrudo))) {
+                pendientes += AsignaturaHorario(
+                    codigo = registro.Código.trim(),
+                    nombreAsignatura = registro.Asignatura.trim(),
+                    grupo = registro.Grupo.trim(),
+                    diaClase = normalizarDia(diaCrudo),
+                    horasClase = horaCruda.ifEmpty { "—" },
+                    horaInicio = 0,
+                    horaFin = 0,
+                    espacio = registro.Espacio.trim().ifBlank { "Sin espacio" }
+                )
+                continue
+            }
+            val rango = horaCruda.replace('–', '-').replace('—', '-').replace('−', '-')
                 .split('-').map { it.trim() }
-            val inicio = rango.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
-            val fin = rango.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
-            AsignaturaHorario(
+            if (rango.size != 2) {
+                invalidos++
+                continue
+            }
+            val inicio = rango[0].toIntOrNull()
+            val fin = rango[1].toIntOrNull()
+            if (inicio == null || fin == null || inicio !in 0..23 || fin !in 1..24 || inicio >= fin) {
+                invalidos++
+                continue
+            }
+            sesiones += AsignaturaHorario(
                 codigo = registro.Código.trim(),
                 nombreAsignatura = registro.Asignatura.trim(),
                 grupo = registro.Grupo.trim(),
-                diaClase = normalizarDia(registro.Día),
-                horasClase = registro.Hora.trim(),
+                diaClase = normalizarDia(diaCrudo),
+                horasClase = horaCruda,
                 horaInicio = inicio,
                 horaFin = fin,
                 espacio = registro.Espacio.trim().ifBlank { "Sin espacio" }
             )
         }
-    } catch (e: Exception) {
-        Log.e("RepositorioHorarios", "No se pudo cargar Horarios SIRA.json", e)
-        null
+        return CatalogoHorarioResultado(
+            sesiones = sesiones,
+            pendientes = pendientes,
+            invalidos = invalidos,
+            legible = true
+        )
     }
+
+    private fun esMarcaPendiente(valor: String): Boolean =
+        valor == "—" || valor == "-" || valor == "–" || valor.equals("Por definir", ignoreCase = true)
 
     /** Devuelve las sesiones del catálogo cuyos códigos y grupos coinciden con las asignaturas matriculadas del semestre actual. */
     fun horarioDelSemestre(

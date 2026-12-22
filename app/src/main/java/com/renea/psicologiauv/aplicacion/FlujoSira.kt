@@ -20,7 +20,8 @@ internal sealed interface EstadoSira {
         val propuesta: PropuestaSira,
         val destinos: Map<String, DecisionComplementaria> = emptyMap(),
         val semestres: Map<String, Int> = emptyMap(),
-        val error: String? = null
+        val error: String? = null,
+        val temporalId: String? = null
     ) : EstadoSira
     data class Aplicado(val resumen: ResumenImportacion) : EstadoSira
     data class Error(val mensaje: String) : EstadoSira
@@ -34,19 +35,30 @@ internal class FlujoSira(
     private val mutable = MutableStateFlow<EstadoSira>(EstadoSira.Inicial)
     val estado = mutable.asStateFlow()
     private var lectura: Job? = null
+    private var intentoVigente = 0L
 
     fun seleccionar(uri: Uri) {
         val programa = perfil.disponible()?.programa ?: return
         if (estado.value == EstadoSira.Guardando) return
+        descartarTemporalActual()
         lectura?.cancel()
+        val intento = ++intentoVigente
         mutable.value = EstadoSira.Leyendo
         lectura = scope.launch {
+            var temporalId: String? = null
             try {
-                val propuesta = documentos.leerTabulado(uri, programa)
+                val resultado = documentos.prepararTabuladoTemporal(uri, programa)
+                temporalId = resultado.temporalId.takeIf { it.isNotBlank() }
+                if (intento != intentoVigente) {
+                    temporalId?.let(documentos::descartarTemporalPdf)
+                    return@launch
+                }
+                val propuesta = resultado.propuesta
                 if (propuesta == null) {
+                    temporalId?.let(documentos::descartarTemporalPdf)
                     mutable.value = EstadoSira.Error("El PDF no contiene asignaturas que se puedan importar.")
                 } else {
-                    val revision = EstadoSira.Revision(propuesta)
+                    val revision = EstadoSira.Revision(propuesta, temporalId = temporalId)
                     if (propuesta.sinCoincidencia.isEmpty() && propuesta.electivasPorUbicar.isEmpty()) {
                         aplicar(revision)
                     } else {
@@ -54,10 +66,14 @@ internal class FlujoSira(
                     }
                 }
             } catch (cancelacion: CancellationException) {
+                temporalId?.let(documentos::descartarTemporalPdf)
                 throw cancelacion
             } catch (error: Exception) {
-                Log.w("PsicoRuta", "No se pudo leer el tabulado", error)
-                mutable.value = EstadoSira.Error("No se pudo leer el PDF. Selecciona el tabulado descargado de SIRA.")
+                temporalId?.let(documentos::descartarTemporalPdf)
+                if (intento == intentoVigente) {
+                    Log.w("PsicoRuta", "No se pudo leer el tabulado", error)
+                    mutable.value = EstadoSira.Error("No se pudo leer el PDF. Selecciona el tabulado descargado de SIRA.")
+                }
             }
         }
     }
@@ -85,15 +101,27 @@ internal class FlujoSira(
 
     fun cerrar(): Boolean {
         if (estado.value == EstadoSira.Guardando) return false
+        intentoVigente++
         lectura?.cancel()
+        descartarTemporalActual()
         mutable.value = EstadoSira.Inicial
         return true
+    }
+
+    private fun descartarTemporalActual() {
+        val temporalId = (estado.value as? EstadoSira.Revision)?.temporalId ?: return
+        documentos.descartarTemporalPdf(temporalId)
     }
 
     private suspend fun aplicar(revision: EstadoSira.Revision) {
         mutable.value = EstadoSira.Guardando
         try {
-            val resumen = perfil.aplicarSira(revision.propuesta, revision.destinos, revision.semestres)
+            val resumen = perfil.aplicarSira(
+                propuesta = revision.propuesta,
+                destinos = revision.destinos,
+                semestres = revision.semestres,
+                temporalPdfId = revision.temporalId
+            )
             mutable.value = EstadoSira.Aplicado(resumen)
         } catch (cancelacion: CancellationException) {
             throw cancelacion
