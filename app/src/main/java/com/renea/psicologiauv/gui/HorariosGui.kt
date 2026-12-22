@@ -26,7 +26,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,9 +59,24 @@ private fun BloqueDiaHorarioGui(
 ) {
     val scheme = MaterialTheme.colorScheme
     val forma = TokensVisuales.formaTarjetaInterna
-    val anchoDia = 58.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-    val inicioDia = scheme.primary
-    val finDia = scheme.primary
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val estiloDia = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    val estiloHoy = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    val descripcionDia = "${dia.nombreCompleto}${if (hoy) ", hoy" else ""}, ${dia.etiquetaSesiones}"
+
+    val anchoRequerido = with(density) {
+        val anchoDiaPx = textMeasurer.measure(dia.nombreCorto, estiloDia).size.width
+        val anchoHoyPx = if (hoy) {
+            textMeasurer.measure("Hoy", estiloHoy).size.width + 10.dp.roundToPx()
+        } else {
+            0
+        }
+        maxOf(anchoDiaPx, anchoHoyPx).toDp() + 6.dp
+    }
+    val usarCabeceraSuperior = anchoRequerido > 44.dp
+    val anchoColumna = anchoRequerido.coerceIn(36.dp, 44.dp)
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = forma,
@@ -67,38 +84,97 @@ private fun BloqueDiaHorarioGui(
         contentColor = scheme.onSurface,
         border = BorderStroke(TokensVisuales.bordeSutil, if (hoy) scheme.primary else scheme.outline)
     ) {
-        Box(Modifier.fillMaxWidth().padding(TokensVisuales.bordeSutil)) {
-            // Se mide después del contenido: el fondo ocupa exactamente la altura del día,
-            // aunque alguna sesión necesite varias líneas. No se usa altura fija ni intrínsecos.
-            Box(Modifier.matchParentSize()) {
-                Box(Modifier.width(anchoDia).fillMaxHeight().clip(forma)
-                    .background(Brush.verticalGradient(listOf(inicioDia, finDia))))
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(
-                    modifier = Modifier.width(anchoDia).padding(horizontal = 4.dp, vertical = 8.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = dia.nombreCompleto },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+        if (usarCabeceraSuperior) {
+            Column(Modifier.fillMaxWidth().padding(TokensVisuales.bordeSutil)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = descripcionDia },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(dia.nombreCorto, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                        color = scheme.onPrimary, textAlign = TextAlign.Center)
-                    Text(dia.etiquetaSesiones, style = TipografiaGui.secundario,
-                        color = scheme.onPrimary, textAlign = TextAlign.Center)
-                    if (hoy) Text("Hoy", style = TipografiaGui.etiqueta,
-                        color = scheme.onPrimary, textAlign = TextAlign.Center)
+                    EtiquetaDiaHorarioGui(dia.nombreCorto, hoy, estiloDia, estiloHoy)
                 }
-                Column(Modifier.weight(1f)) {
-                    dia.sesiones.forEachIndexed { indice, sesion ->
-                        if (indice > 0) HorizontalDivider(
-                            Modifier.padding(horizontal = 9.dp),
-                            thickness = TokensVisuales.bordeSutil,
-                            color = scheme.outline
-                        )
-                        FilaSesionHorarioGui(sesion) { onClaseClick(sesion) }
-                    }
-                }
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 9.dp),
+                    thickness = TokensVisuales.bordeSutil,
+                    color = scheme.outline
+                )
+                ListaSesionesDiaGui(dia, onClaseClick, Modifier.fillMaxWidth())
             }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(TokensVisuales.bordeSutil),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(anchoColumna)
+                        .padding(horizontal = 3.dp, vertical = 6.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = descripcionDia },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    EtiquetaDiaHorarioGui(dia.nombreCorto, hoy, estiloDia, estiloHoy)
+                }
+                ListaSesionesDiaGui(dia, onClaseClick, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EtiquetaDiaHorarioGui(
+    nombreCorto: String,
+    hoy: Boolean,
+    estiloDia: TextStyle,
+    estiloHoy: TextStyle
+) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text = nombreCorto,
+        style = estiloDia,
+        color = if (hoy) scheme.primary else scheme.onSurface,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false
+    )
+    if (hoy) {
+        Box(
+            modifier = Modifier
+                .clip(TokensVisuales.formaCapsula)
+                .background(scheme.primary)
+                .padding(horizontal = 5.dp, vertical = 1.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Hoy",
+                style = estiloHoy,
+                color = scheme.onPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+@Composable
+private fun ListaSesionesDiaGui(
+    dia: DiaHorarioGui,
+    onClaseClick: (AsignaturaHorario) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier) {
+        dia.sesiones.forEachIndexed { indice, sesion ->
+            if (indice > 0) HorizontalDivider(
+                Modifier.padding(horizontal = 9.dp),
+                thickness = TokensVisuales.bordeSutil,
+                color = scheme.outline
+            )
+            FilaSesionHorarioGui(sesion) { onClaseClick(sesion) }
         }
     }
 }
