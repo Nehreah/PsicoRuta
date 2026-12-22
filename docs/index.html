@@ -3,90 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Descarga PsicoRuta UV para Android y consulta su política de privacidad. Aplicación educativa independiente.">
-<title>Descarga y política de privacidad | PsicoRuta UV</title>
-<style>
-:root{color-scheme:light;--vino:#762c3d;--vino2:#4b1d2a;--fondo:#f7f3f2;--texto:#29252a;--suave:#6c6268;--borde:#e8dfe2;--acento:#f4e8eb}
-*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:linear-gradient(135deg,var(--vino2),var(--vino));color:white;padding:42px 20px 36px}
-.wrap{width:min(900px,calc(100% - 32px));margin:0 auto}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.78rem;opacity:.85}
-h1{line-height:1.2;margin:10px 0;font-size:clamp(2rem,5vw,3rem)}header p{margin:0;max-width:680px;color:#f8eaf0}
-main{padding:28px 0 52px}article{background:#fff;border:1px solid var(--borde);border-radius:18px;padding:clamp(20px,4vw,38px);box-shadow:0 8px 28px #4b1d2a0f}
-h2{color:var(--vino2);font-size:1.22rem;margin:28px 0 8px}h2:first-of-type{margin-top:0}
-a{color:var(--vino);overflow-wrap:anywhere}ul{padding-left:1.35rem}li{margin:5px 0}
-.notice{border-left:4px solid var(--vino);background:var(--acento);padding:14px 16px;border-radius:8px;margin:20px 0}
-.download{background:#fff;border:1px solid var(--borde);border-radius:18px;padding:clamp(20px,4vw,38px);margin-bottom:24px}
-.download a{display:inline-block;padding:10px 18px;border-radius:10px;background:var(--vino);color:white;font-weight:700;text-decoration:none}
-.download a:hover,.download a:focus-visible{text-decoration:underline}
-.meta{color:var(--suave);font-size:.92rem}.pending{color:#8b2438;font-weight:700}
-footer{color:var(--suave);text-align:center;padding:0 16px 32px;font-size:.9rem}
-@media(max-width:520px){header{padding-top:32px}}
-</style>
+<meta name="description" content="PsicoRuta UV: consulta tus materias aprobadas, créditos faltantes, horario y tareas sin conexión. Aplicación educativa independiente para estudiantes de Psicología.">
+<title>PsicoRuta UV | Tu semestre, tus decisiones</title>
+<link rel="stylesheet" href="./recursos/css/sitio.css">
 </head>
 <body>
-<header><div class="wrap">
-<div class="eyebrow">PsicoRuta UV · Proyecto independiente</div>
-<h1>Política de privacidad</h1>
-<p>Cómo se manejan los datos cuando utilizas la aplicación PsicoRuta UV.</p>
-</div></header>
-<main class="wrap">
-<section class="download" aria-labelledby="descarga">
-<h2 id="descarga">Descargar PsicoRuta UV para Android</h2>
-<p class="meta"><strong>Versión 11 «Agua»</strong> · Actualizada el 13 de diciembre de 2026 · Android 7.0 o posterior</p>
-<p>Incluye el pénsum interactivo, el seguimiento de avance, Prácticas, Trabajo de grado, Horario y tareas, además de la importación del tabulado SIRA y las copias de seguridad del perfil.</p>
-<p>Esta APK está firmada con la clave de publicación del proyecto y no puede actualizar una instalación de Google Play.</p>
-<a href="./PsicoRuta.apk" download="PsicoRuta.apk">Descargar APK</a>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="barra">
+  <div class="wrap barra-inner">
+    <a class="marca" href="./index.html">PsicoRuta UV</a>
+    <nav aria-label="Navegación principal">
+      <a href="./index.html" aria-current="page">Inicio</a>
+      <a href="./guia.html">Guía de uso</a>
+      <a href="./privacidad.html">Privacidad</a>
+      <a href="./eula.html">Licencia</a>
+      <a href="./terminos.html">Términos</a>
+    </nav>
+  </div>
+</header>
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">PsicoRuta UV · Aplicación Android independiente</div>
+    <h1>Tu semestre, tus decisiones.</h1>
+    <p>Consulta las materias que has aprobado, los créditos que te faltan y los requisitos para avanzar. Reúne tu horario y tus tareas en un mismo lugar y revisa tu información académica aunque estés sin conexión.</p>
+    <div class="acciones">
+      <a class="btn-primario" href="#descarga">Descargar APK</a>
+      <a class="btn-secundario" href="./guia.html">Ver guía de uso</a>
+    </div>
+  </div>
 </section>
-<article>
-<p class="meta"><strong>Responsable/desarrollador:</strong> <span class="pending">Javier Felipe Contreras Díaz</span><br>
-<strong>Contacto de privacidad:</strong> <span class="pending">nehreah@gmail.com</span><br>
-<strong>Fecha de vigencia:</strong> <span class="pending">11 de diciembre de 2026</span></p>
+<main id="contenido" class="wrap">
+  <div class="aviso">
+    <strong>Independencia institucional:</strong> PsicoRuta UV es un proyecto educativo independiente y <strong>no es una aplicación oficial de la Universidad del Valle</strong>. Verifica siempre tus trámites y decisiones académicas con las fuentes oficiales de la universidad.
+  </div>
 
-<h2>1. Acerca de PsicoRuta UV</h2>
-<p>PsicoRuta UV es una aplicación educativa independiente para consultar y organizar información de avance académico relacionada con un plan de estudios. No es una aplicación oficial de la Universidad del Valle ni está patrocinada, administrada o respaldada por esa institución. La información académica importante debe contrastarse con las fuentes oficiales.</p>
+  <section class="grid-3" aria-label="Funciones principales">
+    <div class="bloque-suave">
+      <h3>Avance y pénsum</h3>
+      <p>Visualiza los 168 créditos de la carrera por áreas y semestres, identifica prerrequisitos y consulta los 5 requisitos de candidatura a grado.</p>
+    </div>
+    <div class="bloque-suave">
+      <h3>Horario y agenda</h3>
+      <p>Organiza tus clases semanales reconocidas desde tu tabulado SIRA y gestiona tareas por materia con fechas límite y PDFs adjuntos.</p>
+    </div>
+    <div class="bloque-suave">
+      <h3>Privacidad local</h3>
+      <p>Tus notas, horario, agenda y copia privada del PDF SIRA se procesan y conservan localmente en tu dispositivo, sin servidores externos.</p>
+    </div>
+  </section>
 
-<h2>2. Datos que maneja la aplicación</h2>
-<p>La aplicación puede procesar:</p>
-<ul>
-<li>Nombre y código estudiantil ingresados en el perfil, así como asignaturas, calificaciones, créditos, grupos y avance académico.</li>
-<li>Información académica extraída del tabulado PDF que la persona selecciona en Android, como notas, periodos y matrícula.</li>
-<li>Tareas por asignatura, con título, descripción, fecha, nombre de un compañero si se indica y la referencia al PDF adjunto si se selecciona.</li>
-<li>Preferencias de uso y apariencia, incluida la aceptación del aviso inicial, la bienvenida y el tema.</li>
-<li>Información del perfil en copias JSON que la persona importa o exporta y en los informes PDF que genera.</li>
-</ul>
-<p>La aplicación incluye una plantilla inicial y catálogos académicos. Estos archivos se distribuyen con la instalación. Evita ingresar datos personales que no sean necesarios para organizar tu actividad académica.</p>
+  <article class="tarjeta lectura">
+    <h2>Por qué creé PsicoRuta</h2>
+    <p>Creé PsicoRuta por mi amor a la transformación social. Creo que entender cómo avanzar en la universidad no debería depender de tener a quién preguntarle. A veces, saber qué materia falta o qué requisito sigue cambia la manera de planear un semestre.</p>
+    <p>Quise poner la psicología y el desarrollo de software al servicio de una necesidad cotidiana de la comunidad estudiantil. Mi propósito es que cada estudiante tenga más autonomía para decidir sobre su formación y que otras personas puedan estudiar, mejorar y compartir esta herramienta.</p>
+  </article>
 
-<h2>3. Almacenamiento y procesamiento local</h2>
-<p>El perfil se guarda en el almacenamiento privado de la aplicación y la agenda y los ajustes se guardan en preferencias privadas de Android. El análisis del tabulado se realiza en el dispositivo. Cuando el tabulado exige decisiones sobre asignaturas o semestres, estas se revisan antes de guardar los cambios del perfil.</p>
-<p>Para un PDF adjunto a una tarea, la aplicación conserva la referencia al archivo y solicita al proveedor de documentos de Android el acceso de lectura. El permiso puede dejar de estar disponible, por ejemplo, si el archivo se mueve o se elimina.</p>
-<p>La APK ofrecida en esta página no declara el permiso de Internet. PsicoRuta UV no usa un servidor propio para subir perfiles, tabulados o tareas. Puede solicitar permiso de escritura en Android 7–9 para guardar exportaciones en Descargas.</p>
-
-<h2>4. Enlaces externos y aplicaciones de terceros</h2>
-<p>La aplicación contiene enlaces a recursos externos, incluidos sitios web y documentos relacionados con información académica, y puede iniciar una aplicación de correo mediante un enlace de correo electrónico. Cuando decides abrir uno de esos enlaces, el navegador, la aplicación de correo o el servicio externo seleccionado puede recibir información conforme a su propio funcionamiento y política de privacidad. PsicoRuta UV no controla las prácticas de privacidad de esos terceros.</p>
-<p>Al abrir un informe con un visor PDF externo, Android concede a ese visor acceso de lectura al documento. Si compartes posteriormente un archivo desde otra aplicación, el destinatario puede acceder a su contenido.</p>
-<p>En instalaciones compatibles de Google Play, Play puede consultar, descargar e instalar actualizaciones de la app según sus propias políticas.</p>
-
-<h2>5. Exportación de archivos</h2>
-<p>La aplicación puede exportar el perfil académico como archivo JSON a la carpeta Descargas y generar informes PDF que también pueden guardarse en Descargas. Estos archivos pueden contener información académica. Una vez exportados, dejan de estar únicamente en el almacenamiento privado de PsicoRuta UV: otras aplicaciones con acceso al archivo o cualquier persona con quien lo compartas podrían acceder a su contenido. Revisa los archivos antes de compartirlos y guárdalos en un lugar seguro.</p>
-
-<h2>6. Copias de seguridad</h2>
-<p>En el código revisado, el manifiesto establece <code>android:allowBackup="false"</code> y las reglas de copia excluyen los dominios de almacenamiento privado, preferencias, bases de datos y almacenamiento externo para copias en la nube y transferencias entre dispositivos. La aplicación está, por tanto, configurada para excluir sus datos de las copias automáticas de Android. El comportamiento de transferencias entre dispositivos puede variar según la versión de Android y el fabricante; no debe considerarse una garantía absoluta en todos los dispositivos.</p>
-<p>La opción Copia de seguridad permite exportar y restaurar el perfil académico en JSON. Las tareas, los adjuntos y las preferencias quedan fuera de esa copia. Las copias exportadas a Descargas no se eliminan necesariamente al borrar los datos o desinstalar la aplicación, por lo que deben administrarse por separado.</p>
-
-<h2>7. Conservación y eliminación</h2>
-<p>La opción Borrar datos de Perfil restablece el perfil académico a la plantilla inicial y conserva las tareas, las preferencias y los archivos exportados. Puedes eliminar tareas desde su editor o borrar los datos locales de la app desde los ajustes de Android. Los archivos JSON y PDF exportados y los documentos elegidos como adjuntos se administran por separado en la ubicación donde se guardaron.</p>
-
-<h2>8. Seguridad</h2>
-<p>La aplicación utiliza el almacenamiento privado de Android para el perfil activo y las funciones del sistema para seleccionar documentos. Los archivos que exportas a Descargas o compartes pueden quedar disponibles fuera del almacenamiento privado. Ningún método garantiza seguridad absoluta; protege tu dispositivo con bloqueo de pantalla, mantén el sistema actualizado y no compartas archivos con información que desees mantener privada. Esta política no afirma que la aplicación cifre los archivos exportados.</p>
-
-<h2>9. Público objetivo</h2>
-<p>PsicoRuta UV está concebida como una herramienta de organización académica. El responsable debe configurar de forma coherente el público objetivo y la clasificación de contenido en Google Play; el carácter educativo de la aplicación no implica por sí solo que esté dirigida a niños.</p>
-
-<h2>10. Cambios en esta política</h2>
-<p>Esta política puede actualizarse cuando cambien las funciones, permisos, bibliotecas o formas de tratamiento de datos. La fecha de vigencia indicada al inicio identifica la versión actual. Se recomienda consultar esta página después de actualizar la aplicación.</p>
-
-<h2>11. Contacto</h2>
-<p>Para preguntas sobre esta política o el manejo de datos, contacta al responsable mediante: <span class="pending">nehreah@gmail.com</span>.</p>
-</article></main>
-<footer>PsicoRuta UV · Proyecto independiente · Política de privacidad</footer>
-</body></html>
+  <section id="descarga" class="tarjeta" aria-labelledby="titulo-descarga">
+    <h2 id="titulo-descarga">Descargar PsicoRuta UV para Android</h2>
+    <p class="meta"><strong>Android 7.0 o posterior</strong> (minSdk 24 · targetSdk 37) · Licencia libre <strong>AGPL-3.0</strong></p>
+    <p>La APK directa está firmada con la clave de distribución directa del proyecto y no reemplaza una instalación previa proveniente de Google Play (si cambias de canal, exporta primero tu respaldo JSON).</p>
+    <p><a class="btn-primario" style="background: var(--vino); color: #fff;" href="./descargas/PsicoRuta.apk" download="PsicoRuta.apk">Descargar PsicoRuta.apk</a></p>
+    <p class="meta">Código fuente abierto en <a href="https://github.com/Nehreah/PsicoRuta">github.com/Nehreah/PsicoRuta</a> · Dudas o privacidad: <a href="mailto:nehreah@gmail.com">nehreah@gmail.com</a></p>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <div>PsicoRuta UV · Proyecto educativo independiente</div>
+    <div class="pie-enlaces">
+      <a href="./index.html">Inicio</a>
+      <a href="./guia.html">Guía de uso</a>
+      <a href="./privacidad.html">Política de privacidad</a>
+      <a href="./eula.html">Licencia (AGPL-3.0)</a>
+      <a href="./terminos.html">Términos de uso</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

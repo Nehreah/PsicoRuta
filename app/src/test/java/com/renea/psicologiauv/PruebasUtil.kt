@@ -87,7 +87,9 @@ internal val jsonDePrueba = Json {
 internal fun leerAssetDeDatos(nombre: String): String {
     val candidatos = listOf(
         File("src/main/assets/data/$nombre"),
-        File("app/src/main/assets/data/$nombre")
+        File("app/src/main/assets/data/$nombre"),
+        File("src/test/resources/data/$nombre"),
+        File("app/src/test/resources/data/$nombre")
     )
     val archivo = candidatos.firstOrNull { it.exists() }
         ?: error("No se encontró $nombre en: ${candidatos.map { it.absolutePath }}")

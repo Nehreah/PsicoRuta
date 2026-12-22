@@ -1,0 +1,23 @@
+origen	destino	decision	estado
+docs/index.html	docs/index.html y docs/privacidad.html	Separar portada y política	Consolidado
+docs/PsicoRuta.apk	docs/descargas/PsicoRuta.apk	Mover descarga a subcarpeta	Movido
+docs/ARQUITECTURA.md	docs/tecnica/arquitectura.md	Unificar arquitectura vigente	Movido
+docs/REDISENO_VISUAL.md	docs/tecnica/diseno.md	Unificar catálogo visual	Movido
+docs/REDISENO_VISUAL_FASE_2.md	docs/tecnica/diseno.md	Fusionado y retirado	Retirado
+docs/IMPORTACION_IDENTIDAD_SIRA.md	docs/tecnica/reglas-academicas.md	Consolidado en reglas académicas	Retirado
+docs/FUSION_VISUAL_SIRA_INGLES.md	docs/tecnica/reglas-academicas.md	Consolidado en reglas académicas	Retirado
+docs/CORRECCION_PDF_REAL_SIRA.md	docs/tecnica/reglas-academicas.md	Consolidado en reglas académicas	Retirado
+docs/cambios_semestre_sira/	docs/tecnica/diagramas/semestre_sira.*	Diagramas conservados; manual retirado	Consolidado
+docs/cambios_trabajo_grado/	docs/tecnica/diagramas/trabajo_grado.*	Diagramas conservados; manual retirado	Consolidado
+docs/cambios_horario/	docs/tecnica/diagramas/horario.mmd	Diagrama conservado; manual retirado	Consolidado
+docs/cambios_actualizaciones/	docs/tecnica/diagramas/actualizaciones.mmd	Diagrama conservado; manual retirado	Consolidado
+docs/GUIA_PEDAGOGICA_TRABAJO_GRADO.md	docs/guia.html	Contenido llevado a guía web	Retirado
+docs/ETAPAS_TRABAJO_GRADO_RES_60_2019.md	docs/guia.html	Contenido llevado a guía web	Retirado
+docs/BUSQUEDA_PENSUM.md	docs/guia.html	Contenido llevado a guía web	Retirado
+docs/SERVICIOS_BIENESTAR.md	docs/guia.html	Contenido llevado a guía web	Retirado
+docs/PLAN_IMPLEMENTACION_PSICORUTA.md	docs/mantenimiento/cambios.md	Plan histórico reemplazado	Retirado
+docs/ACTUALIZACION_ACUMULADA.md	docs/mantenimiento/cambios.md	Resumen histórico reemplazado	Retirado
+docs/correcciones_etapa_02/	docs/calidad/regresiones.md	Integrado en matriz de calidad	Retirado
+docs/rediseno_integral/	docs/calidad/evidencias/ y docs/mantenimiento/cambios.md	Evidencias movidas; reportes de fase retirados	Consolidado
+docs/Revisión articulo.odt	old/Revisión articulo.odt	Material editorial ajeno al sitio	Movido fuera de docs
+PUBLICAR_EN_PLAY.md	docs/mantenimiento/publicacion.md	Referencia centralizada en docs/mantenimiento/	Conservado en raíz

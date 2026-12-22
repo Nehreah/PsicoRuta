@@ -363,35 +363,15 @@ data class ProgramaM(
     // PROMEDIOS
     // ========================================================================
 
-    fun promedioSemestre(semestre: Int): Float {
-        // notaEspecial == null: las materias aprobadas por marca especial
-        // (CU, EX, AP) cuentan como aprobadas para créditos y requisitos,
-        // pero no tienen una nota numérica real, así que no deben entrar en
-        // el promedio ponderado.
-        val lista =
-            estudiante?.asignaturas
-                ?.filter { it.semestre == semestre && it.aprobo() && it.notaEspecial == null }
-                .orEmpty()
-        val sumaCreditos = lista.sumOf { it.creditos }
-        if (sumaCreditos == 0) return 0f
-        val sumaNotas = lista.sumOf { (it.creditos * it.nota).toDouble() }
-        if (sumaNotas.toFloat() == 0f) return 0f
-        return (sumaNotas / sumaCreditos).toFloat()
-    }
+    fun promedioSemestre(semestre: Int): Float =
+        com.renea.psicologiauv.academico.calcularPromedioPonderado(
+            estudiante?.asignaturas?.filter { it.semestre == semestre }.orEmpty()
+        )
 
-    fun promedioGeneral(): Float {
-        // Mismo criterio que promedioSemestre: se excluyen las materias
-        // aprobadas por marca especial (CU, EX, AP), que no tienen nota
-        // numérica real. Se incluyen todas las asignaturas aprobadas con nota
-        // numérica real (incluidas las extracurriculares cursadas).
-        val lista = estudiante?.asignaturas
-            ?.filter { it.aprobo() && it.notaEspecial == null }
-            .orEmpty()
-        val sumaCreditos = lista.sumOf { it.creditos }
-        if (sumaCreditos == 0) return 0f
-        val sumaNotas = lista.sumOf { (it.nota * it.creditos).toDouble() }
-        return (sumaNotas / sumaCreditos).toFloat()
-    }
+    fun promedioGeneral(): Float =
+        com.renea.psicologiauv.academico.calcularPromedioPonderado(
+            estudiante?.asignaturas.orEmpty()
+        )
 
 
     // ========================================================================
@@ -512,6 +492,32 @@ data class ProgramaM(
     fun avanceCarrera(): Float {
         return (creditosQueSirvenParaCarrera().toFloat() / creditosCarrera.toFloat() * 100f)
             .coerceIn(0f, 100f)
+    }
+
+    fun resumenAvance(): com.renea.psicologiauv.academico.ResumenAvance {
+        val fdi = creditosFDIAprobados()
+        val fpca = creditosFPCAAprobados()
+        val fii = creditosFIIAprobados()
+        val total = (fdi + fpca + fii).coerceAtMost(creditosCarrera)
+        val faltantes = (creditosCarrera - total).coerceAtLeast(0)
+        val porcentaje = (total.toFloat() / creditosCarrera.toFloat() * 100f).coerceIn(0f, 100f)
+        val porArea = mapOf(
+            "Fundamentación Disciplinar e Interdisciplinar" to (fdi.toFloat() / creditosFDI.toFloat() * 100f).coerceIn(0f, 100f),
+            "Formación Profesional en Campos de Aplicación" to (fpca.toFloat() / creditosFPCA.toFloat() * 100f).coerceIn(0f, 100f),
+            "Formación en investigación e Intervención" to (fii.toFloat() / creditosFII.toFloat() * 100f).coerceIn(0f, 100f)
+        )
+        return com.renea.psicologiauv.academico.ResumenAvance(
+            creditosFDI = fdi,
+            creditosFPCA = fpca,
+            creditosFII = fii,
+            creditosAprobados = total,
+            creditosCarrera = creditosCarrera,
+            creditosFaltantes = faltantes,
+            porcentajeCarrera = porcentaje,
+            avancePorArea = porArea,
+            promedioGeneral = promedioGeneral(),
+            cumpleGrado = cumpleRequisitosGrado()
+        )
     }
 
 

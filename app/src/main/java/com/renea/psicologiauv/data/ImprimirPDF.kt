@@ -66,14 +66,16 @@ internal class ImprimirPDF(private val descargas: Descargas) {
             var canvas = pagina.canvas
             var y = 50f
 
-            fun saltoDePaginaSiHaceFalta(espacioNecesario: Float = 30f) {
+            fun saltoDePaginaSiHaceFalta(espacioNecesario: Float = 30f): Boolean {
                 if (y > limiteInferior - espacioNecesario) {
                     documento.finishPage(pagina)
                     numeroPagina++
                     pagina = documento.startPage(nuevaPaginaInfo(numeroPagina))
                     canvas = pagina.canvas
                     y = 50f
+                    return true
                 }
+                return false
             }
 
             // --- TÍTULO CENTRADO ---
@@ -175,44 +177,54 @@ internal class ImprimirPDF(private val descargas: Descargas) {
                     y += 6f
 
                     val paintFondo = Paint().apply { color = colorFondoCabecera; style = Paint.Style.FILL }
-                    canvas.drawRect(margenTabla, y - 14f, margenTabla + anchoTotal, y + 4f, paintFondo)
-
                     val paintBorde = Paint().apply { strokeWidth = 1f; style = Paint.Style.STROKE }
-                    canvas.drawRect(margenTabla, y - 14f, margenTabla + anchoTotal, y + 4f, paintBorde)
 
-                    var x = margenTabla + 5f
-                    canvas.drawText("CÓDIGO", x, y, estiloCabecera)
-                    x += anchoCodigoCol + 5f
-                    canvas.drawText("ASIGNATURA", x, y, estiloCabecera)
-                    x += anchoNombreCol + 5f
-                    canvas.drawText("NOTA", x, y, estiloCabecera)
-                    y += 18f
+                    fun dibujarCabeceraSemestre() {
+                        canvas.drawRect(margenTabla, y - 14f, margenTabla + anchoTotal, y + 4f, paintFondo)
+                        canvas.drawRect(margenTabla, y - 14f, margenTabla + anchoTotal, y + 4f, paintBorde)
+                        var xCab = margenTabla + 5f
+                        canvas.drawText("CÓDIGO", xCab, y, estiloCabecera)
+                        xCab += anchoCodigoCol + 5f
+                        canvas.drawText("ASIGNATURA", xCab, y, estiloCabecera)
+                        xCab += anchoNombreCol + 5f
+                        canvas.drawText("NOTA", xCab, y, estiloCabecera)
+                        y += 18f
+                    }
+
+                    dibujarCabeceraSemestre()
 
                     var filaIndex = 0
                     materias.forEach { materia ->
-                        saltoDePaginaSiHaceFalta(20f)
+                        val lineasNombre = partirLineasPorAncho(materia.nombre, anchoNombreCol - 10f) {
+                            estiloTexto.measureText(it)
+                        }
+                        val altoLineaExtra = 13f
+                        val altoFila = 18f + (lineasNombre.size - 1) * altoLineaExtra
+                        if (saltoDePaginaSiHaceFalta(altoFila + 8f)) {
+                            canvas.drawText("$etiquetaSemestre (cont.)", margenTabla, y, estiloTextoBold)
+                            y += 18f
+                            dibujarCabeceraSemestre()
+                        }
 
                         val colorFondo = if (filaIndex % 2 == 0) colorFondoFilaPar else colorFondoFilaImpar
                         val paintFondoFila = Paint().apply { color = colorFondo; style = Paint.Style.FILL }
-                        canvas.drawRect(margenTabla, y - 14f, margenTabla + anchoTotal, y + 4f, paintFondoFila)
-                        canvas.drawRect(margenTabla, y - 14f, margenTabla + anchoTotal, y + 4f, paintBorde)
+                        val fondoInferior = y + 4f + (lineasNombre.size - 1) * altoLineaExtra
+                        canvas.drawRect(margenTabla, y - 14f, margenTabla + anchoTotal, fondoInferior, paintFondoFila)
+                        canvas.drawRect(margenTabla, y - 14f, margenTabla + anchoTotal, fondoInferior, paintBorde)
 
-                        x = margenTabla + 5f
+                        var x = margenTabla + 5f
                         canvas.drawText(materia.codigo, x, y, estiloTexto)
                         x += anchoCodigoCol + 5f
 
-                        val nombreMostrar = if (materia.nombre.length > 35) {
-                            materia.nombre.substring(0, 32) + "..."
-                        } else {
-                            materia.nombre
+                        lineasNombre.forEachIndexed { indiceLinea, linea ->
+                            canvas.drawText(linea, x, y + indiceLinea * altoLineaExtra, estiloTexto)
                         }
-                        canvas.drawText(nombreMostrar, x, y, estiloTexto)
                         x += anchoNombreCol + 5f
 
                         val notaTexto = materia.textoNota()
                         canvas.drawText(notaTexto, x, y, estiloTexto)
 
-                        y += 18f
+                        y += altoFila
                         filaIndex++
                     }
 
@@ -618,9 +630,10 @@ internal class ImprimirPDF(private val descargas: Descargas) {
         canvas.drawText("VALOR", xActual, yActual, estiloCabecera)
         yActual += 18f
 
+        val resumen = programa.resumenAvance()
         val filas = listOf(
-            "Promedio general" to "%.2f".format(programa.promedioGeneral()),
-            "Avance total" to "%.1f%%".format(programa.avanceCarrera())
+            "Promedio general" to "%.2f".format(resumen.promedioGeneral),
+            "Avance total" to "%.1f%%".format(resumen.porcentajeCarrera)
         )
 
         var index = 0
@@ -645,4 +658,48 @@ internal class ImprimirPDF(private val descargas: Descargas) {
 
     private fun nuevaPaginaInfo(numeroPagina: Int) =
         PdfDocument.PageInfo.Builder(anchoPagina, altoPagina, numeroPagina).create()
+
+    companion object {
+        internal fun partirLineasPorAncho(
+            texto: String,
+            anchoMaximo: Float,
+            medir: (String) -> Float
+        ): List<String> {
+            val limpio = texto.trim()
+            if (limpio.isEmpty() || anchoMaximo <= 0f || medir(limpio) <= anchoMaximo) {
+                return listOf(limpio)
+            }
+            val palabras = limpio.split(Regex("\\s+"))
+            val lineas = mutableListOf<String>()
+            var actual = StringBuilder()
+            for (palabra in palabras) {
+                val candidato = if (actual.isEmpty()) palabra else "$actual $palabra"
+                if (medir(candidato) <= anchoMaximo) {
+                    actual.clear()
+                    actual.append(candidato)
+                } else {
+                    if (actual.isNotEmpty()) {
+                        lineas += actual.toString()
+                        actual.clear()
+                    }
+                    if (medir(palabra) <= anchoMaximo) {
+                        actual.append(palabra)
+                    } else {
+                        var trozo = StringBuilder()
+                        for (c in palabra) {
+                            val cand = trozo.toString() + c
+                            if (medir(cand) > anchoMaximo && trozo.isNotEmpty()) {
+                                lineas += trozo.toString()
+                                trozo = StringBuilder()
+                            }
+                            trozo.append(c)
+                        }
+                        actual = trozo
+                    }
+                }
+            }
+            if (actual.isNotEmpty()) lineas += actual.toString()
+            return if (lineas.isEmpty()) listOf(limpio) else lineas
+        }
+    }
 }

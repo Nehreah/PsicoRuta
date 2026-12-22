@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Política de privacidad de PsicoRuta UV: almacenamiento local, importación SIRA, copias de seguridad y eliminación de datos.">
+<title>Política de privacidad | PsicoRuta UV</title>
+<link rel="stylesheet" href="./recursos/css/sitio.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="barra">
+  <div class="wrap barra-inner">
+    <a class="marca" href="./index.html">PsicoRuta UV</a>
+    <nav aria-label="Navegación principal">
+      <a href="./index.html">Inicio</a>
+      <a href="./guia.html">Guía de uso</a>
+      <a href="./privacidad.html" aria-current="page">Privacidad</a>
+      <a href="./eula.html">Licencia</a>
+      <a href="./terminos.html">Términos</a>
+    </nav>
+  </div>
+</header>
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">PsicoRuta UV · Proyecto independiente</div>
+    <h1>Política de privacidad</h1>
+    <p>Cómo se manejan los datos cuando utilizas la aplicación PsicoRuta UV.</p>
+  </div>
+</section>
+<main id="contenido" class="wrap">
+  <article class="tarjeta lectura">
+    <p class="meta">
+      <strong>Responsable / desarrollador:</strong> Javier Felipe Contreras Díaz<br>
+      <strong>Contacto de privacidad:</strong> <a href="mailto:nehreah@gmail.com">nehreah@gmail.com</a><br>
+      <strong>Fecha efectiva:</strong> 22 de diciembre de 2026
+    </p>
+
+    <nav class="aviso" aria-label="Índice de la política">
+      <strong>Contenido:</strong>
+      <a href="#acerca">1. Acerca de</a> ·
+      <a href="#datos">2. Datos</a> ·
+      <a href="#local">3. Almacenamiento local y SIRA</a> ·
+      <a href="#enlaces">4. Terceros</a> ·
+      <a href="#exportacion">5. Exportación</a> ·
+      <a href="#respaldos">6. Copias</a> ·
+      <a href="#eliminacion">7. Eliminación</a> ·
+      <a href="#seguridad">8. Seguridad</a> ·
+      <a href="#contacto">9. Contacto</a>
+    </nav>
+
+    <h2 id="acerca">1. Acerca de PsicoRuta UV</h2>
+    <p>PsicoRuta UV es una aplicación educativa independiente para consultar y organizar información de avance académico relacionada con el plan de estudios de Psicología. No es una aplicación oficial de la Universidad del Valle ni está patrocinada, administrada o respaldada por esa institución.</p>
+
+    <h2 id="datos">2. Datos que maneja la aplicación</h2>
+    <ul>
+      <li>Nombre y código estudiantil ingresados en el perfil, así como asignaturas, calificaciones, créditos, grupos y avance académico.</li>
+      <li>Información académica extraída del tabulado PDF que seleccionas en Android, además de la copia privada del último PDF de SIRA aceptado.</li>
+      <li>Tareas por asignatura (título, descripción, fecha, nombre opcional de un compañero y referencia al PDF adjunto si seleccionas uno).</li>
+      <li>Preferencias de uso y apariencia (aceptación del aviso inicial, bienvenida, modo claro/oscuro/sistema y paleta visual).</li>
+      <li>Copias de seguridad JSON exportadas o restauradas e informes PDF generados.</li>
+    </ul>
+
+    <h2 id="local">3. Almacenamiento local y copia privada del PDF de SIRA</h2>
+    <p>El perfil académico se guarda en el almacenamiento privado de la aplicación y la agenda y los ajustes se guardan en preferencias privadas de Android aisladas por perfil. El análisis del tabulado se realiza íntegramente en el dispositivo.</p>
+    <p>Al importar correctamente un tabulado de SIRA, PsicoRuta guarda en tu dispositivo una copia privada del último PDF aceptado para tu perfil. Así puedes consultarlo o descargarlo desde Configuración aunque el archivo original ya no esté disponible. Si cancelas la importación o ocurre un error, se conserva el documento anterior.</p>
+    <p>Puedes eliminar la copia privada sin borrar las notas importadas. Al elegir «Descargar original» se crea otro archivo independiente en Descargas o en la ubicación que selecciones. El respaldo JSON del perfil no contiene el PDF.</p>
+    <p>Para un PDF adjunto a una tarea, la aplicación conserva la referencia URI y solicita al proveedor de documentos de Android el permiso persistente de lectura, liberándolo si quitas el adjunto o eliminas la tarea.</p>
+    <p>La APK distribuida en este sitio no declara el permiso de Internet y no usa servidores propios. En Android 7–9 puede solicitar permiso de escritura para guardar archivos en Descargas.</p>
+
+    <h2 id="enlaces">4. Enlaces externos y aplicaciones de terceros</h2>
+    <p>La aplicación incluye enlaces a recursos académicos externos y acceso a aplicaciones de correo o visores PDF del sistema. Al abrirlos, esas aplicaciones externas aplican sus propias políticas. En instalaciones de Google Play, Google Play gestiona las actualizaciones flexibles según sus propios términos.</p>
+
+    <h2 id="exportacion">5. Exportación de archivos</h2>
+    <p>Los archivos JSON de respaldo, informes PDF y copias descargadas del tabulado SIRA se escriben en Descargas o en el destino que elijas. Una vez fuera del almacenamiento privado, otras aplicaciones o destinatarios con los que los compartas pueden acceder a ellos.</p>
+
+    <h2 id="respaldos">6. Copias de seguridad del sistema</h2>
+    <p>La aplicación declara <code>android:allowBackup="false"</code> y reglas de exclusión para datos privados, preferencias y almacenamiento externo frente a copias automáticas en la nube. Las exportaciones manuales en Descargas permanecen bajo tu administración.</p>
+
+    <h2 id="eliminacion">7. Conservación y eliminación</h2>
+    <p>La opción «Borrar datos» restablece el perfil académico a la plantilla inicial y elimina la copia privada del PDF de SIRA, conservando tareas, preferencias y archivos ya exportados a Descargas. Puedes eliminar tareas o adjuntos desde la agenda, borrar la copia privada desde «Mi PDF de SIRA», o eliminar todos los datos locales desde los ajustes de Android o desinstalando la aplicación.</p>
+
+    <h2 id="seguridad">8. Seguridad</h2>
+    <p>La aplicación utiliza almacenamiento privado de Android y selectores nativos del sistema. Los archivos exportados a Descargas no están cifrados por la aplicación; protege tu dispositivo y comparte documentos únicamente por canales de confianza.</p>
+
+    <h2 id="contacto">9. Contacto</h2>
+    <p>Para consultas sobre esta política o el tratamiento de datos: <a href="mailto:nehreah@gmail.com">nehreah@gmail.com</a>.</p>
+  </article>
+</main>
+<footer>
+  <div class="wrap">
+    <div>PsicoRuta UV · Proyecto educativo independiente</div>
+    <div class="pie-enlaces">
+      <a href="./index.html">Inicio</a>
+      <a href="./guia.html">Guía de uso</a>
+      <a href="./privacidad.html">Política de privacidad</a>
+      <a href="./eula.html">Licencia (AGPL-3.0)</a>
+      <a href="./terminos.html">Términos de uso</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

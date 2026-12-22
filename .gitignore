@@ -39,6 +39,7 @@ gradle-app.setting
 *.keystore
 keystore.properties
 release.properties
+app/release/
 
 # ============================================================
 # Sistema operativo

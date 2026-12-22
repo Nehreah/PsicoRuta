@@ -12,7 +12,7 @@ La versión actual conserva la interfaz clásica: Perfil es la pantalla principa
 
 ## Descargar para Android
 
-[**Ver página de descarga y política de privacidad**](https://nehreah.github.io/PsicoRuta/) · [**Descargar PsicoRuta UV (.apk)**](https://raw.githubusercontent.com/Nehreah/PsicoRuta/main/docs/PsicoRuta.apk)
+[**Ver página de descarga y sitio web**](https://nehreah.github.io/PsicoRuta/) · [**Política de privacidad**](https://nehreah.github.io/PsicoRuta/privacidad.html) · [**Descargar PsicoRuta UV (.apk)**](https://raw.githubusercontent.com/Nehreah/PsicoRuta/main/docs/descargas/PsicoRuta.apk)
 
 Requiere Android 7.0 o posterior. Versión actual: **11 «Agua»**. Esta APK está firmada con la clave de release del proyecto y se instala fuera de Google Play. Si tienes una instalación con otra firma, exporta tu perfil antes de cambiar de versión.
 
@@ -83,23 +83,24 @@ Requiere Android 7.0 o posterior. Versión actual: **11 «Agua»**. Esta APK est
 
 ```
 core/academico/                                # Modelos, reglas académicas y análisis del SIRA en Kotlin/JVM
+core/diseno/                                   # Paletas, tipografía, tokens visuales y ondas de Compose
 app/src/main/
 ├── java/com/renea/psicologiauv/
 │   ├── aplicacion/                            # Operaciones de perfil, importación, tareas y documentos
 │   ├── data/                                  # Adaptadores de Android para JSON, PDF y almacenamiento
-│   ├── gui/                                   # Pantallas, navegación y diálogos de la interfaz clásica
-│   └── ui/                                    # Temas y componentes compartidos de Compose
+│   ├── gui/                                   # Pantallas, navegación, ViewModels y diálogos
+│   └── ui/                                    # Adaptadores de tema y actualización flexible de Play
 ├── assets/data/                               # Pensum y catálogos incluidos en la app
 └── res/                                       # Textos, íconos y configuración de Android
 ```
 
 ## Documentación
 
-- [Arquitectura actual y recorridos de la interfaz clásica](docs/ARQUITECTURA.md).
-- [Publicación y actualizaciones en Google Play](PUBLICAR_EN_PLAY.md).
-- Página publicada de [descarga y política de privacidad](https://nehreah.github.io/PsicoRuta/); código fuente en [docs/index.html](docs/index.html).
-- [Plan original de arquitectura y rediseño](docs/PLAN_IMPLEMENTACION_PSICORUTA.md): registro histórico de la propuesta y de lo que quedó implementado.
-- Manuales históricos de cambios: [Trabajo de grado](docs/cambios_trabajo_grado/MANUAL_DE_CAMBIOS.md), [Horario](docs/cambios_horario/MANUAL_DE_CAMBIOS.md), [Semestre SIRA](docs/cambios_semestre_sira/MANUAL_DE_CAMBIOS.md) y [Actualizaciones Play](docs/cambios_actualizaciones/MANUAL_DE_CAMBIOS.md).
+- [Arquitectura actual y recorridos](docs/tecnica/arquitectura.md).
+- [Reglas académicas e importación SIRA](docs/tecnica/reglas-academicas.md).
+- [Catálogo de diseño y paletas](docs/tecnica/diseno.md).
+- [Publicación y actualizaciones en Google Play](docs/mantenimiento/publicacion.md).
+- Sitio web del proyecto: [portada](https://nehreah.github.io/PsicoRuta/), [guía de uso](https://nehreah.github.io/PsicoRuta/guia.html) y [política de privacidad](https://nehreah.github.io/PsicoRuta/privacidad.html); fuentes en [`docs/`](docs/README.md).
 
 ---
 
@@ -130,6 +131,6 @@ Agradecemos profundamente y honramos la memoria de todas las compañeras y compa
 
 ## Licencia
 
-Este proyecto está bajo la licencia **GNU General Public License v3.0 (GPL-3.0)** — consulta el archivo [LICENSE](LICENSE) para más detalles.
+Este proyecto está bajo la licencia **GNU Affero General Public License v3.0 (AGPL-3.0)** — consulta el archivo [LICENSE](LICENSE) para más detalles.
 
-> Al distribuir o modificar este proyecto, cualquier trabajo derivado debe publicarse también bajo la licencia GPL-3.0 libre y abierta.
+> Al distribuir, modificar o poner este proyecto a disposición de usuarios a través de una red, cualquier trabajo derivado debe publicarse también bajo la licencia AGPL-3.0 libre y abierta.
