@@ -12,7 +12,7 @@ La versión actual conserva la interfaz clásica: Perfil es la pantalla principa
 
 ## Descargar para Android
 
-[**Ver página de descarga y sitio web**](https://nehreah.github.io/PsicoRuta/) · [**Política de privacidad**](https://nehreah.github.io/PsicoRuta/privacidad.html) · [**Descargar PsicoRuta UV (.apk)**](https://raw.githubusercontent.com/Nehreah/PsicoRuta/main/docs/descargas/PsicoRuta.apk)
+[**Ver página de descarga y sitio web**](https://nehreah.github.io/PsicoRuta/) · [**Política de privacidad**](https://nehreah.github.io/PsicoRuta/privacidad.html) · [**Descargar PsicoRuta UV (.apk)**](https://raw.githubusercontent.com/Nehreah/PsicoRuta/refs/heads/main/docs/descargas/PsicoRuta.apk)
 
 Requiere Android 7.0 o posterior. Versión actual: **11 «Agua»**. Esta APK está firmada con la clave de release del proyecto y se instala fuera de Google Play. Si tienes una instalación con otra firma, exporta tu perfil antes de cambiar de versión.
 
