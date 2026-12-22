@@ -439,7 +439,6 @@ fun PantallaPerfil(
         mutableStateOf(false)
     }
     var edificioSolicitado by remember(estudiante.codigo) { mutableStateOf<String?>(null) }
-    var asignaturaTareasSolicitada by remember { mutableStateOf<AsignaturaHorario?>(null) }
 
     var mostrandoAvisos by rememberSaveable { mutableStateOf(false) }
     val estadoAvisos by viewModel.sesion.agenda.estado.collectAsStateWithLifecycle()
@@ -943,16 +942,7 @@ fun PantallaPerfil(
                 catalogoLegible = disponiblePerfil?.catalogoHorarioLegible ?: true,
                 sesionesPendientes = disponiblePerfil?.sesionesPendientesHorario.orEmpty(),
                 onImportarDatos = { mostrandoImportacion = true },
-                onVerMapa = { edificioSolicitado = it },
-                onGestionarTareas = { asignaturaTareasSolicitada = it }
-            )
-
-            ModuloTareas(
-                contexto = contexto,
-                viewModel = viewModel,
-                horario = estudiante.horario,
-                claseInicial = asignaturaTareasSolicitada,
-                onClaseInicialConsumida = { asignaturaTareasSolicitada = null }
+                onVerMapa = { edificioSolicitado = it }
             )
 
             Spacer(Modifier.height(2.dp))

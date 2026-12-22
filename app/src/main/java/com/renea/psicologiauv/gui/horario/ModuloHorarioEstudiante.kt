@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -56,8 +55,7 @@ internal fun ModuloHorarioEstudiante(
     catalogoLegible: Boolean = true,
     sesionesPendientes: List<AsignaturaHorario> = emptyList(),
     onImportarDatos: () -> Unit,
-    onVerMapa: (String) -> Unit,
-    onGestionarTareas: (AsignaturaHorario) -> Unit
+    onVerMapa: (String) -> Unit
 ) {
     var expandido by rememberSaveable { mutableStateOf(false) }
     var claseSeleccionadaClave by rememberSaveable { mutableStateOf<String?>(null) }
@@ -255,15 +253,6 @@ internal fun ModuloHorarioEstudiante(
                         TextButton(onClick = { onVerMapa(edificio); claseSeleccionadaClave = null }) {
                             Text("Ver en mapa")
                         }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Button(
-                        onClick = { onGestionarTareas(clase); claseSeleccionadaClave = null },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Agregar o eliminar tareas")
                     }
                 }
             },

@@ -14,7 +14,7 @@ La versión actual conserva la interfaz clásica: Perfil es la pantalla principa
 
 [**Ver página de descarga y sitio web**](https://nehreah.github.io/PsicoRuta/) · [**Política de privacidad**](https://nehreah.github.io/PsicoRuta/privacidad.html) · [**Descargar PsicoRuta UV (.apk)**](https://raw.githubusercontent.com/Nehreah/PsicoRuta/refs/heads/main/docs/descargas/PsicoRuta.apk)
 
-Requiere Android 7.0 o posterior. Versión actual: **11 «Agua»**. Esta APK está firmada con la clave de release del proyecto y se instala fuera de Google Play. Si tienes una instalación con otra firma, exporta tu perfil antes de cambiar de versión.
+Requiere Android 7.0 o posterior. Versión actual: **12 «Brisa»**. Esta APK está firmada con la clave de release del proyecto y se instala fuera de Google Play. Si tienes una instalación con otra firma, exporta tu perfil antes de cambiar de versión.
 
 ---
 
@@ -27,7 +27,7 @@ Requiere Android 7.0 o posterior. Versión actual: **11 «Agua»**. Esta APK est
 - **Trabajo de grado**: consulta los requisitos de inicio, los cuatro hitos y el reglamento. El consejo de noveno semestre enlaza a este recorrido; el de octavo abre Prácticas.
 - **Candidatura a grado**: cálculo de los requisitos académicos para saber si se cumplen las condiciones de candidatura.
 - **Datos y documentos**: desde el menú flotante de Perfil puedes importar el tabulado SIRA, exportar o restaurar el perfil en JSON y generar un informe PDF. Si SIRA requiere asignar una materia o ubicar una electiva, esas decisiones se revisan antes de guardar.
-- **Horario y tareas**: consulta la matriz semanal según la matrícula reconocida del tabulado y organiza entregas por asignatura. Las tareas y sus adjuntos se almacenan aparte del respaldo JSON.
+- **Horario y mapa de Meléndez**: consulta la matriz semanal según la matrícula reconocida del tabulado, revisa avisos de tareas próximas y ubica tus aulas en el mapa del campus con detalle temático, GPS y zoom interactivo. Las tareas y sus adjuntos se almacenan aparte del respaldo JSON.
 - **Accesos rápidos**: consulta directa de normativas universitarias (Resolución 091, Acuerdo 009, malla oficial y enlaces institucionales).
 
 ---

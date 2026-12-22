@@ -1,4 +1,4 @@
-# Registro de regresiones y calidad (Agua 11 → candidata)
+# Registro de regresiones y calidad (Brisa 12 → candidata)
 
 ## Matriz R01–R15
 

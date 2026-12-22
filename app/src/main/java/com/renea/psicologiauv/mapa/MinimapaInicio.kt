@@ -10,11 +10,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -45,12 +47,14 @@ internal fun MinimapaInicio(horario: List<AsignaturaHorario>, perfil: Int, solic
 @Composable
 private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perfil: Int, solicitado: String?, catalogoLegible: Boolean, consumido: () -> Unit) {
     val ctx = LocalContext.current
+    val ventana = LocalView.current
     val prefs = remember { ctx.getSharedPreferences("mapa_local", Context.MODE_PRIVATE) }
     val prefAuto = "auto_$perfil"
     val prefPausa = "pausa_$perfil"
     var auto by remember { mutableStateOf(prefs.getBoolean(prefAuto,false)) }
     var pausa by remember { mutableStateOf(prefs.getString(prefPausa,null)) }
     var ampliado by rememberSaveable { mutableStateOf(false) }
+    var completa by rememberSaveable { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf<String?>(null) }
     var navegar by rememberSaveable { mutableStateOf(false) }
     var consulta by rememberSaveable { mutableStateOf("") }
@@ -110,10 +114,16 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
     LaunchedEffect(avisoLlegada) {
         if (avisoLlegada != null) { delay(12000L); avisoLlegada = null }
     }
-    val gps = posicion(campus, activo && seguir && permitido, "$sesion/$reintento",
-        destino?.let { campus.puntos[it.nodo] }) {
-        avisoLlegada = "Estás cerca del edificio ${destino?.id}. Verifica el acceso."
-        detener()
+    val gps = posicion(
+        campus,
+        activo && permitido,
+        "$sesion/$reintento",
+        if (enRuta) destino?.let { campus.puntos[it.nodo] } else null
+    ) {
+        if (enRuta) {
+            avisoLlegada = "Estás cerca del edificio ${destino?.id}. Verifica el acceso."
+            detener()
+        }
     }
     val dentro = gps?.takeIf { campus.dentro(it) }
     val nodo = remember(dentro) { dentro?.let(campus::cercano) }
@@ -213,9 +223,26 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
             }
         }
         if (estado.isNotBlank()) Text(estado,style=MaterialTheme.typography.labelLarge)
-        Plano(campus,mostrar,destino,if(enRuta) ruta else null,dentro,grande,
-            Modifier.fillMaxWidth().height(if(grande) 330.dp else 150.dp).clip(RoundedCornerShape(16.dp)),
-            ::seleccionar)
+        Box(Modifier.fillMaxWidth().height(if(grande) 330.dp else 150.dp).clip(RoundedCornerShape(16.dp))) {
+            Plano(campus,mostrar,destino,if(enRuta) ruta else null,dentro,grande,completa,
+                Modifier.fillMaxSize(),
+                ::seleccionar)
+            Surface(
+                onClick = { completa = !completa },
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                tonalElevation = 2.dp,
+                shadowElevation = 1.dp
+            ) {
+                Text(
+                    if (completa) "Vista cercana" else "Toda la universidad",
+                    Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+        }
         Text("© OpenStreetMap contributors · ODbL · Meléndez",style=MaterialTheme.typography.labelSmall)
         if (enRuta) {
             Text("Ruta aproximada hasta las inmediaciones. " +
@@ -238,9 +265,13 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
             }
         }
     }
-    OutlinedCard(Modifier.fillMaxWidth().onGloballyPositioned {
-        visible = it.boundsInWindow().height > 1f
-    },shape=RoundedCornerShape(18.dp)) {
+    com.renea.psicologiauv.gui.TarjetaTematicaGui(
+        modifier = Modifier.fillMaxWidth().onGloballyPositioned {
+            val b = it.boundsInWindow()
+            visible = b.height > 1f && b.bottom > 0f && b.top < ventana.height &&
+                b.right > 0f && b.left < ventana.width
+        }
+    ) {
         Column(Modifier.padding(horizontal=14.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             panel(false)
         }

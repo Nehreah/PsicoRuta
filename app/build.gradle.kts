@@ -25,8 +25,8 @@ android {
         applicationId = "com.renea.psicologiauv"
         minSdk = 24
         targetSdk = 37
-        versionCode = 11
-        versionName = "Agua"
+        versionCode = 12
+        versionName = "Brisa"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
