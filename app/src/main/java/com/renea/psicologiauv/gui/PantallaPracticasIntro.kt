@@ -34,10 +34,27 @@ fun PantallaPracticasIntro(
         ) {
             EncabezadoGui("Prácticas Profesionales", "Aprovecha tu formación", IconosAcademicosGui.Work)
             PresentacionPracticasIntroGui()
+            ResumenRuta(ArteRuta.PRACTICAS,
+                if (requisitosCompletos) "Cumples con los requisitos" else "Aún no cumples con los requisitos",
+                resumenPracticasRuta(programa, programa.estudiante?.linea)) {
+                BotonEvaluarPracticasGui(requisitosCompletos, onEvaluar, Modifier.fillMaxWidth())
+            }
             SelectorLineasPracticasIntroGui(onLineaSeleccionada)
-            BotonEvaluarPracticasGui(requisitosCompletos, onEvaluar,
-                Modifier.padding(vertical = 8.dp))
-            EstadoPracticasIntroGui(requisitosCompletos, Modifier.fillMaxWidth())
         }
     }
+}
+
+internal fun resumenPracticasRuta(programa: ProgramaM, linea: String?): String {
+    val basicas = listOf(programa.requisitosPracticasEtica(), programa.requisitosPracticasDiagnostico(),
+        programa.requisitosPracticasFundamentacionI(), programa.requisitosPracticasFundamentacionII()).count { !it }
+    val creditos = (programa.creditosProfesionales - programa.creditosDeProfesionalizacion()).coerceAtLeast(0)
+    val faltantes = buildList {
+        if (basicas > 0) add(if (basicas == 1) "1 asignatura básica" else "$basicas asignaturas básicas")
+        if (creditos > 0) add(if (creditos == 1) "1 crédito de profesionalización" else "$creditos créditos de profesionalización")
+        if (programa.contarRequisitosAprobadosPracticas() < 8 - basicas) add("líneas profesionales")
+        if (programa.estadosElectivasPensum().count { it } < 4) add("electivas")
+        if (!programa.nivelesCompletosLineaSeleccionada(linea)) add("niveles de la línea de prácticas")
+    }
+    return if (faltantes.isEmpty()) "Consulta el detalle de tu línea de prácticas."
+        else "Por completar · " + faltantes.joinToString(" · ")
 }

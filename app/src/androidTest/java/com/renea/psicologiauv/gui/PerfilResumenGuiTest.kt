@@ -14,11 +14,10 @@ class PerfilResumenGuiTest {
         var linea = 0
         var ajustes = 0
         var avance = 0
-        var avisos = 0
         compose.setContent {
             MaterialTheme {
                 PerfilResumenGui("Estudiante de prueba", "1234567", "Organizacional", 73f, 123, 168,
-                    false, { linea++ }, { ajustes++ }, { avance++ }, onAvisosClick = { avisos++ })
+                    false, { linea++ }, { ajustes++ }, { avance++ })
             }
         }
         compose.onNodeWithText("Estudiante de prueba").assertExists()
@@ -28,12 +27,11 @@ class PerfilResumenGuiTest {
         compose.onNodeWithText("Organizacional").performClick()
         compose.onNodeWithContentDescription("Configuración").performClick()
         compose.onNodeWithText("73%").performClick()
-        compose.onNodeWithContentDescription("Avisos de tareas").performClick()
+        compose.onNodeWithContentDescription("Avisos de tareas").assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(1, linea)
             assertEquals(1, ajustes)
             assertEquals(1, avance)
-            assertEquals(1, avisos)
         }
     }
 

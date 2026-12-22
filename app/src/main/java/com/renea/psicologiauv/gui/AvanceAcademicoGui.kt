@@ -28,7 +28,7 @@ import com.renea.psicologiauv.ui.theme.TipografiaGui
 internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, total: Int) {
     val scheme = MaterialTheme.colorScheme
     val fraccion = fraccionVisual(progreso / 100f)
-    TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+    TarjetaTematicaGui(Modifier.fillMaxWidth(), VarianteTarjetaGui.DESTACADA) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
             val apilado = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.3f
             val anillo: @Composable (Modifier) -> Unit = { m ->
@@ -54,7 +54,7 @@ internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, to
                         Text("/ $total cr.", style = TipografiaGui.tituloFila, color = scheme.primary,
                             modifier = Modifier.padding(top = 8.dp))
                     }
-                    BarraProgresoGui(animado, grosor = 8.dp, progresoSemantico = fraccion)
+                    Text("${(total - creditos).coerceAtLeast(0)} créditos restantes", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
             }
             if (apilado) {

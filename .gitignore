@@ -18,6 +18,7 @@ psicoruta-release.jks
 # Gradle cache y wrappers locales
 .gradle/
 gradle-app.setting
+.kotlin/
 
 # Caches y configuraciones de IntelliJ / Android Studio
 .idea/caches/

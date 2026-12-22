@@ -37,7 +37,7 @@ internal fun BarraNavegacionAcademicaGui(
                 .padding(horizontal = 4.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(colores.surface)
-                .border(TokensVisuales.bordeNormal, colores.outlineVariant, RoundedCornerShape(24.dp))
+                .border(TokensVisuales.bordeNormal, colores.outlineVariant.copy(alpha = .22f), RoundedCornerShape(24.dp))
                 .padding(4.dp)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -48,9 +48,9 @@ internal fun BarraNavegacionAcademicaGui(
                 val (etiqueta, icono) = when (pestana) {
                     PantallasApp.CONSEJERIA -> "Consejería" to IconosAcademicosGui.Psychology
                     PantallasApp.USUARIO -> "Inicio" to IconosAcademicosGui.Home
-                    PantallasApp.PENSUM -> "Pensum" to IconosAcademicosGui.School
+                    PantallasApp.PENSUM -> "Pénsum" to IconosAcademicosGui.School
                     PantallasApp.PRACTICAS_INTRO -> "Prácticas" to IconosAcademicosGui.Work
-                    PantallasApp.TRABAJO_GRADO -> "Trabajo de grado" to IconosAcademicosGui.Description
+                    PantallasApp.TRABAJO_GRADO -> "Grado" to IconosAcademicosGui.Description
                     else -> error("Destino no incluido en la barra académica")
                 }
                 ElementoBarraAcademica(etiqueta, icono, activa, { onSeleccionar(pestana) }, Modifier.weight(1f))

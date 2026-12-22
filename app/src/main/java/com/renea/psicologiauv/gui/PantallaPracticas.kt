@@ -115,10 +115,10 @@ fun PantallaPracticas(
         ) {
             EncabezadoGui("Prácticas Profesionales", "Estado y requisitos", IconosAcademicosGui.Work)
             // Estado de candidatura: usa exactamente el mismo criterio del botón verde de Prácticas Intro.
-            BannerEstado(
-                texto = "Candidato a prácticas: " + if (programa.requisitosInicioPracticasCompletos(otraLineaSeleccionada)) "Cumple requisitos" else "No cumple requisitos",
-                cumple = programa.requisitosInicioPracticasCompletos(otraLineaSeleccionada)
-            )
+            ResumenRuta(ArteRuta.PRACTICAS,
+                if (programa.requisitosInicioPracticasCompletos(otraLineaSeleccionada)) "Requisitos cumplidos" else "Requisitos pendientes",
+                resumenPracticasRuta(programa, otraLineaSeleccionada))
+            Text("Requisitos generales", style = MaterialTheme.typography.titleLarge)
 
             // ================================================================
             // ASIGNATURAS NECESARIAS — lista compacta y editable

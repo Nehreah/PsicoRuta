@@ -68,8 +68,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import com.renea.psicologiauv.aplicacion.EstadoTareas
-import com.renea.psicologiauv.aplicacion.fechaValida
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.material.icons.filled.Add
@@ -440,12 +438,7 @@ fun PantallaPerfil(
     }
     var edificioSolicitado by remember(estudiante.codigo) { mutableStateOf<String?>(null) }
 
-    var mostrandoAvisos by rememberSaveable { mutableStateOf(false) }
-    val estadoAvisos by viewModel.sesion.agenda.estado.collectAsStateWithLifecycle()
-    val hoyAvisos = recordarDiaActual().value.fecha
-    val tareasAviso = (estadoAvisos as? EstadoTareas.Disponible)?.tareas.orEmpty()
-        .filter { fechaValida(it.fecha) && it.fecha <= hoyAvisos }.sortedBy { it.fecha }
-
+    var horarioAbierto by rememberSaveable(estudiante.codigo) { mutableStateOf(false) }
     var menuAccionesAbierto by rememberSaveable {
         mutableStateOf(false)
     }
@@ -854,7 +847,7 @@ fun PantallaPerfil(
 
             TarjetaPerfilHero(
                 linea = lineaActual,
-                nombre = nombre.ifBlank { "Estudiante" },
+                nombre = "Hola, " + nombre.trim().substringBefore(" ").ifBlank { "Estudiante" },
                 codigo = codigoTexto,
                 progreso = viewModel.programa.avanceCarrera(),
                 creditosCursados = viewModel.programa.creditosQueSirvenParaCarrera(),
@@ -863,15 +856,17 @@ fun PantallaPerfil(
                 onLineaClick = { mostrandoSelectorLinea = !mostrandoSelectorLinea },
                 onSettingsClick = { menuAccionesAbierto = true },
                 onNavigate = onNavigate,
-                onAvisosClick = { mostrandoAvisos = true },
-                hayAvisos = tareasAviso.isNotEmpty(),
                 menuAjustes = {
-                    DropdownMenu(expanded = menuAccionesAbierto, onDismissRequest = { menuAccionesAbierto = false }) {
+                    if (menuAccionesAbierto) PanelPreferenciasRuta(
+                        ajustesApp.tema,
+                        { menuAccionesAbierto = false },
+                        { modo -> viewModel.sesion.preferencias.aplicarApariencia(modo, ajustesApp.paleta) }
+                    ) {
                         val (resumenTema, paletaMuestra) = resumenApariencia(ajustesApp.tema, ajustesApp.paleta, estudiante.linea)
                         DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text("Apariencia", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                    Text("Paleta de colores", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                     Text(resumenTema, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             },
@@ -922,6 +917,15 @@ fun PantallaPerfil(
 
 
             val semestreActual = viewModel.programa.semestreEnCurso()
+            val disponiblePerfil = estadoPerfil as? EstadoPerfil.Disponible
+            com.renea.psicologiauv.mapa.MinimapaInicio(
+                horario = estudiante.horario + disponiblePerfil?.sesionesPendientesHorario.orEmpty(),
+                perfil = estudiante.codigo,
+                compacto = horarioAbierto,
+                solicitado = edificioSolicitado,
+                catalogoLegible = disponiblePerfil?.catalogoHorarioLegible == true
+            ) { edificioSolicitado = null }
+
             ModuloConsejoPrincipal(
                 consejo = viewModel.programa.consejoPensum(semestreActual),
                 onClick = {
@@ -933,8 +937,9 @@ fun PantallaPerfil(
                 }
             )
 
-            val disponiblePerfil = estadoPerfil as? EstadoPerfil.Disponible
             ModuloHorarioEstudiante(
+                expandido = horarioAbierto,
+                cambiarExpansion = { horarioAbierto = it },
                 horario = estudiante.horario,
                 semestreActual = semestreActual,
                 hayGrupoMatriculado = HorarioAcademico.gruposVigentes(estudiante, semestreActual).isNotEmpty(),
@@ -949,13 +954,6 @@ fun PantallaPerfil(
 
             RequisitosPlanInicio(viewModel)
             Spacer(Modifier.height(8.dp))
-            com.renea.psicologiauv.mapa.MinimapaInicio(
-                horario = estudiante.horario + disponiblePerfil?.sesionesPendientesHorario.orEmpty(),
-                perfil = estudiante.codigo,
-                solicitado = edificioSolicitado,
-                catalogoLegible = disponiblePerfil?.catalogoHorarioLegible == true
-            ) { edificioSolicitado = null }
-
             // ============================================================
             // AIRE FINAL
             // ============================================================
@@ -966,28 +964,6 @@ fun PantallaPerfil(
         }
 
 
-    }
-
-    if (mostrandoAvisos) {
-        DialogoTematicoGui(
-            onDismissRequest = { mostrandoAvisos = false },
-            title = { Text("Avisos de tareas") },
-            text = {
-                Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (estadoAvisos) {
-                        EstadoTareas.Cargando -> Text("Cargando agenda…")
-                        EstadoTareas.NoDisponible -> Text("No se pudo cargar la agenda.")
-                        is EstadoTareas.Disponible -> if (tareasAviso.isEmpty()) Text("No hay tareas con fecha de hoy o anterior.")
-                        else tareasAviso.forEach { tarea ->
-                            Text(tarea.nombre, fontWeight = FontWeight.SemiBold)
-                            Text("${tarea.nombreAsignatura} · ${tarea.fecha}", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { mostrandoAvisos = false }) { Text("Cerrar") } }
-        )
     }
 
     // ====================================================================
@@ -2090,56 +2066,19 @@ internal fun PantallaConsejeria() {
     val contexto = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        EncabezadoGui("Consejería e información", "Un espacio TUYO para acompañarte.", IconosAcademicosGui.Psychology)
-        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
-            Box(Modifier.padding(12.dp)) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio12),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "La Consejería Estudiantil es un espacio de escucha que puedes aprovechar para resolver tus asuntos psicológicos, académicos y socioeconómicos, de forma privada y respetuosa.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Text(
-                        text = "Puedes escribirles directamente al correo:",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Button(
-                        onClick = {
-                            abrirCorreo(contexto, "consejeriaestudiantil.psicologia@correounivalle.edu.co")
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = EstiloGui.radio14,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                            contentColor = MaterialTheme.colorScheme.primary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Email,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = "consejeriaestudiantil.psicologia@correounivalle.edu.co",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = EstiloGui.texto12,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-
-
+        EncabezadoGui("Consejería e información", "Apoyo y servicios del campus", IconosAcademicosGui.Psychology)
+        val correo = "consejeriaestudiantil.psicologia@correounivalle.edu.co"
+        ResumenRuta(ArteRuta.APOYO, "Un espacio para ti",
+            "Puedes hablar en privado sobre asuntos personales, académicos y socioeconómicos.") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { abrirCorreo(contexto, correo) }, modifier = Modifier.weight(1f)) {
+                    Text("Escribir a Consejería")
                 }
+                TextButton(onClick = {
+                    val portapapeles = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    portapapeles.setPrimaryClip(android.content.ClipData.newPlainText("Consejería", correo))
+                    Toast.makeText(contexto, "Correo copiado", Toast.LENGTH_SHORT).show()
+                }) { Text("Copiar correo") }
             }
         }
         DirectorioBienestarGui(onAbrirEnlace = { abrirEnlace(contexto, it) })
@@ -2382,8 +2321,6 @@ private fun TarjetaPerfilHero(
     onLineaClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onNavigate: (PantallasApp) -> Unit,
-    onAvisosClick: () -> Unit,
-    hayAvisos: Boolean,
     menuAjustes: @Composable () -> Unit
 ) {
     PerfilResumenGui(
@@ -2391,8 +2328,8 @@ private fun TarjetaPerfilHero(
         progreso = progreso, creditosCursados = creditosCursados, creditosCarrera = creditosCarrera,
         mostrandoSelector = mostrandoSelector, onLineaClick = onLineaClick,
         onSettingsClick = onSettingsClick, onAvanceClick = { onNavigate(PantallasApp.AVANCE) },
-        iconoLinea = linea?.icono ?: IconosAcademicosGui.School, onAvisosClick = onAvisosClick,
-        hayAvisos = hayAvisos, menuAjustes = menuAjustes
+        iconoLinea = linea?.icono ?: IconosAcademicosGui.School,
+        menuAjustes = menuAjustes
     )
 }
 

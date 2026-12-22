@@ -61,7 +61,7 @@ internal fun PlantillaLineaProfesional(
 @Composable
 private fun BloqueLineaGui(titulo: String, texto: String, icono: ImageVector) {
     val colores = MaterialTheme.colorScheme
-    TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+    TarjetaTematicaGui(Modifier.fillMaxWidth(), if (titulo == "¿En qué consiste?") VarianteTarjetaGui.DESTACADA else VarianteTarjetaGui.INTERNA) {
         Column(Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjetaCompacta),
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
@@ -70,7 +70,9 @@ private fun BloqueLineaGui(titulo: String, texto: String, icono: ImageVector) {
                 Text(titulo, Modifier.weight(1f).semantics { heading() },
                     style = TipografiaCompacta.tituloModulo, color = colores.onSurface)
             }
-            Text(texto, style = TipografiaGui.cuerpo, color = colores.onSurface)
+            texto.lines().forEach { parrafo ->
+                Text(parrafo, style = MaterialTheme.typography.bodyMedium, color = colores.onSurface)
+            }
         }
     }
 }

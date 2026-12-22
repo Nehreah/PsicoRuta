@@ -24,7 +24,10 @@ fun PantallaGuiaTrabajoGrado(modifier: Modifier = Modifier) {
         EncabezadoGui("Cómo hacer tu trabajo de grado", "Guía práctica de investigación", IconosAcademicosGui.BookOpen)
         TarjetaTematicaGui(Modifier.fillMaxWidth(), variante = VarianteTarjetaGui.DESTACADA) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("De una idea a una investigación", style = TipografiaCompacta.tituloModulo, color = scheme.onSurface)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("De una idea a una investigación", Modifier.weight(1f), style = TipografiaCompacta.tituloModulo, color = scheme.onSurface)
+                    IlustracionRuta(ArteRuta.GUIA, Modifier.size(88.dp))
+                }
                 Texto("El trabajo de grado es una experiencia de formación investigativa: aprenderás a formular un problema de Psicología, elegir una manera rigurosa de estudiarlo y comunicar tus conclusiones. No necesitas resolver un problema enorme; necesitas delimitarlo y justificar tus decisiones.")
                 HorizontalDivider(color = scheme.outlineVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -35,10 +38,14 @@ fun PantallaGuiaTrabajoGrado(modifier: Modifier = Modifier) {
             }
         }
         Text("Empieza por aquí", style = TipografiaCompacta.tituloModulo, color = scheme.onSurface, modifier = Modifier.padding(start = 4.dp))
-        SeccionTrabajoGrado("De tu interés a una pregunta", IconosAcademicosGui.Target) {
+        SeccionTrabajoGrado("De tu interés a una pregunta", IconosAcademicosGui.Target, inicialmenteAbierta = true) {
             Punto("1. Explora", "Anota un fenómeno psicológico que te interese y realiza lecturas exploratorias para conocer cómo se ha estudiado.")
             Punto("2. Delimita", "Define qué aspecto estudiarás, en qué contexto y, si procede, con qué población. Comprueba el tiempo, el acceso y los recursos disponibles.")
-            Punto("3. Pregunta", "Transforma el interés en una pregunta investigable. Ejemplo orientativo: de bienestar universitario a ¿cómo describen estudiantes de primer semestre su adaptación académica?")
+            Punto("3. Pregunta", "Transforma el interés en una pregunta investigable.")
+            Surface(shape = EstiloGui.radio12, color = scheme.tertiaryContainer) {
+                Text("Ejemplo · De bienestar universitario a ¿cómo describen estudiantes de primer semestre su adaptación académica?",
+                    Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+            }
             Punto("4. Alinea", "El objetivo general debe responder a la pregunta; los objetivos específicos deben aportar pasos necesarios para lograrlo. Escoge el método después de definir qué necesitas saber.")
             Punto("Busca con un propósito", "Combina términos del fenómeno y del contexto en bases académicas. Al leer, anota la pregunta del estudio, método, hallazgos y límites. Usa esas notas para detectar qué falta por comprender, en vez de acumular artículos.")
             Punto("Antes de continuar", "Comenta tu idea con un docente de una línea afín y revisa con él la viabilidad, la modalidad y los requisitos éticos.")

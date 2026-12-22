@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -43,8 +42,6 @@ internal fun PerfilResumenGui(
     onAvanceClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconoLinea: ImageVector = IconosAcademicosGui.School,
-    onAvisosClick: () -> Unit = {},
-    hayAvisos: Boolean = false,
     menuAjustes: @Composable () -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -59,13 +56,12 @@ internal fun PerfilResumenGui(
                 Text(if (codigo.isNotBlank()) "Código $codigo" else "Código no definido",
                     style = TipografiaCompacta.subtituloPantalla, color = scheme.onSurfaceVariant)
             }
-            BotonEncabezadoPerfil(Icons.Filled.NotificationsNone, "Avisos de tareas", onAvisosClick, hayAvisos)
             Box {
                 BotonEncabezadoPerfil(Icons.Filled.Settings, "Configuración", onSettingsClick)
                 menuAjustes()
             }
         }
-        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+        TarjetaTematicaGui(Modifier.fillMaxWidth(), VarianteTarjetaGui.DESTACADA) {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
                 val apilado = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.3f
                 val anillo: @Composable (Modifier) -> Unit = { m ->
@@ -75,7 +71,7 @@ internal fun PerfilResumenGui(
                         ArcoProgresoGui(animado, Modifier.fillMaxSize(), grosor = 8.dp, progresoSemantico = fraccion)
                         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${progreso.toInt().coerceIn(0, 100)}%", style = TipografiaCompacta.cifraHero, color = scheme.onSurface)
-                            Text("de tu avance académico", style = TipografiaGui.secundario,
+                            Text("Avance", style = TipografiaGui.secundario,
                                 color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         }
                     }
@@ -94,16 +90,16 @@ internal fun PerfilResumenGui(
                                 Icon(iconoLinea, null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
                                 Text(linea, Modifier.weight(1f), style = TipografiaGui.tituloFila, color = scheme.onSurface)
                                 Icon(if (mostrandoSelector) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                                    null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+                                    null, tint = scheme.onSurface, modifier = Modifier.size(21.dp))
                             }
                         }
                         Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Ver créditos y avance", onClick = onAvanceClick),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(IconosAcademicosGui.Layers, null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+                                Icon(IconosAcademicosGui.Layers, null, tint = scheme.onSurface, modifier = Modifier.size(21.dp))
                                 Text("$creditosCursados de $creditosCarrera créditos", Modifier.weight(1f), style = TipografiaGui.tituloFila)
                             }
-                            BarraProgresoGui(animado, grosor = 8.dp, progresoSemantico = fraccion)
+                            Text("${(creditosCarrera - creditosCursados).coerceAtLeast(0)} créditos restantes", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -132,14 +128,14 @@ private fun BotonEncabezadoPerfil(icono: ImageVector, descripcion: String, onCli
     // Área táctil de 48 dp; la superficie y el símbolo son visualmente compactos.
     IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Surface(
-            modifier = Modifier.size(30.dp),
+            modifier = Modifier.size(38.dp),
             shape = RoundedCornerShape(9.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(TokensVisuales.bordeNormal, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 BadgedBox(badge = { if (indicador) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
-                    Icon(icono, descripcion, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                    Icon(icono, descripcion, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(21.dp))
                 }
             }
         }

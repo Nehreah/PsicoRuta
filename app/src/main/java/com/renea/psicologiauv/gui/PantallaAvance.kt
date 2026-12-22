@@ -96,11 +96,9 @@ fun PantallaAvance(
                 Text("Resumen de tu trayectoria en la carrera", style = TipografiaCompacta.subtituloPantalla,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TarjetaHeroeProgreso(
-                progreso = datos.avanceCarrera,
-                creditosCursados = datos.creditosCursados,
-                creditosCarrera = datos.creditosCarreraTotal
-            )
+            val fraccion by animateFloatAsState((datos.avanceCarrera / 100f).coerceIn(0f, 1f), label = "avanceTotal")
+            ResumenAvanceGui(datos.avanceCarrera, fraccion, datos.creditosCursados, datos.creditosCarreraTotal)
+
 
             TarjetaEstadisticasAcademicas(
                 programa = programa,
@@ -110,6 +108,7 @@ fun PantallaAvance(
                 }
             )
 
+            ConsejoRotativo()
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
@@ -176,22 +175,10 @@ private val ConsejosCampus = listOf(
 )
 
 @Composable
-private fun TarjetaHeroeProgreso(
-    progreso: Float,
-    creditosCursados: Int,
-    creditosCarrera: Int,
+private fun ConsejoRotativo(
     consejos: List<String> = ConsejosCampus,
     intervaloMs: Long = 10_000L
 ) {
-    val progresoAnimado by animateFloatAsState(
-        targetValue = (progreso / 100f).coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 900),
-        label = "progresoCarrera"
-    )
-
-    val scheme = MaterialTheme.colorScheme
-    val colorTexto = scheme.onSurface
-
     // Orden aleatorio de consejos:
     // cada vez que se crea esta pantalla se baraja la lista, por lo que
     // el primer consejo ya no es siempre el mismo. Además, se recorren
@@ -226,15 +213,19 @@ private fun TarjetaHeroeProgreso(
         }
     }
 
-    ResumenAvanceGui(progreso, progresoAnimado, creditosCursados, creditosCarrera)
+    ConsejoAvance(ordenConsejos.getOrElse(indiceConsejo) { consejos.firstOrNull().orEmpty() })
+}
+
+@Composable
+private fun ConsejoAvance(consejo: String) {
     TarjetaTematicaGui(Modifier.fillMaxWidth(), VarianteTarjetaGui.INTERNA) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconoAvance(IconosAcademicosGui.Psychology)
             Spacer(Modifier.width(6.dp))
-            Crossfade(targetState = ordenConsejos.getOrElse(indiceConsejo) { consejos.firstOrNull().orEmpty() },
+            Crossfade(targetState = consejo,
                 label = "consejoRotativoHero", modifier = Modifier.weight(1f)) { consejo ->
                 Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Consejo: ") }; append(consejo) },
-                    style = TipografiaGui.cuerpo, color = colorTexto)
+                    style = TipografiaGui.cuerpo, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -258,12 +249,11 @@ private fun TarjetaEstadisticasAcademicas(
     val notaMasBaja = notasNumericas.minOfOrNull { it.nota }
     val aprobadas = asignaturas.count { it.aprobo() }
     // Misma fuente que la tarjeta héroe: créditos que cuentan para la carrera (con topes por área).
-    val creditosAprobados = programa.creditosQueSirvenParaCarrera()
     val semestres = programa.semestresDelPlan()
     val semestresCompletados = semestres.count { programa.semestreCompletado(it) }
-    val rojo = Color(0xFFC62828)
-    val verde = Color(0xFF2E7D32)
-    val enCurso = if (scheme.surface.luminance() < .5f) Color(0xFFF4F2F6) else Color(0xFF4C4C56)
+    val rojo = if (scheme.surface.luminance() < .5f) Color(0xFF435571) else Color(0xFF66758A)
+    val verde = Color(0xFF176A60)
+    val enCurso = scheme.primary
     val semestreActual = programa.semestreEnCurso()
     var semestreSeleccionado by remember { mutableStateOf<Int?>(null) }
 
@@ -276,7 +266,7 @@ private fun TarjetaEstadisticasAcademicas(
                 IconoAvance(Icons.Filled.BarChart)
                 Spacer(Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Estadísticas académicas", style = TipografiaCompacta.tituloModulo, modifier = Modifier.semantics { heading() })
+                    Text("Rendimiento", style = TipografiaCompacta.tituloModulo, modifier = Modifier.semantics { heading() })
                     Text("Tu recorrido, resumen y desempeño", style = TipografiaGui.secundario, color = scheme.onSurfaceVariant)
                 }
             }
@@ -312,8 +302,6 @@ private fun TarjetaEstadisticasAcademicas(
                 "Nota más alta" to (notaMasAlta?.let { "%.1f".format(it) } ?: "—"),
                 "Nota más baja" to (notaMasBaja?.let { "%.1f".format(it) } ?: "—"),
                 "Asignaturas aprobadas" to aprobadas.toString(),
-                "Créditos aprobados" to creditosAprobados.toString(),
-                "Avance de carrera" to "${formatearPorcentajeExacto(programa.avanceCarrera())}%"
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columnas = if (maxWidth < 260.dp || LocalDensity.current.fontScale > 1.35f) 1 else 2
@@ -337,14 +325,14 @@ private fun TarjetaEstadisticasAcademicas(
                 Spacer(Modifier.width(9.dp))
                 Text("Avance por área", style = TipografiaCompacta.tituloModulo, modifier = Modifier.semantics { heading() })
             }
-            avances.forEach { (area, porcentaje) ->
+            avances.entries.forEachIndexed { indice, (area, porcentaje) ->
                 Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio5)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(area, style = TipografiaGui.cuerpo, modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
                         Text("${porcentaje.toInt().coerceIn(0, 100)}%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
-                    BarraProgresoGui(porcentaje / 100f, grosor = 9.dp)
+                    BarraProgresoGui(porcentaje / 100f, grosor = 9.dp, color = listOf(scheme.primary, scheme.tertiary, scheme.secondary)[indice % 3])
                 }
             }
         }

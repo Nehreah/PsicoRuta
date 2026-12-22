@@ -72,7 +72,7 @@ internal fun SelectorLineasPracticasIntroGui(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(IconosAcademicosGui.Medal, null, Modifier.size(20.dp), tint = colores.onPrimaryContainer)
-            Text("Lo primero:", Modifier.weight(1f).semantics { heading() },
+            Text("Explora las líneas", Modifier.weight(1f).semantics { heading() },
                 style = TipografiaCompacta.tituloModulo, color = colores.onPrimaryContainer)
         }
         Column(Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjetaCompacta),
@@ -95,14 +95,22 @@ private fun FilaLineaPracticasIntroGui(linea: LineaInformativaPracticas, onClick
     Row(
         Modifier.fillMaxWidth().heightIn(min = TokensVisuales.objetivoTactilMinimo)
             .clip(forma).background(colores.surfaceContainerLow)
-            .border(TokensVisuales.bordeSutil, colores.outlineVariant, forma)
+
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconoTematicoGui(iconoLineaInformativa(linea), tamano = 30.dp, tamanoIcono = 20.dp)
-        Text(linea.titulo, Modifier.weight(1f), style = TipografiaGui.tituloFila, color = colores.onSurface)
+        Column(Modifier.weight(1f)) {
+            Text(linea.titulo, style = TipografiaGui.tituloFila, color = colores.onSurface)
+            Text(when (linea) {
+                LineaInformativaPracticas.SOCIAL -> "Comunidades y participación"
+                LineaInformativaPracticas.ORGANIZACIONAL -> "Personas y entornos de trabajo"
+                LineaInformativaPracticas.EDUCATIVA -> "Aprendizaje y desarrollo"
+                LineaInformativaPracticas.CLINICA_NEUROPSICOLOGIA -> "Dos modalidades de práctica"
+            }, style = MaterialTheme.typography.bodySmall, color = colores.onSurfaceVariant)
+        }
         Icon(Icons.Filled.ChevronRight, null, Modifier.size(20.dp), tint = colores.primary)
     }
 }
@@ -128,7 +136,7 @@ internal fun BotonEvaluarPracticasGui(
             horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally)) {
             Icon(if (requisitosCompletos) Icons.Filled.CheckCircle else IconosAcademicosGui.Work,
                 null, Modifier.size(20.dp), tint = tinta)
-            Text("Evaluar", style = TipografiaCompacta.tituloModulo, color = tinta)
+            Text("Ver mis requisitos", style = TipografiaCompacta.tituloModulo, color = tinta)
         }
     }
 }
@@ -156,7 +164,7 @@ internal fun EstadoPracticasIntroGui(requisitosCompletos: Boolean, modifier: Mod
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(if (requisitosCompletos) "Cumples con los requisitos" else "Aún no cumples con los requisitos",
                     style = TipografiaGui.tituloFila, color = colores.onSurface)
-                Text("Selecciona «Evaluar» para consultar el detalle completo de requisitos y líneas de profesionalización.",
+                Text("Selecciona «Ver mis requisitos» para consultar el detalle completo de requisitos y líneas de profesionalización.",
                     style = TipografiaGui.cuerpo, color = colores.onSurfaceVariant)
             }
         }

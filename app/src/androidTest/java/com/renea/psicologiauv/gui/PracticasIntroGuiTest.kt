@@ -22,7 +22,7 @@ class PracticasIntroGuiTest {
     @Test fun evaluacionDisponibleAunqueFaltenRequisitos() {
         var llamadas = 0
         compose.setContent { MaterialTheme { BotonEvaluarPracticasGui(false, { llamadas++ }) } }
-        compose.onNodeWithText("Evaluar").assertHasClickAction().performClick()
+        compose.onNodeWithText("Ver mis requisitos").assertHasClickAction().performClick()
         compose.runOnIdle { assertEquals(1, llamadas) }
     }
 

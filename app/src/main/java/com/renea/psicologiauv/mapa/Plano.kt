@@ -52,17 +52,17 @@ private fun paletaMapa(s: ColorScheme): PaletaMapa {
     val oscuro = s.surface.luminance() < .5f
     return PaletaMapa(
         fondo = s.surfaceContainerLow,
-        campus = lerp(s.surfaceContainerLow, s.primaryContainer, .42f),
-        agua = lerp(s.surfaceContainerHigh, s.primary, .28f),
+        campus = if (oscuro) Color(0xFF173D39) else Color(0xFFDDEEDB),
+        agua = if (oscuro) Color(0xFF205E8B) else Color(0xFF93CDF0),
         via = s.outlineVariant,
-        camino = s.surfaceContainerLowest,
+        camino = if (oscuro) Color(0xFF789795) else Color.White,
         edificioOtro = lerp(s.surfaceContainerLow, s.surfaceContainerHighest, .55f),
         bordeOtro = s.outlineVariant,
         edificioPropio = s.secondaryContainer,
         bordePropio = s.primary,
         destino = s.primaryContainer,
         bordeDestino = s.primary,
-        rutaCasco = s.surfaceContainerLowest,
+        rutaCasco = if (oscuro) Color(0xFF0A192E) else Color.White,
         ruta = s.primary,
         guia = s.outline,
         etiquetaFondo = s.secondaryContainer,
@@ -110,7 +110,7 @@ internal fun Plano(
     val centros = remember { mutableMapOf<Edificio, Offset>() }
     val formas = remember { mutableMapOf<Edificio, List<Offset>>() }
     val tocar by rememberUpdatedState(alTocar)
-    val gestos = Modifier.pointerInput(campus, destino, grande, vistaCompleta) {
+    val gestos = if (!grande) Modifier else Modifier.pointerInput(campus, destino, grande, vistaCompleta) {
         detectTransformGestures { centro, cambio, factor, _ ->
             val z = (zoom * factor).coerceIn(.12f, 10f)
             val ancla = centro - Offset(size.width / 2f, size.height / 2f)

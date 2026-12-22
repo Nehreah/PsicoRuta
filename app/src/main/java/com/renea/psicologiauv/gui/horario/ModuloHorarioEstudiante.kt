@@ -1,6 +1,11 @@
 package com.renea.psicologiauv.gui.horario
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,6 +53,8 @@ import com.renea.psicologiauv.model.AsignaturaHorario
 
 @Composable
 internal fun ModuloHorarioEstudiante(
+    expandido: Boolean,
+    cambiarExpansion: (Boolean) -> Unit,
     horario: List<AsignaturaHorario>,
     semestreActual: Int,
     hayGrupoMatriculado: Boolean,
@@ -57,10 +64,10 @@ internal fun ModuloHorarioEstudiante(
     onImportarDatos: () -> Unit,
     onVerMapa: (String) -> Unit
 ) {
-    var expandido by rememberSaveable { mutableStateOf(false) }
+
     var claseSeleccionadaClave by rememberSaveable { mutableStateOf<String?>(null) }
     val claseSeleccionada = claseSeleccionadaClave?.let { clave ->
-        horario.firstOrNull { it.claveSeleccion() == clave }
+        (horario + sesionesPendientes).firstOrNull { it.claveSeleccion() == clave }
     }
 
     if (candidatoAGrado) {
@@ -174,14 +181,23 @@ internal fun ModuloHorarioEstudiante(
         return
     }
 
-    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
+    val vista = remember { BringIntoViewRequester() }
+    var desplazar by remember { mutableStateOf(false) }
+    LaunchedEffect(expandido) {
+        if (expandido && desplazar) {
+            delay(300)
+            vista.bringIntoView()
+            desplazar = false
+        }
+    }
+    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(vista)) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio9)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EstiloGui.radio12)
-                    .encabezadoDesplegableGui(expandido) { expandido = !expandido }
+                    .encabezadoDesplegableGui(expandido) { desplazar = !expandido; cambiarExpansion(!expandido) }
                     .padding(horizontal = 4.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -189,7 +205,7 @@ internal fun ModuloHorarioEstudiante(
                 Spacer(Modifier.width(6.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Horario de clases",
+                        "Horario semanal",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -208,7 +224,7 @@ internal fun ModuloHorarioEstudiante(
                 )
             }
             ContenidoDesplegableGui(expandido) {
-                if (horario.isEmpty()) {
+                if (horario.isEmpty() && sesionesPendientes.isEmpty()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10),
@@ -227,11 +243,13 @@ internal fun ModuloHorarioEstudiante(
                         }
                     }
                 } else {
-                    HorarioSemanalGui(
-                        horario = horario,
-                        diaHoy = recordarDiaActual().value.codigo,
-                        onClaseClick = { claseSeleccionadaClave = it.claveSeleccion() }
-                    )
+                    if (horario.isNotEmpty()) HorarioInicio(horario, { claseSeleccionadaClave = it.claveSeleccion() }, onVerMapa)
+                    if (sesionesPendientes.isNotEmpty()) {
+                        Text("Sesiones por verificar", style = MaterialTheme.typography.titleSmall)
+                        HorarioSemanalGui(sesionesPendientes, recordarDiaActual().value.codigo, {
+                            claseSeleccionadaClave = it.claveSeleccion()
+                        })
+                    }
                 }
             }
         }

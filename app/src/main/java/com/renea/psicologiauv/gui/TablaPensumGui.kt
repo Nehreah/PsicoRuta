@@ -22,7 +22,7 @@ import com.renea.psicologiauv.model.Asignatura
 import com.renea.psicologiauv.ui.theme.AprobadoColor
 import com.renea.psicologiauv.ui.theme.TipografiaGui
 
-/** Cuatro columnas estables; las filas crecen si el nombre o la escala de texto lo exige. */
+/** Tres columnas estables; las filas crecen si el nombre o la escala de texto lo exige. */
 @Composable
 internal fun TablaPensumGui(
     materias: List<Asignatura>,
@@ -34,7 +34,7 @@ internal fun TablaPensumGui(
     val scheme = MaterialTheme.colorScheme
     // Mantener las filas compactas de la referencia en escala normal; ofrecer una
     // superficie de interacción mayor cuando el usuario amplía el texto del sistema.
-    val alturaFila = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) 48.dp else 0.dp
+    val alturaFila = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) 56.dp else 48.dp
     TarjetaTematicaGui(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth()
@@ -43,10 +43,9 @@ internal fun TablaPensumGui(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val estilo = TipografiaGui.encabezadoTabla.copy(fontSize = 13.sp)
-            Text("Asignatura", Modifier.weight(55f), style = estilo, color = scheme.onSurface)
-            Text("Código", Modifier.weight(24f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
-            Text("Cr", Modifier.weight(8f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
-            Text("Nota", Modifier.weight(13f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
+            Text("Asignatura", Modifier.weight(72f), style = estilo, color = scheme.onSurface)
+            Text("Cr", Modifier.weight(11f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
+            Text("Nota", Modifier.weight(17f), style = estilo, color = scheme.onSurface, textAlign = TextAlign.Center)
         }
         materias.forEachIndexed { indice, materia ->
             val historica = esHistorica(materia)
@@ -56,18 +55,17 @@ internal fun TablaPensumGui(
                 Modifier.fillMaxWidth().heightIn(min = alturaFila)
                     .then(if (materia == materiaResaltada) Modifier.background(scheme.primaryContainer.copy(alpha = .65f)) else Modifier)
                     .then(if (historica) Modifier else Modifier.clickable(role = Role.Button) { onMateriaClick(materia) })
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val estilo = TipografiaGui.celdaTabla.copy(fontSize = 13.sp, lineHeight = 16.sp)
-                Column(Modifier.weight(55f).padding(end = 5.dp)) {
+                val estilo = TipografiaGui.celdaTabla.copy(fontSize = 14.sp, lineHeight = 19.sp)
+                Column(Modifier.weight(72f).padding(end = 5.dp)) {
                     Text(materia.nombre, style = estilo, color = scheme.onSurface)
+                    Text(materia.codigo.trim(), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                 }
-                Text(materia.codigo.trim(), Modifier.weight(24f), style = estilo.copy(fontSize = 12.sp),
-                    color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                Text(materia.creditos.toString(), Modifier.weight(8f), style = estilo,
+                Text(materia.creditos.toString(), Modifier.weight(11f), style = estilo,
                     color = scheme.onSurface, textAlign = TextAlign.Center)
-                Column(Modifier.weight(13f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(17f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(materia.textoNota(), style = estilo, color = scheme.onSurface,
                         fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
                     if (materia.aprobo()) Icon(Icons.Default.CheckCircle, "Asignatura aprobada",

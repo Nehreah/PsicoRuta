@@ -113,6 +113,15 @@ fun PantallaTrabajoGrado(
         val accent = MaterialTheme.colorScheme.primary
         val scheme = MaterialTheme.colorScheme
         EncabezadoGui("Trabajo de grado", "Planeación y requisitos", IconosAcademicosGui.Description)
+        // ================================================================
+        // REQUISITO INICIAL
+        // ================================================================
+        RequisitoInicial(
+            pendientes = programa.requisitosInicioTrabajoGrado()
+                .filter { !it.second }
+                .map { it.first }
+        )
+
         TarjetaTematicaGui(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { mostrarDirector = true })
                 .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp),
@@ -124,15 +133,6 @@ fun PantallaTrabajoGrado(
                 Icon(Icons.Default.KeyboardArrowRight, null, tint = accent)
             }
         }
-
-        // ================================================================
-        // REQUISITO INICIAL
-        // ================================================================
-        RequisitoInicial(
-            pendientes = programa.requisitosInicioTrabajoGrado()
-                .filter { !it.second }
-                .map { it.first }
-        )
 
         // ================================================================
         // RUTA POR SEMESTRES
@@ -212,56 +212,24 @@ fun PantallaTrabajoGrado(
             hitos.forEachIndexed { indice, hito ->
                 HitoTrabajoGradoGui(hito.periodo, hito.titulo, hito.descripcion,
                     esPrimero = indice == 0, esUltimo = indice == hitos.lastIndex,
-                    detalles = hito.detalles)
+                    detalles = hito.detalles, actual = programa.semestreEnCurso() == indice + 7)
             }
         }
 
         // ================================================================
         // ACCESO AL REGLAMENTO COMPLETO
         // ================================================================
-        OutlinedButton(
-            onClick = onVerReglamento,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-                .heightIn(min = 48.dp),
-            shape = CircleShape,
-            border = BorderStroke(1.dp, accent),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface)
-        ) {
-            Icon(
-                imageVector = IconosAcademicosGui.Gavel,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "Ver reglamento completo",
-                modifier = Modifier.weight(1f, fill = false),
-                style = TipografiaGui.accion,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        OutlinedButton(
-            onClick = onVerGuia,
-            modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = 20.dp).heightIn(min = 48.dp),
-            shape = CircleShape,
-            border = BorderStroke(1.dp, accent),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurface)
-        ) {
-            Icon(IconosAcademicosGui.BookOpen, null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Cómo hacer tu trabajo de grado", Modifier.weight(1f, fill = false),
-                style = TipografiaGui.accion, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(18.dp))
+        Text("Recursos", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(Triple("Guía de investigación", IconosAcademicosGui.BookOpen, onVerGuia),
+                Triple("Reglamento", IconosAcademicosGui.Gavel, onVerReglamento)).forEach { (nombre, icono, accion) ->
+                TarjetaTematicaGui(Modifier.weight(1f).clickable(role = Role.Button, onClick = accion)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(icono, null, tint = scheme.primary)
+                        Text(nombre, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
         }
     }
 
@@ -306,54 +274,11 @@ fun PantallaTrabajoGrado(
 @Composable
 private fun RequisitoInicial(pendientes: List<String>) {
     val scheme = MaterialTheme.colorScheme
-    val oscuro = scheme.surface.luminance() < 0.5f
-    val cumple = pendientes.isEmpty()
-    val tinta = if (cumple) { if (oscuro) Color(0xFFB9EAC7) else Color(0xFF205C35) } else scheme.onErrorContainer
-    val borde = if (cumple) { if (oscuro) Color(0xFF4D9164) else Color(0xFF398052) } else scheme.error
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = EstiloGui.radio16,
-        color = if (cumple) { if (oscuro) Color(0xFF203C2B) else Color(0xFFE4F3E8) } else scheme.errorContainer,
-        contentColor = tinta,
-        border = BorderStroke(1.dp, borde),
-        shadowElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio4)
-        ) {
-            if (cumple) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
-                ) {
-                    Box(Modifier.size(34.dp).clip(EstiloGui.radio10)
-                        .background(borde.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Check, contentDescription = null,
-                            tint = tinta, modifier = Modifier.size(23.dp))
-                    }
-                    Text(
-                        text = "Cumples con todas las asignaturas básicas para iniciar el ciclo de Trabajo de Grado",
-                        modifier = Modifier.weight(1f),
-                        style = TipografiaGui.tituloFila,
-                        color = tinta
-                    )
-                }
-            } else {
-                Text(
-                    text = if (pendientes.size == 1) "Te falta aprobar:" else "Te faltan por aprobar:",
-                    style = TextoCuerpo,
-                    fontWeight = FontWeight.Medium,
-                    color = tinta
-                )
-                pendientes.forEach { nombre ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Pendiente", tint = tinta, modifier = Modifier.size(16.dp))
-                        Text(nombre, modifier = Modifier.weight(1f), style = TextoCuerpo, color = tinta)
-                    }
-                }
-            }
+    ResumenRuta(ArteRuta.GRADO, "Requisitos de inicio",
+        if (pendientes.isEmpty()) "Cumples con las asignaturas básicas para iniciar el ciclo de trabajo de grado."
+        else "Asignaturas pendientes · ${pendientes.size}") {
+        if (pendientes.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            pendientes.forEach { Text("• $it", color = scheme.onSurface) }
         }
     }
 }

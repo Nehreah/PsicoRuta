@@ -28,10 +28,11 @@ internal fun HitoTrabajoGradoGui(
     esPrimero: Boolean,
     esUltimo: Boolean,
     modifier: Modifier = Modifier,
-    detalles: List<Pair<String, String>> = emptyList()
+    detalles: List<Pair<String, String>> = emptyList(),
+    actual: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
-    var abierto by remember(periodo) { mutableStateOf(false) }
+    var abierto by rememberSaveable(periodo) { mutableStateOf(false) }
     // Dibujar sobre la altura real evita cortes en la conexión al animar o ampliar texto.
     Box(
         modifier.fillMaxWidth().drawBehind {
@@ -46,9 +47,9 @@ internal fun HitoTrabajoGradoGui(
             drawCircle(lerp(scheme.primary, scheme.onSurface, .85f), 4.dp.toPx(), nodo)
         }.padding(start = 26.dp, bottom = if (esUltimo) 0.dp else 6.dp)
     ) {
-        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+        TarjetaTematicaGui(Modifier.fillMaxWidth(), if (actual) VarianteTarjetaGui.DESTACADA else VarianteTarjetaGui.PRINCIPAL) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val enLinea = maxWidth >= 258.dp && LocalDensity.current.fontScale <= 1.2f
+                val enLinea = !actual && maxWidth >= 460.dp && LocalDensity.current.fontScale <= 1.2f
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .encabezadoDesplegableGui(abierto) { abierto = !abierto }
@@ -57,11 +58,11 @@ internal fun HitoTrabajoGradoGui(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (enLinea) {
-                        InsigniaSemestreTG(periodo)
+                        InsigniaSemestreTG(if (actual) "$periodo · Actual" else periodo)
                         Text(titulo, Modifier.weight(1f), style = TipografiaGui.tituloFila, color = scheme.onSurface)
                     } else {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            InsigniaSemestreTG(periodo)
+                            InsigniaSemestreTG(if (actual) "$periodo · Actual" else periodo)
                             Text(titulo, style = TipografiaGui.tituloFila, color = scheme.onSurface)
                         }
                     }
@@ -75,10 +76,25 @@ internal fun HitoTrabajoGradoGui(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(descripcion, style = TipografiaGui.cuerpo, color = scheme.onSurface)
-                    detalles.forEach { (etiqueta, contenido) ->
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(etiqueta, style = TipografiaGui.tituloFila, color = scheme.primary)
-                            Text(contenido, style = TipografiaGui.cuerpo, color = scheme.onSurface)
+                    detalles.sortedBy { !it.first.startsWith("Entregable") }.forEach { (etiqueta, contenido) ->
+                        when {
+                            etiqueta.startsWith("Entregable") -> Surface(
+                                shape = EstiloGui.radio12, color = scheme.tertiaryContainer,
+                                contentColor = scheme.onTertiaryContainer
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Text(etiqueta, style = TipografiaGui.tituloFila)
+                                    Text(contenido, style = TipografiaGui.cuerpo)
+                                }
+                            }
+                            etiqueta == "Evaluación" || etiqueta == "Referencia" ->
+                                SeccionTrabajoGrado(etiqueta, IconosAcademicosGui.Description) {
+                                    Text(contenido, style = TipografiaGui.cuerpo)
+                                }
+                            else -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(etiqueta, style = TipografiaGui.tituloFila, color = scheme.primary)
+                                Text(contenido, style = TipografiaGui.cuerpo, color = scheme.onSurface)
+                            }
                         }
                     }
                 }

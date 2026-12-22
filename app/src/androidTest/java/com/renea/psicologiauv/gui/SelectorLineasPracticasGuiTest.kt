@@ -24,11 +24,14 @@ class SelectorLineasPracticasGuiTest {
                 SelectorLineasPracticasGui(linea, emptyList(), { linea = it; consultas++ }, {}, {})
             }
         }
+        compose.onNodeWithText("Cambiar").performClick()
         listOf("Educativa", "Social", "Organizacional", "Clínica", "Neuroclínica").forEach {
             compose.onNodeWithContentDescription(it).assertExists()
         }
         compose.onNodeWithContentDescription("Social").assertIsSelected()
-        compose.onNodeWithContentDescription("Neuroclínica").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Neuroclínica").performClick()
+        compose.onNodeWithText("Cambiar").performClick()
+        compose.onNodeWithContentDescription("Neuroclínica").assertIsSelected()
         compose.onNodeWithContentDescription("Clínica").assertIsNotSelected()
         compose.runOnIdle { assertEquals(1, consultas) }
     }

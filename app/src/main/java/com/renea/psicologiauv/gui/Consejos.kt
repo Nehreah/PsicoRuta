@@ -68,9 +68,10 @@ fun ModuloConsejoPrincipal(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio2)
             ) {
+                Text("RECOMENDADO PARA TI", style = MaterialTheme.typography.labelSmall, color = scheme.primary)
                 Text(
                     text = consejo.titulo.trimEnd(':'),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = scheme.onSurface
                 )
@@ -140,7 +141,11 @@ fun ModuloConsejoPensum(
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             IconoTematicoGui(Icons.Default.Lightbulb, tamano = 36.dp, tamanoIcono = 22.dp)
-            Text(texto, Modifier.weight(1f), style = TipografiaGui.cuerpo, color = scheme.onSurface)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("RECOMENDADO PARA TI", style = MaterialTheme.typography.labelSmall, color = scheme.primary)
+                Text(consejo.titulo.trimEnd(':'), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                Text(texto, style = TipografiaGui.cuerpo, color = scheme.onSurface)
+            }
             if (accion != null) {
                 Surface(shape = CircleShape, color = scheme.primary) {
                     Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {

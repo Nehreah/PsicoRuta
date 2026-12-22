@@ -17,9 +17,9 @@ class BarraNavegacionAcademicaGuiTest {
                 BarraNavegacionAcademicaGui(destino, onSeleccionar = { destino = it })
             }
         }
-        val pensum = compose.onNodeWithText("Pensum")
+        val pensum = compose.onNodeWithText("Pénsum")
         val practicas = compose.onNodeWithText("Prácticas")
-        val tg = compose.onNodeWithText("Trabajo de grado")
+        val tg = compose.onNodeWithText("Grado")
         val inicio = compose.onNodeWithText("Inicio")
         inicio.assertIsSelected()
         compose.onNodeWithText("Consejería").performClick().assertIsSelected()

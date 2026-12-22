@@ -27,7 +27,7 @@ internal fun SeccionTrabajoGrado(
     inicialmenteAbierta: Boolean = false,
     contenido: @Composable () -> Unit
 ) {
-    var abierta by remember(titulo) { mutableStateOf(inicialmenteAbierta) }
+    var abierta by rememberSaveable(titulo, inicialmenteAbierta) { mutableStateOf(inicialmenteAbierta) }
     val scheme = MaterialTheme.colorScheme
     val inicio = if (abierta) lerp(scheme.surfaceContainerHigh, scheme.primaryContainer, .32f)
         else scheme.surfaceContainerLow
@@ -52,7 +52,7 @@ internal fun SeccionTrabajoGrado(
         }
         ContenidoDesplegableGui(abierta) {
             HorizontalDivider(color = scheme.outlineVariant)
-            Column(Modifier.fillMaxWidth().padding(8.dp),
+            Column(Modifier.fillMaxWidth().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 contenido()
             }

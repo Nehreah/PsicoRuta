@@ -36,15 +36,6 @@ private fun iconoSelectorPracticas(linea: LineaProfesional): ImageVector = when 
     LineaProfesional.NINGUNA -> IconosAcademicosGui.School
 }
 
-private fun abreviaturaPracticas(linea: LineaProfesional): String = when (linea) {
-    LineaProfesional.EDUCATIVA -> "Educ"
-    LineaProfesional.SOCIAL -> "Soci"
-    LineaProfesional.ORGANIZACIONAL -> "Orga"
-    LineaProfesional.CLINICA -> "Clini"
-    LineaProfesional.NEUROCLINICA -> "Neur"
-    LineaProfesional.NINGUNA -> "—"
-}
-
 /** Selección local para consultar requisitos. No escribe en el perfil ni en el tema. */
 @Composable
 internal fun SelectorLineasPracticasGui(
@@ -71,22 +62,20 @@ internal fun SelectorLineasPracticasGui(
                         tint = scheme.onSurface, modifier = Modifier.size(18.dp))
                 }
             }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val escala = LocalDensity.current.fontScale
-                val porFila = when {
-                    maxWidth >= 320.dp && escala <= 1.1f -> 5
-                    maxWidth >= 240.dp && escala <= 1.5f -> 3
-                    else -> 2
-                }
-                Column(Modifier.fillMaxWidth().selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    opciones.chunked(porFila).forEach { fila ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            fila.forEach { linea ->
-                                CapsulaLineaPracticas(linea, lineaSeleccionada == linea.nombre,
-                                    { onSeleccionarLinea(linea.nombre) }, Modifier.weight(1f))
-                            }
-                        }
+            val abierto = remember { androidx.compose.runtime.mutableStateOf(false) }
+            val elegida = opciones.firstOrNull { it.nombre == lineaSeleccionada }
+            OutlinedButton(onClick = { abierto.value = !abierto.value }, modifier = Modifier.fillMaxWidth()) {
+                elegida?.let { Icon(iconoSelectorPracticas(it), null) }
+                Text(elegida?.etiqueta ?: "Elegir línea", Modifier.weight(1f).padding(horizontal = 10.dp))
+                Text(if (abierto.value) "Cerrar" else "Cambiar")
+            }
+            ContenidoDesplegableGui(abierto.value) {
+                Column(Modifier.fillMaxWidth().selectableGroup()) {
+                    opciones.forEach { linea ->
+                        CapsulaLineaPracticas(linea, lineaSeleccionada == linea.nombre, {
+                            onSeleccionarLinea(linea.nombre)
+                            abierto.value = false
+                        }, Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -137,7 +126,7 @@ private fun CapsulaLineaPracticas(linea: LineaProfesional, seleccionada: Boolean
             Row(Modifier.heightIn(min = 34.dp).padding(horizontal = 3.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
                 Icon(iconoSelectorPracticas(linea), contentDescription = null, modifier = Modifier.size(13.dp))
-                Text(abreviaturaPracticas(linea), style = TipografiaGui.etiqueta,
+                Text(linea.etiqueta, style = TipografiaGui.etiqueta,
                     textAlign = TextAlign.Center)
             }
         }

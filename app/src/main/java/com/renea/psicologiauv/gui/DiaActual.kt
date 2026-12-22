@@ -13,7 +13,7 @@ internal data class DiaActual(val codigo: String, val fecha: String)
 @Composable
 internal fun recordarDiaActual(): State<DiaActual> {
     fun calcular(): DiaActual {
-        val calendario = Calendar.getInstance()
+        val calendario = Calendar.getInstance(java.util.TimeZone.getTimeZone("America/Bogota"))
         val dia = (calendario.get(Calendar.DAY_OF_WEEK) + 5) % 7
         return DiaActual(HorarioAcademico.dias[dia], fechaIso(calendario.time))
     }

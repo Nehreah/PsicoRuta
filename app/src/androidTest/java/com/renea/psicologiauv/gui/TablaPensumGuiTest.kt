@@ -22,7 +22,7 @@ class TablaPensumGuiTest {
         compose.setContent {
             MaterialTheme { TablaPensumGui(listOf(materia), { seleccion = it }) }
         }
-        listOf("Asignatura", "Código", "Cr", "Nota", "402221M", "3", "-").forEach {
+        listOf("Asignatura", "Cr", "Nota", "402221M", "3", "-").forEach {
             compose.onNodeWithText(it, useUnmergedTree = true).assertExists()
         }
         compose.onNodeWithText(materia.nombre).assertHasClickAction().performClick()

@@ -2,6 +2,9 @@ package com.renea.psicologiauv.gui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +35,9 @@ import com.renea.psicologiauv.ui.theme.TokensVisuales
 fun PantallaReglamentoTrabajoGrado(
     modifier: Modifier = Modifier
 ) {
+    var consulta by rememberSaveable { mutableStateOf("") }
+    val filtro = normalizarConsulta(consulta)
+    val coincidencias = indiceReglamento.map { ficha -> filtro.split(" ").all { it in ficha } }
     var verMas by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = modifier
@@ -46,23 +52,24 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         EncabezadoGui("Reglamento", "Trabajo de Grado", IconosAcademicosGui.Gavel)
 
+        OutlinedTextField(consulta, { consulta = it }, Modifier.fillMaxWidth(),
+            label = { Text("Buscar en el reglamento") }, singleLine = true)
+        if (coincidencias.none { it }) Text("Sin coincidencias. Prueba con otro término.")
         // ================================================================
         // PLAZOS Y CICLO
         // ================================================================
-        SeccionTrabajoGrado(
+        if (coincidencias[0]) SeccionTrabajoGrado(
             titulo = "Plazos y ciclo",
             icono = Icons.Default.Schedule,
-            inicialmenteAbierta = false
+            inicialmenteAbierta = true
         ) {
-            Punto(
-                "Plazo",
-                "Tienes hasta dos (2) semestres para concluir. Se cuentan desde tu primera matrícula de Trabajo de Grado I y terminan con el semestre en que matriculas Trabajo de Grado II."
-            )
+            ResumenRuta(ArteRuta.CALENDARIO, "Plazo inicial · 2 semestres",
+                "Desde tu primera matrícula de Trabajo de Grado I hasta el semestre en que matriculas Trabajo de Grado II.")
             Punto(
                 "Cuándo inicia el ciclo",
                 "Una vez el Proyecto fue sustentado y aprobado por los dos jurados lectores, es decir, con la matrícula de Trabajo de Grado I."
             )
-            if (verMas) {
+            if (verMas || filtro.isNotBlank()) {
             Punto(
                 "Continuación de Trabajo de Grado",
                 "Hasta dos semestres adicionales, que el Comité de Programa autoriza solo en casos excepcionales y bien justificados. Debes presentar con anticipación una comunicación con tu interés de prolongar la entrega, las causas, un plan de trabajo para finalizar y un acta de compromiso, todo avalado por tu Director."
@@ -81,15 +88,16 @@ fun PantallaReglamentoTrabajoGrado(
                 "Hasta dos semestres adicionales, que el Comité de Programa autoriza solo en casos excepcionales y bien justificados...."
             )
             }
-            BotonAmpliarReglamentoGui(verMas) { verMas = !verMas }
+            if (filtro.isBlank()) BotonAmpliarReglamentoGui(verMas) { verMas = !verMas }
         }
 
         // ================================================================
         // EVALUACIÓN
         // ================================================================
-        SeccionTrabajoGrado(
+        if (coincidencias[1]) SeccionTrabajoGrado(
             titulo = "Cómo se evalúa",
-            icono = Icons.Default.VerifiedUser
+            icono = Icons.Default.VerifiedUser,
+            inicialmenteAbierta = filtro.isNotBlank()
         ) {
             Punto(
                 "Seminario de Trabajo de Grado I",
@@ -121,9 +129,10 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         // SUSTENTACIÓN
         // ================================================================
-        SeccionTrabajoGrado(
+        if (coincidencias[2]) SeccionTrabajoGrado(
             titulo = "Sustentación",
-            icono = Icons.Default.Slideshow
+            icono = Icons.Default.Slideshow,
+            inicialmenteAbierta = filtro.isNotBlank()
         ) {
             Punto(
                 "Formato",
@@ -143,9 +152,10 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         // DIRECTOR Y JURADOS
         // ================================================================
-        SeccionTrabajoGrado(
+        if (coincidencias[3]) SeccionTrabajoGrado(
             titulo = "Director y jurados",
-            icono = IconosAcademicosGui.Groups
+            icono = IconosAcademicosGui.Groups,
+            inicialmenteAbierta = filtro.isNotBlank()
         ) {
             Punto(
                 "Cómo se designa al Director",
@@ -168,9 +178,10 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         // MODALIDADES
         // ================================================================
-        SeccionTrabajoGrado(
+        if (coincidencias[4]) SeccionTrabajoGrado(
             titulo = "Modalidades",
-            icono = Icons.Default.Category
+            icono = Icons.Default.Category,
+            inicialmenteAbierta = filtro.isNotBlank()
         ) {
             Opciones(
                 "Estudios empíricos" to "Pueden usar datos cuantitativos, cualitativos o mixtos, recolectados por ti o ya existentes en bases de datos u otros medios. Duran no más de 12 meses calendario, sin extenderse más de 18, y deben estar vinculados a un proyecto de investigación en curso de un grupo del Instituto de Psicología.",
@@ -184,9 +195,10 @@ fun PantallaReglamentoTrabajoGrado(
         // ================================================================
         // CASOS EXCEPCIONALES, ÉTICA Y ESTILO
         // ================================================================
-        SeccionTrabajoGrado(
+        if (coincidencias[5]) SeccionTrabajoGrado(
             titulo = "Ética, autoría y estilo",
-            icono = IconosAcademicosGui.BookOpen
+            icono = IconosAcademicosGui.BookOpen,
+            inicialmenteAbierta = filtro.isNotBlank()
         ) {
             Punto(
                 "Homologación en casos excepcionales",
@@ -207,3 +219,17 @@ fun PantallaReglamentoTrabajoGrado(
         }
     }
 }
+
+private fun normalizarConsulta(texto: String) = java.text.Normalizer.normalize(
+    texto.trim().lowercase(), java.text.Normalizer.Form.NFD
+).replace(Regex("\\p{Mn}+"), "")
+
+// Índice local por apartado. Incluye el contenido oculto bajo «Ver más».
+private val indiceReglamento = listOf(
+    "plazos y ciclo plazo tienes hasta dos 2 semestres para concluir se cuentan desde tu primera matrícula de trabajo grado i terminan con el semestre en que matriculas ii cuándo inicia una vez proyecto fue sustentado aprobado por los jurados lectores es decir la continuación adicionales comité programa autoriza solo casos excepcionales bien justificados debes presentar anticipación comunicación interés prolongar entrega las causas un plan finalizar acta compromiso todo avalado director si no sustentas a tiempo terminas primer años sustentó fechas del calendario calificación será cumplió n c puedes solicitar reingreso define qué asignaturas matricular segundo vencimiento segunda vence máximo sin aprobar pierdes derecho optar título registra aprobó prórroga prórrogas vencimientos",
+    "cómo se evalúa seminario de trabajo grado i califica cumplió o no según tus avances en la revisión literatura y precisión tu problema investigación el anteproyecto incluye planteamiento del justificación él sale modalidad final para matricular ii necesitas aprobar presentar avalado por un docente instituto que acepte dirigirte sustentación proyecto ante dos jurados lectores con estos resultados posibles aprobado cumples todos los requisitos conceptuales metodológicos forma recomendaciones formulación es clara rigurosa pero faltan uno varios tienes máximo 1 mes calendario cumplir las si lo haces dirección puede registrar aplazado nueva demostró claridad procedimiento presentación prorrogable sustentar nuevo director rechazado hay errores sustanciales logran condiciones requeridas iniciar este nivel debe estar matriculado debes lograr implementación recolección sistematización preliminares análisis emite concepto cumplimiento incumplimiento plan requiere presentas informe aval lean programe opciones evaluación son mismas acta original firmada entrega a programa fechas institucionales oficina registro control",
+    "sustentación formato es una sesión pública con los estudiantes el director y jurados lectores tienes de 20 a 25 minutos para presentar luego hacen sus observaciones se abren 10 participación preguntas comentarios por último presentan su evaluación asistencia necesario que estén todos integrantes autores si alguien falta sin un motivo justificado deja constancia no puede llevar cabo la excepciones en casos excepcionales sustentados jurado asistir aceptar concepto escrito firmado enviado antes al copia dirección del programa también pueden usar recursos virtuales como videoconferencia las sesiones realizan espacios instituto psicología protocolizan actas firmadas",
+    "director y jurados cómo se designa al parte de un acuerdo entre docente los estudiantes que además considera el aval las áreas académicas relacionadas la dirección del programa lo oficializa puede ser instituto o universidad si es otra área externo pide autorización comité qué hace orienta todo proceso hasta sustentación informe final encuentros semanales quincenales menos una hora avala anteproyecto seguimiento a requisitos solicitud emite nota trabajo grado ii asesora observaciones no está para enseñar metodología ni redacción lectores nombran dos por cada evaluación proyecto sugeridos designados pueden profesores profesionales con trayectoria en investigación conocimiento tema aceptan responden escrito ocho días siguientes notificación hay consenso llegan concepto solicitar nombramiento tercer jurado esa queda registrada acta",
+    "modalidades estudios empíricos pueden usar datos cuantitativos cualitativos o mixtos recolectados por ti ya existentes en bases de u otros medios duran no más 12 meses calendario sin extenderse 18 y deben estar vinculados a un proyecto investigación curso grupo del instituto psicología monografía trabajo sistemático sobre tema conceptual específico completo sí mismo es resumen puntos vista el énfasis está la unidad sea siguiendo concepto autor contrastando varios revisión actualizada literatura exploración análisis empírica teórica relevante con conjunto textos producto puede ser una narrativa sistemática cualitativa cuantitativa sistematización práctica teorizar experiencia concreta continua tiempo articulando teoría e partir profesional parte pregunta va allá describir lo sucedido publicación artículo revista indexada revistas publindex colciencias desde categoría c debe publicado aceptado al postular documento para evaluar grado ii hacer proceso registrado como contemplar autoría docente que dirigió segundo tercer lugar se somete evaluación interna programa",
+    "ética autoría y estilo homologación en casos excepcionales el comité de programa puede estudiar equivalencias por ejemplo con certificación pertenecer a un grupo o institución investigación reconocida publicaciones indexadas proyectos realizados tu participación ambos se sustenta forma presencial trabajo debe respetar la ley 1090 2006 ejercicio psicología resolución 8430 1993 normas para salud los principios declaración helsinki derechos autor rige acuerdo 023 2003 estatuto sobre propiedad intelectual universidad del valle si alguien retira proyecto envía una carta al firmada integrantes director quien sin terminar reiniciar proceso informe final recomienda manual redacción apa su versión más actualizada aunque pueden aplicar sistemática otros sistemas",
+).map(::normalizarConsulta)

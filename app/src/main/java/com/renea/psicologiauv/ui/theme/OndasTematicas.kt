@@ -66,8 +66,8 @@ internal fun Modifier.ondasFondoTematico(): Modifier {
                 startY = y, endY = size.height
             )
             onDrawBehind {
-                drawPath(posterior, pincelPosterior)
-                drawPath(anterior, pincelAnterior)
+                drawPath(posterior, pincelPosterior, alpha = .13f)
+                drawPath(anterior, pincelAnterior, alpha = .12f)
             }
         }
     }
@@ -85,6 +85,6 @@ internal fun Modifier.ondaEncabezadoTematica(color: Color): Modifier = drawWithC
             1f to color.copy(alpha = 0f),
             startY = 0f, endY = size.height
         )
-        onDrawBehind { drawPath(ruta, pincel) }
+        onDrawBehind { drawPath(ruta, pincel, alpha = .22f) }
     }
 }
