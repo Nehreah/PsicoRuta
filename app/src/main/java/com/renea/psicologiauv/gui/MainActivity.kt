@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.renea.psicologiauv.mapa.MapasLocales.iniciar(applicationContext)
         enableEdgeToEdge()
         val lanzador = activityResultRegistry.register(
             "actualizacion_play", this, ActivityResultContracts.StartIntentSenderForResult()

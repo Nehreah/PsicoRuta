@@ -438,6 +438,7 @@ fun PantallaPerfil(
     var mostrandoApariencia by rememberSaveable {
         mutableStateOf(false)
     }
+    var edificioSolicitado by remember(estudiante.codigo) { mutableStateOf<String?>(null) }
     var asignaturaTareasSolicitada by remember { mutableStateOf<AsignaturaHorario?>(null) }
 
     var mostrandoAvisos by rememberSaveable { mutableStateOf(false) }
@@ -942,6 +943,7 @@ fun PantallaPerfil(
                 catalogoLegible = disponiblePerfil?.catalogoHorarioLegible ?: true,
                 sesionesPendientes = disponiblePerfil?.sesionesPendientesHorario.orEmpty(),
                 onImportarDatos = { mostrandoImportacion = true },
+                onVerMapa = { edificioSolicitado = it },
                 onGestionarTareas = { asignaturaTareasSolicitada = it }
             )
 
@@ -956,6 +958,13 @@ fun PantallaPerfil(
             Spacer(Modifier.height(2.dp))
 
             RequisitosPlanInicio(viewModel)
+            Spacer(Modifier.height(8.dp))
+            com.renea.psicologiauv.mapa.MinimapaInicio(
+                horario = estudiante.horario + disponiblePerfil?.sesionesPendientesHorario.orEmpty(),
+                perfil = estudiante.codigo,
+                solicitado = edificioSolicitado,
+                catalogoLegible = disponiblePerfil?.catalogoHorarioLegible == true
+            ) { edificioSolicitado = null }
 
             // ============================================================
             // AIRE FINAL

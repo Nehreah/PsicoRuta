@@ -64,7 +64,8 @@ class AssetsJsonTest {
     // ------------------------------------------------------------------
 
     @Test fun elEstudianteBaseSeInterpretaYTieneCodigosUnicos() {
-        val codigos = estudianteBase().asignaturas.map { it.codigo }
+        // Idiomas I y II comparten código vacío de forma intencional.
+        val codigos = estudianteBase().asignaturas.map { it.codigo }.filter { it.isNotBlank() }
         assertEquals(codigos.size, codigos.toSet().size)
     }
 

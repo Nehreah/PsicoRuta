@@ -57,21 +57,26 @@ object TipografiaGui {
     val cifraEstadistica = estilo(e.sp24, 1.20f, FontWeight.Bold)
 }
 
-/** Material 3 usa esta escala mediante PsicologiaUVTheme (Theme.kt). */
-val Typography = MaterialTypography(
-    displayLarge = estilo(EscalaTipografica.sp40, 1.20f, FontWeight.Bold),
-    displayMedium = estilo(EscalaTipografica.sp36, 1.22f, FontWeight.Bold),
-    displaySmall = TipografiaGui.cifraDestacada,
-    headlineLarge = estilo(EscalaTipografica.sp28, 1.25f, FontWeight.Bold),
-    headlineMedium = TipografiaGui.tituloPantalla,
-    headlineSmall = estilo(EscalaTipografica.sp20, 1.30f, FontWeight.SemiBold),
-    titleLarge = TipografiaGui.tituloModulo,
-    titleMedium = estilo(EscalaTipografica.sp15, 1.33f, FontWeight.SemiBold),
-    titleSmall = TipografiaGui.tituloFila,
-    bodyLarge = TipografiaGui.cuerpoAmplio,
-    bodyMedium = TipografiaGui.cuerpo,
-    bodySmall = TipografiaGui.secundario,
-    labelLarge = TipografiaGui.accion,
-    labelMedium = TipografiaGui.estado,
-    labelSmall = TipografiaGui.etiqueta
-)
+/** Material 3 usa esta escala mediante PsicologiaUVTheme (Theme.kt).
+ * Se evalúa de forma diferida para evitar un ciclo de inicialización estática
+ * cuando TipografiaGui se usa antes de Typography (ambos comparten `estilo`).
+ */
+val Typography: MaterialTypography by lazy {
+    MaterialTypography(
+        displayLarge = estilo(EscalaTipografica.sp40, 1.20f, FontWeight.Bold),
+        displayMedium = estilo(EscalaTipografica.sp36, 1.22f, FontWeight.Bold),
+        displaySmall = TipografiaGui.cifraDestacada,
+        headlineLarge = estilo(EscalaTipografica.sp28, 1.25f, FontWeight.Bold),
+        headlineMedium = TipografiaGui.tituloPantalla,
+        headlineSmall = estilo(EscalaTipografica.sp20, 1.30f, FontWeight.SemiBold),
+        titleLarge = TipografiaGui.tituloModulo,
+        titleMedium = estilo(EscalaTipografica.sp15, 1.33f, FontWeight.SemiBold),
+        titleSmall = TipografiaGui.tituloFila,
+        bodyLarge = TipografiaGui.cuerpoAmplio,
+        bodyMedium = TipografiaGui.cuerpo,
+        bodySmall = TipografiaGui.secundario,
+        labelLarge = TipografiaGui.accion,
+        labelMedium = TipografiaGui.estado,
+        labelSmall = TipografiaGui.etiqueta
+    )
+}

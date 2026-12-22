@@ -49,7 +49,9 @@ class EstudianteOperacionesTest {
     @Test fun cambiarSemestreRespetaElRangoDeLaAsignatura() {
         val e = crearEstudiante(crearAsignatura("A", semestre = 3))
         assertEquals(7, e.cambiarSemestreAsignatura("A", 7).asignaturas.single().semestre)
-        assertEquals(3, e.cambiarSemestreAsignatura("A", 40).asignaturas.single().semestre)
+        assertEquals(-1, e.cambiarSemestreAsignatura("A", -1).asignaturas.single().semestre)
+        assertEquals(3, e.cambiarSemestreAsignatura("A", 99).asignaturas.single().semestre)
+        assertEquals(3, e.cambiarSemestreAsignatura("A", -2).asignaturas.single().semestre)
     }
 
     @Test fun nombreYCodigoSoloSePuedenEditarEnElectivasEIdiomas() {

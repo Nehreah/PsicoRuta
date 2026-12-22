@@ -8,7 +8,14 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Las compilaciones de prueba funcionan incluso antes de publicar el mapa en Pages.
+val prepararMapaDebug by tasks.registering(Sync::class) {
+    from(rootProject.file("docs/mapa")) { include("melendez-v1.mbtiles") }
+    into(layout.buildDirectory.dir("generated/mapaDebug"))
+}
+
 android {
+    sourceSets.getByName("debug").assets.srcDir(layout.buildDirectory.dir("generated/mapaDebug").get().asFile)
     namespace = "com.renea.psicologiauv"
     compileSdk {
         version = release(37)
@@ -70,6 +77,10 @@ android {
             }
         }
         debug {
+            if (providers.gradleProperty("pruebaMapa").orNull == "true") {
+                applicationIdSuffix = ".pruebamapa"
+                versionNameSuffix = "-mapa"
+            }
             isMinifyEnabled = false
         }
     }
@@ -84,6 +95,7 @@ android {
 }
 
 dependencies {
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation(project(":core:academico"))
     implementation(project(":core:diseno"))
     implementation(libs.androidx.compose.material.icons.extended)
@@ -110,4 +122,8 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+tasks.matching { it.name == "mergeDebugAssets" || it.name == "lintAnalyzeDebug" }.configureEach {
+    dependsOn(prepararMapaDebug)
 }

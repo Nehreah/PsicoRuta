@@ -56,6 +56,7 @@ internal fun ModuloHorarioEstudiante(
     catalogoLegible: Boolean = true,
     sesionesPendientes: List<AsignaturaHorario> = emptyList(),
     onImportarDatos: () -> Unit,
+    onVerMapa: (String) -> Unit,
     onGestionarTareas: (AsignaturaHorario) -> Unit
 ) {
     var expandido by rememberSaveable { mutableStateOf(false) }
@@ -250,6 +251,11 @@ internal fun ModuloHorarioEstudiante(
                     DatoHorario("Horas de clase", clase.horasClase)
                     DatoHorario("Hora de inicio", horaHorarioGui(clase.horaInicio))
                     DatoHorario("Espacio", clase.espacio)
+                    com.renea.psicologiauv.mapa.codigo(clase.espacio)?.let { edificio ->
+                        TextButton(onClick = { onVerMapa(edificio); claseSeleccionadaClave = null }) {
+                            Text("Ver en mapa")
+                        }
+                    }
                     Spacer(Modifier.height(6.dp))
                     Button(
                         onClick = { onGestionarTareas(clase); claseSeleccionadaClave = null },
