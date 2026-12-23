@@ -21,9 +21,9 @@ class PaletaDisenoTest {
     }
 
     @Test
-    fun institucionSustituyeANeutroConIdEstable() {
-        val inst = PaletaDiseno.desdeId("institucional")
-        assertNotNull(inst)
-        assertEquals("Institucional", inst!!.etiqueta)
+    fun paletaNeutraConservaIdEstable() {
+        val neutra = PaletaDiseno.desdeId("institucional")
+        assertNotNull(neutra)
+        assertEquals("Neutro", neutra!!.etiqueta)
     }
 }

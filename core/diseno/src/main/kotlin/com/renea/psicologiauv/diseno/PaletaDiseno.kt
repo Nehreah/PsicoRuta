@@ -12,7 +12,7 @@ enum class PaletaDiseno(
     ORGANIZACIONAL("organizacional", "Organizacional"),
     SOCIAL("social", "Social"),
     NEUROCLINICA("neuroclinica", "Neuroclínica"),
-    INSTITUCIONAL("institucional", "Institucional");
+    INSTITUCIONAL("institucional", "Neutro");
 
     fun esquema(oscuro: Boolean): ColorScheme = when (this) {
         CLINICA -> PaletaClinica.esquema(oscuro)

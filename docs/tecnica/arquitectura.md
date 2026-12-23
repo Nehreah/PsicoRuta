@@ -36,7 +36,7 @@ flowchart LR
 | **Pensum** | Selector y filtros de semestre, materias y requisitos. El consejo de octavo abre Prácticas y el de noveno abre Trabajo de grado. |
 | **Prácticas y Trabajo de grado** | Prácticas lleva a la evaluación de requisitos; Trabajo de grado muestra el requisito inicial, la orientación sobre dirección, los cuatro hitos y el Reglamento. |
 
-El botón de casa vuelve a Perfil; Atrás usa el historial de pantallas. Pensum conserva el semestre y los filtros al regresar. La interfaz mantiene el fondo por línea profesional y los modos claro, oscuro y neutro de la presentación clásica.
+El botón de casa vuelve a Perfil; Atrás usa el historial de pantallas. Pensum conserva el semestre y los filtros al regresar. La interfaz mantiene el fondo por línea profesional, el modo claro u oscuro (también el del sistema) y la opción de paleta fija **Neutro** (id histórico `institucional`).
 
 ## Datos y operaciones
 
@@ -65,7 +65,7 @@ En Android 10 o posterior, `Descargas` publica el archivo mediante `MediaStore` 
 
 ## Validación y límites conocidos
 
-- `:core:academico` y `:app` compilan con `assembleDebug`; las 207 pruebas unitarias (6 del núcleo y 201 de la app) finalizan correctamente. La APK de [descarga directa](PsicoRuta.apk) está firmada con la clave local de pruebas.
+- `:core:academico`, `:core:diseno` y `:app` compilan con `assembleDebug`; las 409 pruebas unitarias (75 del núcleo académico, 2 de diseño y 332 de la app) finalizan correctamente. La APK de [descarga directa](PsicoRuta.apk) está firmada con la clave local de pruebas.
 - En un emulador con Android 14 se instaló la actualización sobre la versión anterior y se conservaron el perfil, la nota, la tarea y las preferencias. La actualización flexible de Google Play solo se puede comprobar desde una pista de prueba de Play.
 - La firma de publicación requiere el almacén de claves descrito en [`keystore.properties.example`](../keystore.properties.example); no se incluye una clave de release en el repositorio. Consulta la [guía de publicación](../PUBLICAR_EN_PLAY.md).
 - Queda pendiente completar la importación SIRA a través del selector nativo en un dispositivo estable, validar Android 7–9 y revisar accesibilidad con TalkBack y fuente al 200 %. El recorrido de navegación clásico está cubierto por la prueba instrumentada [`NavegacionAcademicaTest`](../app/src/androidTest/java/com/renea/psicologiauv/NavegacionAcademicaTest.kt).

@@ -44,7 +44,7 @@ class AparienciaMigracionTest {
             paleta = PreferenciaPaleta.Fija(PaletaDiseno.INSTITUCIONAL),
             lineaEstudiante = "Organizacional"
         )
-        assertEquals("Oscuro · Institucional", textoFija)
+        assertEquals("Oscuro · Neutro", textoFija)
         assertEquals(PaletaDiseno.INSTITUCIONAL, paletaFija)
     }
 

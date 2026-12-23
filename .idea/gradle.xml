@@ -12,6 +12,7 @@
             <option value="$PROJECT_DIR$/app" />
             <option value="$PROJECT_DIR$/core" />
             <option value="$PROJECT_DIR$/core/academico" />
+            <option value="$PROJECT_DIR$/core/diseno" />
           </set>
         </option>
       </GradleProjectSettings>

@@ -1,6 +1,8 @@
 # Rediseño visual por línea profesional — PsicoRuta UV
 
-> **Registro histórico de la primera fase visual.** La [interfaz actual](ARQUITECTURA.md#recorridos-de-la-interfaz) conserva el fondo por línea y Perfil como entrada. `MainActivity` dibuja la ilustración detrás de la pantalla seleccionada mediante navegación directa; las referencias al paginador corresponden a esta fase anterior.
+> **Registro histórico de la primera fase visual.** La [interfaz actual](arquitectura.md#recorridos-de-la-interfaz) conserva el fondo por línea y Perfil como entrada. `MainActivity` dibuja la ilustración detrás de la pantalla seleccionada mediante navegación directa; las referencias al paginador corresponden a esta fase anterior.
+
+La paleta de apoyo del proyecto conserva el identificador estable `institucional`, pero en la interfaz actual se muestra como **Neutro**.
 
 ## Cambios aplicados en esta fase
 

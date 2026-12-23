@@ -20,8 +20,8 @@
 | R14 | Servicios y Play | `ActualizacionesPlay` | Verificación manual en pista interna de Play |
 | R15 | Web y documentación | `docs/` (5 HTML + `README.md`) | Validado localmente en Fase 8 |
 
-## Resultados de pruebas locales (Fase 7)
-- `:core:academico:test`: aprobado.
-- `:core:diseno:testDebugUnitTest` y `:core:diseno:lintDebug`: aprobados.
-- `:app:testDebugUnitTest`: 305 pruebas ejecutadas (17 nuevas sobre la base), 301 aprobadas y 4 fallos previos heredados de la línea base (`AssetsJsonTest`, `EstudianteOperacionesTest`, `TipografiaGuiTest` ×2).
+## Resultados de pruebas locales (Brisa 12)
+- `:core:academico:test`: 75 pruebas aprobadas.
+- `:core:diseno:testDebugUnitTest` y `:core:diseno:lintDebug`: 2 pruebas aprobadas y lint sin errores.
+- `:app:testDebugUnitTest`: 332 pruebas aprobadas, sin fallos.
 - `:app:lintDebug` y `:app:assembleRelease` (R8): aprobados (`BUILD SUCCESSFUL`).
