@@ -83,7 +83,7 @@ fun PantallaGuiaTrabajoGrado(modifier: Modifier = Modifier, perfil: Int = 0) {
         prefs.edit().putString(prefijo + id, valor).apply()
     }
     val paso = datos["paso"]?.toIntOrNull()?.coerceIn(pasos.indices) ?: 0
-    var consulta by rememberSaveable(perfil) { mutableStateOf(false) }
+    var consulta by rememberSaveable(perfil) { mutableStateOf(true) }
     var limpiar by remember { mutableStateOf(false) }
     val foco = LocalFocusManager.current
     val scroll = rememberScrollState()
@@ -96,8 +96,8 @@ fun PantallaGuiaTrabajoGrado(modifier: Modifier = Modifier, perfil: Int = 0) {
         Column(Modifier.padding(horizontal = TokensVisuales.margenPantalla)) {
             Text("Cómo hacer tu trabajo de grado", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                listOf("Mi proyecto","Consultar guía").forEachIndexed { i, texto ->
-                    FilterChip(selected = consulta == (i == 1), onClick = { foco.clearFocus(); consulta = i == 1 },
+                listOf("Consultar guía","Mi proyecto").forEachIndexed { i, texto ->
+                    FilterChip(selected = consulta == (i == 0), onClick = { foco.clearFocus(); consulta = i == 0 },
                         modifier = Modifier.weight(1f).heightIn(min=48.dp), label = { Text(texto) })
                 }
             }

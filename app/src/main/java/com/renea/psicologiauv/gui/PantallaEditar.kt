@@ -938,17 +938,6 @@ fun PantallaPerfil(
                 catalogoLegible = disponiblePerfil?.catalogoHorarioLegible == true
             ) { edificioSolicitado = null }
 
-            ModuloConsejoPrincipal(
-                consejo = viewModel.programa.consejoPensum(semestreActual),
-                onClick = {
-                    onNavigate(when (semestreActual) {
-                        8 -> PantallasApp.PRACTICAS_INTRO
-                        9 -> PantallasApp.TRABAJO_GRADO
-                        else -> PantallasApp.PENSUM
-                    })
-                }
-            )
-
             ModuloHorarioEstudiante(
                 expandido = horarioAbierto,
                 cambiarExpansion = { horarioAbierto = it },

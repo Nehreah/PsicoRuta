@@ -128,7 +128,7 @@ fun PantallaPracticas(
             // ================================================================
             // ASIGNATURAS NECESARIAS — lista compacta y editable
             // ================================================================
-            var expandidoBasicas by rememberSaveable { mutableStateOf(true) }
+            var expandidoBasicas by rememberSaveable { mutableStateOf(false) }
             ModuloEvaluacionPracticasGui(
                 titulo = "Asignaturas básicas",
                 icono = IconosAcademicosGui.School,

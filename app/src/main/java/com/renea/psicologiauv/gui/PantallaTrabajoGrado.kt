@@ -221,7 +221,7 @@ fun PantallaTrabajoGrado(
         // ================================================================
         Text("Recursos", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(Triple("Mi proyecto y guía", IconosAcademicosGui.BookOpen, onVerGuia),
+            listOf(Triple("Guía y mi proyecto", IconosAcademicosGui.BookOpen, onVerGuia),
                 Triple("Reglamento", IconosAcademicosGui.Gavel, onVerReglamento)).forEach { (nombre, icono, accion) ->
                 TarjetaTematicaGui(Modifier.weight(1f).clickable(role = Role.Button, onClick = accion)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
