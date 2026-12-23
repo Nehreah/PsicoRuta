@@ -1,6 +1,13 @@
 package com.renea.psicologiauv.mapa
 
 import android.Manifest
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import android.location.LocationManager
+import androidx.core.location.LocationManagerCompat
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
@@ -65,9 +72,18 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
     var visible by remember { mutableStateOf(false) }
     var reintento by remember { mutableIntStateOf(0) }
     var permitido by remember { mutableStateOf(permiso(ctx)) }
+    var elegir by rememberSaveable { mutableStateOf<String?>(null) }
+    var esperaPermiso by rememberSaveable { mutableStateOf(false) }
+    var salirPor by rememberSaveable { mutableStateOf<String?>(null) }
+    var frente by rememberSaveable { mutableStateOf(true) }
+    var centrar by rememberSaveable { mutableStateOf(true) }
+    var rechazo by rememberSaveable { mutableStateOf(false) }
+    val proveedor = remember(ctx) { ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
+    var encendido by remember { mutableStateOf(LocationManagerCompat.isLocationEnabled(proveedor)) }
     var activarAuto by rememberSaveable { mutableStateOf(false) }
     val permisos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permitido = permiso(ctx)
+        rechazo = !permitido
         if (activarAuto && permitido) {
             auto = true
             prefs.edit().putBoolean(prefAuto,true).apply()
@@ -84,8 +100,11 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
     LaunchedEffect(activo) {
         while (activo) {
             permitido = permiso(ctx)
-            hora = System.currentTimeMillis()
-            delay(60000L - hora % 60000L)
+            val disponible = LocationManagerCompat.isLocationEnabled(proveedor)
+            if (disponible != encendido) { encendido = disponible; reintento++ }
+            val ahora = System.currentTimeMillis()
+            if (ahora / 60000 != hora / 60000) hora = ahora
+            delay(3500L)
         }
     }
     val clases = remember(horario) { horario.groupBy { codigo(it.espacio) } }
@@ -98,11 +117,10 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
     val destino = campus.edificios[manual] ?: sugerido
     val mostrar = (propios + listOfNotNull(destino)).distinctBy { it.id }
     val previa = catalogoLegible && proxima?.previa == true && !conflicto && proxima.clave != pausa && manual == null
-    val enRuta = destino != null && (navegar || previa)
+    val enRuta = destino != null && (navegar || (previa && auto && permitido))
     val sesion = if (navegar) "manual:$manual" else proxima?.clave.orEmpty()
-    var entrada by remember(sesion) { mutableStateOf<Entrada?>(null) }
-    var usarGps by remember(sesion) { mutableStateOf(false) }
-    val seguir = enRuta && entrada == null && (usarGps || (previa && auto))
+    val entrada = if (navegar) campus.puertas.firstOrNull { it.nombre == salirPor } else null
+    val seguir = enRuta && entrada == null
     fun detener() {
         if (proxima?.previa == true && destino == sugerido) {
             pausa = proxima.clave
@@ -110,38 +128,44 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
         }
         navegar = false
         manual = null
-        usarGps = false
-        entrada = null
+        salirPor = null
+        completa = false
+        centrar = true
+        reintento++
     }
     var avisoLlegada by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(avisoLlegada) {
         if (avisoLlegada != null) { delay(12000L); avisoLlegada = null }
     }
-    val gps = posicion(
-        campus,
-        activo && permitido && !opciones && (!enRuta || seguir),
-        "$sesion/$reintento",
-        if (enRuta) destino?.let { campus.puntos[it.nodo] } else null
-    ) {
-        if (enRuta) {
+    val lectura = posicion(campus, activo && permitido && encendido && !opciones,
+        "$sesion/$reintento", if (seguir) destino?.let { campus.puntos[it.nodo] } else null) {
+        if (seguir) {
             avisoLlegada = "Estás cerca del edificio ${destino?.id}. Verifica el acceso."
             detener()
         }
     }
-    val dentro = gps?.takeIf { campus.dentro(it) }
-    val nodo = remember(dentro) { dentro?.let(campus::cercano) }
-    val recomendada by produceState<Entrada?>(null, destino, enRuta) {
-        value = if (destino != null && enRuta) withContext(Dispatchers.Default) {
-            campus.puertas.minByOrNull { campus.ruta(it.nodo,destino.nodo)?.metros ?: Int.MAX_VALUE }
-        } else null
+    val gps = lectura?.punto
+    val dentro = gps?.takeIf(campus::dentro)
+    val nodo = remember(lectura) { dentro?.takeIf { (lectura?.precision ?: 101f) <= 25f }?.let(campus::cercano) }
+    val origen = entrada?.nodo ?: nodo
+    val estadoGps = when {
+        !permitido -> if (rechazo) "Activa la ubicación precisa en los permisos de PsicoRuta." else "Activar mi ubicación"
+        !encendido -> "Activa la ubicación del teléfono"
+        lectura == null -> "Buscando señal GPS…"
+        dentro == null -> "Fuera del campus"
+        lectura.precision > 25f -> "Ubicación aproximada · ±${ceil(lectura.precision).toInt()} m"
+        else -> "Mi ubicación · ±${ceil(lectura.precision).toInt()} m"
     }
-    val puerta = remember(entrada,gps,destino,recomendada) {
-        entrada ?: gps?.takeIf { dentro == null }?.let { p ->
-            campus.puertas.minByOrNull { campus.puntos[it.nodo].distancia(p) }
-        } ?: campus.puertas.firstOrNull { it.nombre == prefs.getString("puerta_$perfil",null) }
-            ?: recomendada
+    fun localizar() {
+        if (!permiso(ctx)) {
+            if (rechazo) ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:${ctx.packageName}")))
+            else solicitar(false)
+        } else if (!encendido) ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        centrar = true
+        completa = false
+        reintento++
     }
-    val origen = if (entrada != null) entrada?.nodo else nodo ?: puerta?.nodo
     val ruta by key(enRuta, origen, destino) {
         produceState<Ruta?>(null) {
             if (enRuta && origen != null) {
@@ -152,6 +176,9 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
     fun seleccionar(e: Edificio?) {
         if (e != null) {
             if (e == destino && enRuta) { buscar = false; ampliado = true; return }
+            centrar = false
+            completa = false
+            salirPor = null
             manual = e.id
             navegar = false
             consulta = ""
@@ -172,7 +199,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
         ampliado = false
         buscar = false
         consulta = ""
-        if (!navegar) manual = null
+        if (!navegar) { manual = null; centrar = true; completa = false }
     }
     val materia = proxima?.clase
     val titulo = when {
@@ -186,26 +213,34 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
         "$nombreAsignatura · $diaClase $horaInicio:00 · " +
             if (espacio.isBlank() || espacio == "—" || espacio == "Sin espacio") "Aula por confirmar" else espacio
     } ?: "Busca un edificio por código o nombre"
-    val estado = if (!enRuta) "" else {
-        val desde = if (entrada == null && nodo != null) "Mi ubicación" else "Desde ${puerta?.nombre.orEmpty()}"
-        ruta?.let { "$desde · ${it.metros} m · ≈ ${ceil(it.metros/75.0).toInt()} min" } ?: "Calculando recorrido…"
-    }
     fun iniciar(id: String) {
-        manual = id
-        navegar = true
-        ampliado = true
+        elegir = id
         buscar = false
         opciones = false
     }
-    LaunchedEffect(navegar, sesion) {
-        if (navegar && permitido && entrada == null) usarGps = true
+    fun empezar(id: String, puerta: Entrada?) {
+        manual = id
+        salirPor = puerta?.nombre
+        navegar = true
+        elegir = null
+        esperaPermiso = false
+        ampliado = true
+        completa = puerta != null
+        centrar = puerta == null
+        frente = true
+        reintento++
     }
     @Composable
     fun panel(grande: Boolean) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            Text(titulo,Modifier.weight(1f).padding(top=9.dp),style=MaterialTheme.typography.titleMedium)
-            TextButton(onClick={ buscar = !grande || !buscar; ampliado = true }) { Text("Buscar") }
-            if (grande) TextButton(onClick={ cerrarMapa() }) { Text("Cerrar") }
+            Column(Modifier.weight(1f).padding(top=4.dp)) {
+                Text(if (enRuta) "RUTA A PIE" else "CAMPUS MELÉNDEZ",
+                    style=MaterialTheme.typography.labelMedium, color=MaterialTheme.colorScheme.primary)
+                Text(titulo, style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold)
+            }
+            IconButton(onClick={ buscar = !grande || !buscar; ampliado = true }) { Icon(Icons.Default.Search,"Buscar edificio") }
+            if (grande) IconButton(onClick={ opciones = true }) { Icon(Icons.Default.Settings,"Opciones del mapa") }
+            if (grande) IconButton(onClick={ cerrarMapa() }) { Icon(Icons.Default.Close,"Cerrar mapa") }
         }
         if (!enRuta) avisoLlegada?.let { Text(it,style=MaterialTheme.typography.labelLarge) }
         Text(detalle,style=MaterialTheme.typography.bodyMedium)
@@ -239,42 +274,75 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
 
         Box(Modifier.fillMaxWidth().height(if (grande) (LocalConfiguration.current.screenHeightDp.dp * .48f).coerceIn(220.dp, 540.dp) else 212.dp).clip(RoundedCornerShape(16.dp))) {
             Plano(campus,mostrar,destino,if(enRuta) ruta else null,dentro,grande,completa,
-                Modifier.fillMaxSize(),
-                ::seleccionar)
-            Surface(
-                onClick = { completa = !completa },
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                tonalElevation = 2.dp,
-                shadowElevation = 1.dp
-            ) {
-                Text(
-                    if (completa) "Vista cercana" else "Toda la universidad",
-                    Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelSmall
-                )
+                Modifier.fillMaxSize(), centrar = centrar && entrada == null, orientar = enRuta && frente,
+                precision = lectura?.precision, reinicio = reintento, alTocar = ::seleccionar)
+            Column(Modifier.align(Alignment.TopEnd).padding(9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ControlPlano(if (completa) Icons.Default.ZoomIn else Icons.Default.ZoomOutMap,
+                    if (completa) "Vista cercana" else if (enRuta) "Ruta completa" else "Toda la universidad") { completa = !completa }
+                ControlPlano(Icons.Default.MyLocation, "Centrar en mi ubicación") {
+                    if (entrada != null && destino != null) iniciar(destino.id) else localizar()
+                }
+                if (enRuta) ControlPlano(if (frente && !completa) Icons.Default.Navigation else Icons.Default.Explore,
+                    if (frente && !completa) "Norte arriba" else "Camino al frente") {
+                    frente = !frente || completa
+                    completa = false
+                    reintento++
+                }
+            }
+            Surface(Modifier.align(Alignment.BottomStart).padding(8.dp), shape=RoundedCornerShape(12.dp),
+                color=MaterialTheme.colorScheme.surface.copy(alpha=.94f)) {
+                Text(when {
+                    completa && ruta != null -> "Ruta completa"
+                    completa -> "Vista del campus"
+                    enRuta && frente -> "Camino al frente"
+                    else -> "Norte arriba"
+                },Modifier.padding(horizontal=10.dp,vertical=6.dp), style=MaterialTheme.typography.labelMedium)
             }
         }
-        Text("© OpenStreetMap contributors · ODbL · Meléndez",style=MaterialTheme.typography.labelSmall)
+        Text("© OpenStreetMap contributors · ODbL",style=MaterialTheme.typography.labelSmall)
         if (enRuta) {
-            Text(estado, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            ruta?.let { camino ->
-                val llegada = java.util.Date(hora + ceil(camino.metros / 75.0).toLong() * 60000L)
-                Text("Llegada estimada · " + android.text.format.DateFormat.getTimeFormat(ctx).format(llegada))
+            Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    val camino = ruta
+                    if (camino != null) {
+                        val minutos = ceil(camino.metros / 75.0).toInt()
+                        val llegada = java.util.Date(hora + minutos * 60000L)
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                            DatoRuta("$minutos min","A pie")
+                            DatoRuta("${camino.metros} m","Recorrido")
+                            DatoRuta(android.text.format.DateFormat.getTimeFormat(ctx).format(llegada),"Llegada aprox.")
+                        }
+                        HorizontalDivider()
+                    }
+                    Text("Desde · " + (entrada?.nombre ?: "Mi ubicación"), style=MaterialTheme.typography.titleSmall)
+                    if (entrada != null) Text("Origen fijo · Cambia a Mi ubicación para seguir tus pasos.",
+                        style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(when {
+                        seguir && nodo == null && dentro != null && lectura.precision <= 25f -> "Acércate a un sendero o elige una entrada."
+                        seguir && nodo == null -> "$estadoGps. Puedes elegir una entrada."
+                        camino == null -> "Calculando recorrido…"
+                        camino.servicio -> "Incluye vías de servicio. Verifica el paso peatonal."
+                        else -> "Recorrido aproximado hasta el edificio."
+                    }, style=MaterialTheme.typography.bodySmall)
+                }
             }
-            Text("Ruta aproximada hasta las inmediaciones. " +
-                if (ruta?.servicio == true) "Incluye vías de servicio. Verifica el paso peatonal." else "Verifica el acceso.",
-                style=MaterialTheme.typography.bodySmall)
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            if (!grande) TextButton(onClick={ampliado=true}) { Text("Ampliar") }
-            if (manual != null && !navegar) TextButton(onClick={manual=null}) { Text("Mis edificios") }
-            if (enRuta) FilledTonalButton(onClick={detener()}, colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)) { Text("Detener ruta") }
-            else if (destino != null) Button(onClick={
-                iniciar(destino.id)
-            }) { Text("Cómo llegar") }
+        if (entrada == null) TextButton(onClick = { localizar() }) {
+            Icon(Icons.Default.MyLocation,null,Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(estadoGps)
+        }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp), verticalAlignment=Alignment.CenterVertically) {
+            if (!grande) IconButton(onClick={ampliado=true}) { Icon(Icons.Default.Fullscreen,"Ampliar mapa") }
+            if (manual != null && !navegar) TextButton(onClick={manual=null; centrar=true}) { Text("Mis edificios") }
+            if (enRuta) {
+                TextButton(onClick={ iniciar(destino.id) }, modifier=Modifier.weight(1f)) { Text("Cambiar origen") }
+                FilledTonalButton(onClick={detener()}, modifier=Modifier.weight(1f), colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)) { Text("Detener ruta") }
+            } else if (destino != null) Button(onClick={ iniciar(destino.id) }, modifier=Modifier.weight(1f)) {
+                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Cómo llegar")
+            } else if (!grande) FilledTonalButton(onClick={ampliado=true},modifier=Modifier.weight(1f)) { Text("Explorar campus") }
         }
         if (grande && destino != null) {
             clases[destino.id].orEmpty().forEach {
@@ -296,7 +364,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Plano(campus, mostrar, destino, null, dentro, false, false,
-                        Modifier.weight(.34f).height(112.dp).clip(RoundedCornerShape(14.dp)), ::seleccionar)
+                        Modifier.weight(.34f).height(112.dp).clip(RoundedCornerShape(14.dp)), centrar = true, precision = lectura?.precision, alTocar = ::seleccionar)
                     Column(Modifier.weight(.66f)) {
                         Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         Text(detalle, style = MaterialTheme.typography.bodyMedium)
@@ -321,30 +389,12 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
                     verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     if (!opciones) {
                         panel(true)
-                        OutlinedButton(onClick = { opciones = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (enRuta) "Punto de partida y opciones" else "Opciones del mapa")
-                        }
                     } else {
                         TextButton(onClick = { opciones = false }) { Text("Volver al mapa") }
                         Text("Opciones del mapa", style = MaterialTheme.typography.headlineSmall)
                         Text("Ubicación y recorridos", style = MaterialTheme.typography.titleLarge)
                     if (enRuta) {
-                        Text("Punto de partida",style=MaterialTheme.typography.titleMedium)
-                        TextButton(onClick={
-                            entrada=null; usarGps=true; reintento++; opciones=false
-                            if (!permiso(ctx)) solicitar(false)
-                        }) { Text(if (gps != null && dentro == null) "Actualizar ubicación" else "Mi ubicación") }
-                        if (seguir && nodo == null) Text(when {
-                            !permitido -> "Sin permiso preciso. Elige una entrada."
-                            gps != null && dentro == null -> "Ruta desde la entrada. La ubicación se vuelve a comprobar con el mapa visible."
-                            else -> "Sin posición precisa en un sendero. Puedes elegir una entrada."
-                        })
-                        campus.puertas.forEach { e ->
-                            TextButton(onClick={
-                                usarGps=false; entrada=e; opciones=false
-                                prefs.edit().putString("puerta_$perfil",e.nombre).apply()
-                            }) { Text(if (e == puerta && (entrada != null || nodo == null)) "Desde ${e.nombre}" else e.nombre) }
-                        }
+                        TextButton(onClick={ iniciar(destino.id) }) { Text("Cambiar punto de partida") }
                     }
                     HorizontalDivider()
                     Row(Modifier.fillMaxWidth()) {
@@ -357,7 +407,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
                             }
                         })
                     }
-                    Text("El GPS se usa solo con el mapa visible. Si estás fuera, se propone una entrada. " +
+                    Text("El GPS se usa solo con el mapa visible. Para iniciar fuera del campus, elige una entrada. " +
                         "Sin GPS puedes elegirla manualmente. No se guarda tu posición.",
                         style=MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -371,6 +421,17 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
             }
         }
     }
+    LaunchedEffect(esperaPermiso, permitido, encendido, elegir) {
+        if (esperaPermiso && permitido && encendido) elegir?.let { empezar(it, null) }
+    }
+    elegir?.let { id ->
+        campus.edificios[id]?.let { edificio ->
+            OrigenRuta(campus, edificio, estadoGps, gps, { elegir = null; esperaPermiso = false }, {
+                if (!permitido || !encendido) { esperaPermiso = true; localizar() } else empezar(id, null)
+            }) { empezar(id, it) }
+        }
+    }
+
 }
 
 @Composable
@@ -408,4 +469,88 @@ private fun ControlCartografia() {
         text={Text("Se conserva el mapa básico y se desactiva la descarga automática.")},
         confirmButton={TextButton(onClick={confirmar=false;MapasLocales.borrar(c)}) { Text("Eliminar") }},
         dismissButton={TextButton(onClick={confirmar=false}) { Text("Cancelar") }})
+}
+
+@Composable
+private fun ControlPlano(icono: ImageVector, descripcion: String, accion: () -> Unit) {
+    Surface(onClick=accion, modifier=Modifier.size(48.dp), shape=RoundedCornerShape(16.dp),
+        color=MaterialTheme.colorScheme.surface, shadowElevation=4.dp) {
+        Box(contentAlignment=Alignment.Center) {
+            Icon(icono, descripcion, tint=MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun DatoRuta(valor: String, etiqueta: String) {
+    Column {
+        Text(valor,style=MaterialTheme.typography.titleMedium, fontWeight=FontWeight.Bold, color=MaterialTheme.colorScheme.primary)
+        Text(etiqueta,style=MaterialTheme.typography.labelSmall)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OrigenRuta(campus: Campus, destino: Edificio, senal: String, gps: Punto?, cerrar: () -> Unit,
+    ubicacion: () -> Unit, elegir: (Entrada) -> Unit) {
+    val opciones by produceState<List<Acceso>?>(null, campus, destino) {
+        value = withContext(Dispatchers.Default) { campus.accesos(destino.nodo) }
+    }
+    val colores = MaterialTheme.colorScheme
+    ModalBottomSheet(onDismissRequest=cerrar, sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),
+            verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Text("¿Desde dónde sales?",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+            Text("Destino · ${destino.id} · ${destino.nombre}",style=MaterialTheme.typography.bodyMedium)
+            Surface(onClick=ubicacion, shape=RoundedCornerShape(18.dp), color=colores.primaryContainer,
+                contentColor=colores.onPrimaryContainer) {
+                Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Default.MyLocation,null)
+                    Column(Modifier.weight(1f)) {
+                        Text("Mi ubicación",style=MaterialTheme.typography.titleMedium)
+                        Text(senal,style=MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Default.ChevronRight,null)
+                }
+            }
+            val mejor = opciones?.firstOrNull()
+            if (mejor != null) {
+                Surface(onClick={ elegir(mejor.puerta) },shape=RoundedCornerShape(18.dp),color=colores.surfaceContainerHigh) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.DirectionsWalk,null,tint=colores.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text("Entrada más cercana al destino",style=MaterialTheme.typography.titleSmall)
+                            Text("${mejor.puerta.nombre} · ${mejor.camino.metros} m",style=MaterialTheme.typography.bodyMedium)
+                        }
+                        Icon(Icons.Default.ChevronRight,null)
+                    }
+                }
+                val cercana = gps?.let { punto ->
+                    opciones.orEmpty().minByOrNull { campus.puntos[it.puerta.nodo].distancia(punto) }
+                }
+                if (cercana != null && cercana != mejor) {
+                    TextButton(onClick={ elegir(cercana.puerta) }) {
+                        Text("Más cercana a mi posición · ${cercana.puerta.nombre} · ${cercana.camino.metros} m al destino")
+                    }
+                }
+                Text("Otras entradas",style=MaterialTheme.typography.titleMedium)
+                opciones.orEmpty().drop(1).filterNot { it == cercana }.forEach { acceso ->
+                    Surface(onClick={ elegir(acceso.puerta) }, shape=RoundedCornerShape(12.dp),color=colores.surfaceContainerLow) {
+                        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=12.dp,vertical=8.dp),
+                            verticalAlignment=Alignment.CenterVertically) {
+                            Text(acceso.puerta.nombre,Modifier.weight(1f))
+                            Text("${acceso.camino.metros} m",color=colores.primary)
+                            Icon(Icons.Default.ChevronRight,null)
+                        }
+                    }
+                }
+                Text("Distancias por los caminos del campus. Verifica el acceso peatonal y el horario de la portería.",
+                    style=MaterialTheme.typography.bodySmall,color=colores.onSurfaceVariant)
+            } else if (opciones == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else Text("No hay recorridos disponibles desde las entradas.")
+            TextButton(onClick=cerrar,modifier=Modifier.fillMaxWidth()) { Text("Cancelar") }
+        }
+    }
 }

@@ -1,6 +1,11 @@
 package com.renea.psicologiauv.mapa
 
 import android.graphics.Paint
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.drawscope.rotate
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -70,7 +75,7 @@ private fun paletaMapa(s: ColorScheme): PaletaMapa {
         etiquetaDestinoFondo = s.primary,
         etiquetaDestinoTexto = s.onPrimary,
         gpsHalo = s.surfaceContainerLowest,
-        gps = s.primary,
+        gps = if (oscuro) Color(0xFF2181FF) else Color(0xFF1262D6),
         veloTeselas = if (oscuro) s.surfaceContainerLowest.copy(alpha = .32f)
         else s.primary.copy(alpha = .05f)
     )
@@ -79,23 +84,29 @@ private fun paletaMapa(s: ColorScheme): PaletaMapa {
 @Composable
 internal fun Plano(
     campus: Campus, visibles: List<Edificio>, destino: Edificio?, ruta: Ruta?,
-    gps: Punto?, grande: Boolean, vistaCompleta: Boolean, modifier: Modifier, alTocar: (Edificio?) -> Unit
+    gps: Punto?, grande: Boolean, vistaCompleta: Boolean, modifier: Modifier,
+    centrar: Boolean = false, orientar: Boolean = false, precision: Float? = null,
+    reinicio: Int = 0, alTocar: (Edificio?) -> Unit
 ) {
     val colores = paletaMapa(MaterialTheme.colorScheme)
-    val anclaGps = gps?.takeIf { campus.dentro(it) }?.let {
-        Punto((it.x / 20).roundToInt() * 20.0, (it.y / 20).roundToInt() * 20.0)
+    val seguimiento = !vistaCompleta && (centrar || ruta != null)
+    val anclaGps = if (seguimiento) (if (centrar) gps else null) ?: ruta?.puntos?.firstOrNull() else null
+    val giro = remember { Animatable(0f) }
+    val angulo = if (orientar && !vistaCompleta) ruta?.let { giroCamino(it.puntos) } else null
+    LaunchedEffect(angulo) {
+        giro.animateTo(giroCorto(giro.value, angulo ?: 0f), tween(490))
     }
     val foco = remember(visibles, destino, ruta, vistaCompleta, anclaGps) {
+        if (anclaGps != null) {
+            val radio = if (ruta != null) 74.0 else 125.0
+            return@remember listOf(anclaGps.x, anclaGps.y, radio * 2, radio * 2)
+        }
         val objetos = if (vistaCompleta) {
-            campus.limite
+            if (ruta != null) ruta.puntos + destino.orEmptyForma() else campus.limite
         } else when {
             ruta != null -> ruta.puntos + destino.orEmptyForma()
             destino != null && grande -> destino.forma
             visibles.isNotEmpty() -> visibles.flatMap { it.forma }
-            anclaGps != null -> listOf(
-                Punto(anclaGps.x - 190, anclaGps.y - 150),
-                Punto(anclaGps.x + 190, anclaGps.y + 150)
-            )
             else -> campus.limite
         }
         val x = objetos.minOf { it.x }
@@ -104,13 +115,13 @@ internal fun Plano(
         val h = objetos.maxOf { it.y } - y
         listOf(x + w / 2, y + h / 2, w.coerceAtLeast(170.0), h.coerceAtLeast(130.0))
     }
-    var zoom by remember(destino, grande, vistaCompleta) { mutableFloatStateOf(1f) }
-    var pan by remember(destino, grande, vistaCompleta) { mutableStateOf(Offset.Zero) }
+    var zoom by remember(destino, grande, vistaCompleta, reinicio, seguimiento) { mutableFloatStateOf(1f) }
+    var pan by remember(destino, grande, vistaCompleta, reinicio, seguimiento) { mutableStateOf(Offset.Zero) }
     val etiquetas = remember { mutableMapOf<Edificio, Offset>() }
     val centros = remember { mutableMapOf<Edificio, Offset>() }
     val formas = remember { mutableMapOf<Edificio, List<Offset>>() }
     val tocar by rememberUpdatedState(alTocar)
-    val gestos = if (!grande) Modifier else Modifier.pointerInput(campus, destino, grande, vistaCompleta) {
+    val gestos = if (!grande) Modifier else Modifier.pointerInput(campus, destino, grande, vistaCompleta, reinicio, seguimiento) {
         detectTransformGestures { centro, cambio, factor, _ ->
             val z = (zoom * factor).coerceIn(.12f, 10f)
             val ancla = centro - Offset(size.width / 2f, size.height / 2f)
@@ -120,13 +131,13 @@ internal fun Plano(
     }
     val paquete by MapasLocales.estado.collectAsState()
     var tam by remember { mutableStateOf(IntSize.Zero) }
-    val teselas = fondoLocal(paquete.archivo?.takeIf { paquete.activo }, tam, foco, pan, zoom)
+    val teselas = fondoLocal(paquete.archivo?.takeIf { paquete.activo }, tam, foco, pan, zoom, orientar && !vistaCompleta)
     Canvas(modifier.onSizeChanged { tam = it }.background(colores.fondo).then(gestos)
         .semantics {
             contentDescription = "Campus Meléndez. " +
                 visibles.joinToString { it.id } + ". Toca un edificio para ver su información."
         }
-        .pointerInput(campus, destino, grande, vistaCompleta) {
+        .pointerInput(campus, destino, grande, vistaCompleta, reinicio, seguimiento) {
             detectTapGestures(
                 onDoubleTap = {
                     zoom = 1f
@@ -148,8 +159,16 @@ internal fun Plano(
             }
         }) {
         val escala = min(size.width / foco[2], size.height / foco[3]).toFloat() * .78f * zoom
-        fun pt(p: Punto) = center + pan +
+        val pivot = center + pan
+        val rad = Math.toRadians(giro.value.toDouble())
+        val co = cos(rad).toFloat()
+        val si = sin(rad).toFloat()
+        fun plano(p: Punto) = pivot +
             Offset((p.x - foco[0]).toFloat(), (p.y - foco[1]).toFloat()) * escala
+        fun pt(p: Punto): Offset {
+            val d = plano(p) - pivot
+            return pivot + Offset(co*d.x - si*d.y, si*d.x + co*d.y)
+        }
         fun linea(ps: List<Punto>) = Path().apply {
             ps.forEachIndexed { i, p ->
                 val v = pt(p)
@@ -157,13 +176,15 @@ internal fun Plano(
             }
         }
         if (teselas.isNotEmpty()) {
-            teselas.forEach { t ->
-                val a = pt(t.desde)
-                val b = pt(t.hasta)
+            rotate(giro.value, pivot) {
+              teselas.forEach { t ->
+                val a = plano(t.desde)
+                val b = plano(t.hasta)
                 val izquierda = a.x.roundToInt()
                 val arriba = a.y.roundToInt()
                 drawImage(t.imagen, dstOffset = IntOffset(izquierda, arriba),
                     dstSize = IntSize(b.x.roundToInt() - izquierda, b.y.roundToInt() - arriba))
+            }
             }
             drawRect(colores.veloTeselas)
         } else {
@@ -237,7 +258,38 @@ internal fun Plano(
                 style = Stroke(7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             drawPath(trazo, colores.ruta,
                 style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawCircle(colores.ruta, 5.dp.toPx(), pt(it.puntos.first()))
+            val origen = pt(it.puntos.first())
+            drawCircle(colores.rutaCasco, 8.dp.toPx(), origen)
+            drawCircle(colores.ruta, 5.dp.toPx(), origen)
+            var desde = 0f
+            it.puntos.zipWithNext().forEach { (a, b) ->
+                val inicio = pt(a)
+                val fin = pt(b)
+                val delta = fin - inicio
+                val longitud = delta.getDistance()
+                desde += longitud
+                if (desde >= 54.dp.toPx() && longitud > 9.dp.toPx()) {
+                    val centro = (inicio + fin) * .5f
+                    val u = delta / longitud
+                    val ala = Offset(-u.y, u.x) * 4.dp.toPx()
+                    val base = centro - u * 3.dp.toPx()
+                    val punta = centro + u * 3.dp.toPx()
+                    for (extremo in listOf(base+ala,base-ala)) {
+                        drawLine(colores.rutaCasco, extremo, punta, 4.dp.toPx(), StrokeCap.Round)
+                        drawLine(colores.ruta, extremo, punta, 2.dp.toPx(), StrokeCap.Round)
+                    }
+                    desde = 0f
+                }
+            }
+            val fin = pt(it.puntos.last())
+            drawCircle(colores.rutaCasco, 10.dp.toPx(), fin)
+            drawCircle(colores.ruta, 7.dp.toPx(), fin)
+            drawCircle(colores.rutaCasco, 3.dp.toPx(), fin)
+        }
+        if (vistaCompleta && grande && ruta == null) campus.puertas.forEach { puerta ->
+            val centro = pt(campus.puntos[puerta.nodo])
+            drawCircle(Color.White, 6.dp.toPx(), centro)
+            drawCircle(colores.ruta, 4.dp.toPx(), centro)
         }
         val tinta = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
@@ -275,8 +327,22 @@ internal fun Plano(
             drawContext.canvas.nativeCanvas.drawText(e.id, pos.x, pos.y + 4.dp.toPx(), tinta)
         }
         gps?.let {
-            drawCircle(colores.gpsHalo, 7.dp.toPx(), pt(it))
-            drawCircle(colores.gps, 5.dp.toPx(), pt(it))
+            val c = pt(it)
+            val radio = ((precision ?: 8f) * escala).coerceAtLeast(13.dp.toPx())
+            drawCircle(colores.gps.copy(alpha=.16f), radio, c)
+            drawCircle(colores.gps.copy(alpha=.5f), radio, c, style = Stroke(1.dp.toPx()))
+            drawCircle(Color.White, 9.dp.toPx(), c)
+            drawCircle(colores.gps, 6.5.dp.toPx(), c)
+            if (angulo != null && centrar) {
+                val punta = Path().apply {
+                    moveTo(c.x, c.y - 22.dp.toPx())
+                    lineTo(c.x - 6.dp.toPx(), c.y - 12.dp.toPx())
+                    lineTo(c.x + 6.dp.toPx(), c.y - 12.dp.toPx())
+                    close()
+                }
+                drawPath(punta, Color.White, style=Stroke(3.dp.toPx(), join=StrokeJoin.Round))
+                drawPath(punta,colores.gps)
+            }
         }
     }
 }

@@ -2,14 +2,8 @@ package com.renea.psicologiauv.gui
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import com.renea.psicologiauv.mapa.Campus
-import com.renea.psicologiauv.mapa.Plano
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -54,17 +48,6 @@ internal fun DirectorioBienestarGui(onAbrirEnlace: (String) -> Unit) {
         }
         Text("Ubícate en el campus", style = TipografiaCompacta.tituloModulo, modifier = Modifier.padding(top=8.dp))
         TarjetaTematicaGui(Modifier.fillMaxWidth()) {
-            val ctx = LocalContext.current
-            val campus by produceState<Campus?>(null, ctx) {
-                value = withContext(Dispatchers.IO) {
-                    runCatching { ctx.assets.open("mapa/melendez.tsv").bufferedReader().use { Campus(it) } }.getOrNull()
-                }
-            }
-            campus?.let {
-                Plano(it, emptyList(), null, null, null, false, true, Modifier.fillMaxWidth().height(112.dp)) {
-                    onAbrirEnlace(MAPA_CAMPUS_BIENESTAR)
-                }
-            }
             Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 EnlaceServicioBienestar("Ver mapa oficial del campus") { onAbrirEnlace(MAPA_CAMPUS_BIENESTAR) }
                 EnlaceServicioBienestar("Portal de Bienestar Universitario") { onAbrirEnlace(PORTAL_BIENESTAR) }

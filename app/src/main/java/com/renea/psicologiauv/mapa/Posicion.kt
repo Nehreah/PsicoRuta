@@ -20,49 +20,48 @@ internal fun permiso(context: Context) = ContextCompat.checkSelfPermission(
 @Composable
 internal fun posicion(
     campus: Campus, activo: Boolean, sesion: String, destino: Punto?, alLlegar: () -> Unit
-): Punto? {
+): Lectura? {
     val context = LocalContext.current
     val llegada by rememberUpdatedState(alLlegar)
-    val control = remember(activo,sesion,destino) { Seguimiento(campus) }
-    var punto by remember(control) { mutableStateOf<Punto?>(null) }
-    var espera by remember(control) { mutableLongStateOf(0L) }
-    var lectura by remember(control) { mutableLongStateOf(0L) }
-
-    // Durante las pausas no hay listener registrado. Nunca consultar en segundo plano.
-    LaunchedEffect(control, espera, lectura) {
-        if (!activo) return@LaunchedEffect
-        if (espera > 0L) {
-            delay(espera)
-            espera = 0L
-        } else {
-            delay(45000)
-            punto = null
-            espera = 60000L
-        }
+    val control = remember(activo, sesion, destino) { Seguimiento(campus) }
+    val filtro by rememberUpdatedState(control)
+    val objetivo by rememberUpdatedState(destino)
+    var lectura by remember(activo, campus) { mutableStateOf<Lectura?>(null) }
+    if (!activo) return null
+    LaunchedEffect(lectura) {
+        val instante = lectura?.instante ?: return@LaunchedEffect
+        delay((instante + 25000L - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+        if (lectura?.instante == instante) lectura = null
     }
-    if (!activo || espera > 0L) return punto
-    DisposableEffect(control) {
+    DisposableEffect(context, campus, sesion, destino) {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         var vigente = true
         val listener = object : LocationListener {
             override fun onLocationChanged(l: Location) {
-                if (!vigente || !l.hasAccuracy() || espera > 0L) return
-                val instante = l.elapsedRealtimeNanos / 1000000L
-                val p = Punto.gps(l.latitude, l.longitude)
-                if (!control.registrar(p,l.accuracy,instante,SystemClock.elapsedRealtime())) return
-                punto = p
-                lectura = instante
-                espera = control.pausaExterior()
-                if (destino != null && control.llegada(destino,l.accuracy,instante)) llegada()
+                if (!vigente || !l.hasAccuracy()) return
+                val ahora = SystemClock.elapsedRealtime()
+                val dato = Lectura(Punto.gps(l.latitude, l.longitude), l.accuracy, l.elapsedRealtimeNanos / 1000000L)
+                if (!lecturaValida(dato, lectura, ahora)) return
+                if (dato.precision <= 25f && !filtro.registrar(dato.punto,dato.precision,dato.instante,ahora)) return
+                lectura = dato
+                objetivo?.let {
+                    if (dato.precision <= 25f && filtro.llegada(it,dato.precision,dato.instante)) llegada()
+                }
             }
             @Deprecated("Android anterior a 29")
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
             override fun onProviderEnabled(provider: String) = Unit
-            override fun onProviderDisabled(provider: String) { if (vigente) punto = null }
+            override fun onProviderDisabled(provider: String) = Unit
         }
         if (permiso(context)) {
-            runCatching {
-                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,5000L,0f,listener,Looper.getMainLooper())
+            val fuentes = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            fuentes.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+                .sortedBy { it.accuracy }.forEach(listener::onLocationChanged)
+            fuentes.forEach { proveedor ->
+                runCatching {
+                    manager.requestLocationUpdates(proveedor, if (destino == null) 4000L else 1800L,
+                        0f,listener,Looper.getMainLooper())
+                }
             }
         }
         onDispose {
@@ -70,5 +69,5 @@ internal fun posicion(
             runCatching { manager.removeUpdates(listener) }
         }
     }
-    return punto
+    return lectura
 }

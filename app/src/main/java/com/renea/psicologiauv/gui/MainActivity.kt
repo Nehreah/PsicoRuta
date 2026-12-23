@@ -510,7 +510,7 @@ fun PsicologiaUVApp(
                         // ====================================================
 
                         PantallasApp.GUIA_TRABAJO_GRADO -> {
-                            PantallaGuiaTrabajoGrado()
+                            PantallaGuiaTrabajoGrado(perfil = viewModel.programa.estudiante?.codigo ?: 0)
                         }
 
                         PantallasApp.REGLAMENTO_TRABAJO_GRADO -> {

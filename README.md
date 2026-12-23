@@ -24,7 +24,7 @@ Requiere Android 7.0 o posterior. Versión actual: **12 «Brisa»**. Esta APK es
 - **Seguimiento de avance**: gráficos de anillo, créditos cursados frente al total y avance detallado por semestre y área curricular.
 - **Gestión de Prácticas Profesionales**: control del cumplimiento de requisitos previos (Ética, Diagnóstico, Fundamentaciones) y avance por niveles (I, II, III).
 - **Personalización por línea de profundización**: diseños visuales temáticos adaptados a cada línea profesional (**Clínica**, **Educativa**, **Organizacional**, **Social**, **Neuroclínica**), con soporte completo para modo claro y modo oscuro.
-- **Trabajo de grado**: consulta los requisitos de inicio, los cuatro hitos y el reglamento. El consejo de noveno semestre enlaza a este recorrido; el de octavo abre Prácticas.
+- **Trabajo de grado**: consulta los requisitos de inicio, los cuatro hitos y el reglamento, y usa **Mi proyecto y guía** para orientar tu investigación y organizar un borrador personal por etapas. El consejo de noveno semestre enlaza a este recorrido; el de octavo abre Prácticas.
 - **Candidatura a grado**: cálculo de los requisitos académicos para saber si se cumplen las condiciones de candidatura.
 - **Datos y documentos**: desde el menú flotante de Perfil puedes importar el tabulado SIRA con una revisión previa antes de confirmar, exportar o restaurar el perfil en JSON y generar un informe PDF. Si SIRA requiere asignar una materia o ubicar una electiva, esas decisiones se revisan antes de guardar.
 - **Horario y mapa de Meléndez**: consulta la matriz semanal según la matrícula reconocida del tabulado, revisa tu día o semana y ubica tus aulas en el mapa del campus con detalle temático, GPS y zoom interactivo.

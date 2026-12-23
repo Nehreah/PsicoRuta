@@ -54,7 +54,7 @@ class CampusTest {
 
     @Test fun todasLasRutas() {
         assertEquals(70,mapa.edificios.size)
-        assertEquals(4,mapa.puertas.size)
+        assertEquals(5,mapa.puertas.size)
         for (puerta in mapa.puertas) for (e in mapa.edificios.values) {
             val ruta = requireNotNull(mapa.ruta(puerta.nodo,e.nodo))
             assertEquals(mapa.puntos[puerta.nodo],ruta.puntos.first())

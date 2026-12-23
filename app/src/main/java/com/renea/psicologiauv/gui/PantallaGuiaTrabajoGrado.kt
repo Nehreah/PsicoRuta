@@ -14,14 +14,14 @@ import com.renea.psicologiauv.ui.theme.TokensVisuales
 
 /** Orientación pedagógica original. No sustituye el reglamento ni las indicaciones del Programa. */
 @Composable
-fun PantallaGuiaTrabajoGrado(modifier: Modifier = Modifier) {
+internal fun ConsultaGrado(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = TokensVisuales.margenPantalla, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)
     ) {
-        EncabezadoGui("Cómo hacer tu trabajo de grado", "Guía práctica de investigación", IconosAcademicosGui.BookOpen)
+
         TarjetaTematicaGui(Modifier.fillMaxWidth(), variante = VarianteTarjetaGui.DESTACADA) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -38,7 +38,7 @@ fun PantallaGuiaTrabajoGrado(modifier: Modifier = Modifier) {
             }
         }
         Text("Empieza por aquí", style = TipografiaCompacta.tituloModulo, color = scheme.onSurface, modifier = Modifier.padding(start = 4.dp))
-        SeccionTrabajoGrado("De tu interés a una pregunta", IconosAcademicosGui.Target, inicialmenteAbierta = true) {
+        SeccionTrabajoGrado("De tu interés a una pregunta", IconosAcademicosGui.Target, inicialmenteAbierta = false) {
             Punto("1. Explora", "Anota un fenómeno psicológico que te interese y realiza lecturas exploratorias para conocer cómo se ha estudiado.")
             Punto("2. Delimita", "Define qué aspecto estudiarás, en qué contexto y, si procede, con qué población. Comprueba el tiempo, el acceso y los recursos disponibles.")
             Punto("3. Pregunta", "Transforma el interés en una pregunta investigable.")
@@ -107,16 +107,6 @@ fun PantallaGuiaTrabajoGrado(modifier: Modifier = Modifier) {
             Punto("Ensaya", "Organiza una exposición con pregunta, objetivos, fundamento, método y aporte. Para el proyecto, explica lo que harás; para el informe, muestra lo que encontraste y cómo llegaste a tus conclusiones.")
             Punto("Tiempo", "La resolución establece una presentación de 20 a 25 minutos, seguida de observaciones de los jurados y 10 minutos para participación del público (art. 13). Practica con cronómetro.")
             Punto("Responde con criterio", "Escucha cada pregunta, explica el razonamiento detrás de tus decisiones y reconoce lo que tu investigación no puede responder. Registra las recomendaciones y verifica los plazos oficiales.")
-        }
-        SeccionTrabajoGrado("Antes de entregar: autoevaluación", IconosAcademicosGui.EmojiEvents) {
-            listOf(
-                "La pregunta es concreta y pertinente para Psicología.",
-                "Los objetivos, la metodología y los resultados esperados guardan coherencia.",
-                "El alcance es viable y las fuentes están correctamente citadas.",
-                "Revisé los requisitos éticos, de autoría y de presentación con mi director.",
-                "El documento está revisado y conozco las fechas y trámites del Programa."
-            ).forEachIndexed { i, pregunta -> Punto("${i + 1}", pregunta) }
-            Texto("Esta autoevaluación orienta tu preparación; no certifica la aprobación de una etapa.")
         }
         TarjetaTematicaGui(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

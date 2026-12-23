@@ -12,6 +12,7 @@ class GuiaTrabajoGradoGuiTest {
     @Test fun modalidadesSeDesplieganSinCambiarOtrasSecciones() {
         compose.setContent { MaterialTheme { PantallaGuiaTrabajoGrado() } }
         compose.onNodeWithText("Cómo hacer tu trabajo de grado").assertIsDisplayed()
+        compose.onNodeWithText("Consultar guía").performClick()
         compose.onNodeWithText("Monografía", substring = false).assertDoesNotExist()
         compose.onNodeWithText("Elige tu modalidad").performScrollTo().performClick()
         compose.waitForIdle()

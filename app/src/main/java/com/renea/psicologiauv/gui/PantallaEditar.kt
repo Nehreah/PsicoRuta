@@ -1547,6 +1547,7 @@ fun PantallaPerfil(
                     onClick = {
 
                         viewModel.restablecerPerfil {
+                            borrarCuadernosGrado(contexto)
                             mostrarConfirmacionEliminar = false
                             viewModel.avisar("Se restableció el perfil académico.")
                         }
