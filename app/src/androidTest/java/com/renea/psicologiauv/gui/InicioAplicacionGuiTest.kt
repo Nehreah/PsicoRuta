@@ -27,4 +27,21 @@ class InicioAplicacionGuiTest {
         compose.onNodeWithText("Importar mis datos").performScrollTo().performClick()
         compose.runOnIdle { assertEquals("Organizacional", linea); assertEquals(1, importaciones) }
     }
+
+    @Test fun omitirSinElegirNoAsignaUnaLinea() {
+        var linea = "Ninguna"
+        var omitido = false
+        compose.setContent { MaterialTheme { BienvenidaTematicaGui("Ninguna", { linea = it }, {}, { omitido = true }) } }
+        compose.onNodeWithText("Más tarde").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("Ninguna", linea); assertEquals(true, omitido) }
+    }
+
+    @Test fun importarSinCopiaUsaUnSoloSelector() {
+        var veces = 0
+        compose.setContent { MaterialTheme {
+            TarjetaMiPdfSira(null, {}, { veces++ }, {}, {}, {}, {})
+        } }
+        compose.onNodeWithText("Importar PDF de SIRA").performClick()
+        compose.runOnIdle { assertEquals(1, veces) }
+    }
 }

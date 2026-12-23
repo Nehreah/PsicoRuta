@@ -26,7 +26,7 @@ Requiere Android 7.0 o posterior. Versión actual: **12 «Brisa»**. Esta APK es
 - **Personalización por línea de profundización**: diseños visuales temáticos adaptados a cada línea profesional (**Clínica**, **Educativa**, **Organizacional**, **Social**, **Neuroclínica**), con soporte completo para modo claro y modo oscuro.
 - **Trabajo de grado**: consulta los requisitos de inicio, los cuatro hitos y el reglamento. El consejo de noveno semestre enlaza a este recorrido; el de octavo abre Prácticas.
 - **Candidatura a grado**: cálculo de los requisitos académicos para saber si se cumplen las condiciones de candidatura.
-- **Datos y documentos**: desde el menú flotante de Perfil puedes importar el tabulado SIRA, exportar o restaurar el perfil en JSON y generar un informe PDF. Si SIRA requiere asignar una materia o ubicar una electiva, esas decisiones se revisan antes de guardar.
+- **Datos y documentos**: desde el menú flotante de Perfil puedes importar el tabulado SIRA con una revisión previa antes de confirmar, exportar o restaurar el perfil en JSON y generar un informe PDF. Si SIRA requiere asignar una materia o ubicar una electiva, esas decisiones se revisan antes de guardar.
 - **Horario y mapa de Meléndez**: consulta la matriz semanal según la matrícula reconocida del tabulado, revisa tu día o semana y ubica tus aulas en el mapa del campus con detalle temático, GPS y zoom interactivo.
 - **Accesos rápidos**: consulta directa de normativas universitarias (Resolución 091, Acuerdo 009, malla oficial y enlaces institucionales).
 

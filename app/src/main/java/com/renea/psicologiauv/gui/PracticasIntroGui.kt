@@ -62,26 +62,14 @@ internal fun SelectorLineasPracticasIntroGui(
     modifier: Modifier = Modifier
 ) {
     val colores = MaterialTheme.colorScheme
-    TarjetaTematicaGui(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(
-                colores.primaryContainer,
-                lerp(colores.primaryContainer, colores.surfaceContainerHigh, .35f)
-            ))).padding(TokensVisuales.rellenoTarjetaCompacta),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(IconosAcademicosGui.Medal, null, Modifier.size(20.dp), tint = colores.onPrimaryContainer)
-            Text("Explora las líneas", Modifier.weight(1f).semantics { heading() },
-                style = TipografiaCompacta.tituloModulo, color = colores.onPrimaryContainer)
-        }
-        Column(Modifier.fillMaxWidth().padding(TokensVisuales.rellenoTarjetaCompacta),
-            verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                "Antes de dar inicio a las prácticas profesionales, es necesario elegir una de las cuatro líneas de profesionalización en una de sus cinco modalidades:",
-                style = TipografiaGui.cuerpo, color = colores.onSurface
-            )
-            LineaInformativaPracticas.entries.forEach { linea ->
+    Column(modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Explora las líneas", Modifier.semantics { heading() }, style = TipografiaCompacta.tituloModulo)
+        Text("Conoce las cuatro líneas de profesionalización y sus cinco modalidades.",
+            style = MaterialTheme.typography.bodyMedium, color = colores.onSurfaceVariant)
+        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+            LineaInformativaPracticas.entries.forEachIndexed { indice, linea ->
+                if (indice > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 14.dp),
+                    color = colores.outlineVariant.copy(alpha = .48f))
                 FilaLineaPracticasIntroGui(linea, onLineaSeleccionada?.let { seleccionar -> { seleccionar(linea) } })
             }
         }
@@ -94,14 +82,14 @@ private fun FilaLineaPracticasIntroGui(linea: LineaInformativaPracticas, onClick
     val forma = TokensVisuales.formaTarjetaInterna
     Row(
         Modifier.fillMaxWidth().heightIn(min = TokensVisuales.objetivoTactilMinimo)
-            .clip(forma).background(colores.surfaceContainerLow)
+
 
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconoTematicoGui(iconoLineaInformativa(linea), tamano = 30.dp, tamanoIcono = 20.dp)
+        SelloRuta(iconoLineaInformativa(linea), tintaRuta(linea.ordinal))
         Column(Modifier.weight(1f)) {
             Text(linea.titulo, style = TipografiaGui.tituloFila, color = colores.onSurface)
             Text(when (linea) {

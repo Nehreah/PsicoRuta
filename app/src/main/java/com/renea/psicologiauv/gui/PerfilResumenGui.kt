@@ -61,7 +61,7 @@ internal fun PerfilResumenGui(
                 menuAjustes()
             }
         }
-        TarjetaTematicaGui(Modifier.fillMaxWidth(), VarianteTarjetaGui.DESTACADA) {
+        FondoRuta() {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
                 val apilado = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.3f
                 val anillo: @Composable (Modifier) -> Unit = { m ->
@@ -82,13 +82,13 @@ internal fun PerfilResumenGui(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .semantics { stateDescription = if (mostrandoSelector) "Expandido" else "Contraído" }
                                 .clip(TokensVisuales.formaCapsula).clickable(role = Role.Button, onClick = onLineaClick),
-                            shape = TokensVisuales.formaCapsula, color = scheme.surfaceContainer,
+                            shape = TokensVisuales.formaCapsula, color = scheme.primaryContainer,
                             border = BorderStroke(TokensVisuales.bordeNormal, scheme.outlineVariant)
                         ) {
                             Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Icon(iconoLinea, null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-                                Text(linea, Modifier.weight(1f), style = TipografiaGui.tituloFila, color = scheme.onSurface)
+                                Icon(iconoLinea, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                                Text(linea, Modifier.weight(1f), style = TipografiaGui.tituloFila, color = scheme.onPrimaryContainer)
                                 Icon(if (mostrandoSelector) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                                     null, tint = scheme.onSurface, modifier = Modifier.size(21.dp))
                             }

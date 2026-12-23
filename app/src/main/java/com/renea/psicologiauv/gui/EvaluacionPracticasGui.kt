@@ -25,6 +25,7 @@ internal fun ModuloEvaluacionPracticasGui(
     onInfo: () -> Unit,
     modifier: Modifier = Modifier,
     subtitulo: String? = null,
+    detalle: String? = null,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -39,13 +40,13 @@ internal fun ModuloEvaluacionPracticasGui(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    IconoTematicoGui(icono, tamano = 28.dp, tamanoIcono = 17.dp)
+                    if (abierto) Icon(icono, null, Modifier.size(18.dp), tint = scheme.primary)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(titulo, style = TipografiaGui.tituloFila, color = scheme.onSurface)
                         subtitulo?.let { Text(it, style = TipografiaGui.secundario, color = scheme.onSurfaceVariant) }
-                        if (!abierto && !estadoEnLinea) IndicadorCumplimientoGui(cumple)
+                        if (!estadoEnLinea) EstadoGrupoRuta(cumple, abierto, detalle)
                     }
-                    if (!abierto && estadoEnLinea) IndicadorCumplimientoGui(cumple)
+                    if (estadoEnLinea) EstadoGrupoRuta(cumple, abierto, detalle)
                     IconButton(onClick = onInfo, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Filled.Info, contentDescription = "Información sobre $titulo", tint = scheme.onSurface, modifier = Modifier.size(18.dp))
                     }
@@ -53,11 +54,18 @@ internal fun ModuloEvaluacionPracticasGui(
                         contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
                 }
             }
-            ContenidoDesplegableGui(abierto, 8.dp) {
+            ContenidoDesplegableGui(abierto, 2.dp) {
                 Spacer(Modifier.height(2.dp))
                 contenido()
                 Spacer(Modifier.height(2.dp))
             }
         }
     }
+}
+
+@Composable
+private fun EstadoGrupoRuta(cumple: Boolean, abierto: Boolean, detalle: String?) {
+    if (detalle != null) Text(detalle, style = MaterialTheme.typography.labelMedium,
+        color = tintaRuta(if (cumple) 0 else 2))
+    else if (!abierto) IndicadorCumplimientoGui(cumple)
 }

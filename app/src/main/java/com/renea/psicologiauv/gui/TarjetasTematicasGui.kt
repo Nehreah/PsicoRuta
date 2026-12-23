@@ -35,7 +35,7 @@ internal fun aparienciaTarjetaGui(
     variante: VarianteTarjetaGui
 ): AparienciaTarjetaGui = when (variante) {
     VarianteTarjetaGui.PRINCIPAL -> AparienciaTarjetaGui(
-        inicio = lerp(scheme.surfaceContainerLow, scheme.surfaceContainerHigh, .40f),
+        inicio = lerp(scheme.surfaceContainerLow, scheme.primaryContainer, .28f),
         fin = scheme.surfaceContainerLow,
         borde = scheme.outlineVariant,
         contenido = scheme.onSurface,
@@ -82,7 +82,7 @@ internal fun TarjetaTematicaGui(
         contentColor = apariencia.contenido,
         tonalElevation = TokensVisuales.elevacionPlana,
         shadowElevation = apariencia.sombra,
-        border = BorderStroke(apariencia.grosorBorde, apariencia.borde.copy(alpha = .24f))
+        border = BorderStroke(apariencia.grosorBorde, apariencia.borde.copy(alpha = .42f))
     ) {
         Column(
             modifier = Modifier.background(Brush.linearGradient(listOf(apariencia.inicio, apariencia.fin))),

@@ -45,23 +45,7 @@ private fun MarcoInicialGui(contenido: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun CabeceraInicialGui(titulo: String, subtitulo: String, etiqueta: String? = null) {
-    val c = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().ondasGui(c.primary).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        IconoTematicoGui(IconosAcademicosGui.School, tamano = 64.dp, tamanoIcono = 36.dp)
-        Text(titulo, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold,
-            color = c.onBackground, textAlign = TextAlign.Center)
-        if (etiqueta != null) {
-            Surface(shape = RoundedCornerShape(50), color = c.primaryContainer) {
-                Text(etiqueta, Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                    color = c.onPrimaryContainer, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            }
-        } else {
-            Box(Modifier.width(92.dp).height(3.dp).clip(RoundedCornerShape(50)).background(c.primary))
-        }
-        Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant,
-            textAlign = TextAlign.Center)
-    }
+    ResumenRuta(if (etiqueta == null) ArteRuta.GRADO else ArteRuta.GUIA, titulo, subtitulo, etiqueta)
 }
 
 @Composable
@@ -70,8 +54,8 @@ private fun TarjetaAvisoInicialGui(icono: ImageVector, titulo: String, descripci
     TarjetaTematicaGui(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            IconoTematicoGui(icono, tamano = 44.dp, tamanoIcono = 25.dp)
-            VerticalDivider(Modifier.fillMaxHeight().padding(vertical = 3.dp), color = c.outline)
+            SelloRuta(icono, tintaRuta(when(titulo) { "Privacidad" -> 0; "Uso informativo" -> 3; else -> 1 }))
+
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(descripcion, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
@@ -96,7 +80,8 @@ internal fun AvisoInicialTematicoGui(onContinuar: () -> Unit) {
     var aceptado by rememberSaveable { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     MarcoInicialGui {
-        CabeceraInicialGui("PsicoRuta UV", "Una herramienta educativa para consultar y organizar información académica.", "Antes de comenzar")
+        CabeceraInicialGui("PsicoRuta UV", "Una herramienta educativa para consultar y organizar información académica.", "ANTES DE COMENZAR")
+        TituloRuta("Condiciones de uso")
         TarjetaAvisoInicialGui(Icons.Filled.School, "Uso informativo", "Contrasta la información académica importante con las fuentes y los canales oficiales de la Universidad. La aplicación no los sustituye.")
         TarjetaAvisoInicialGui(Icons.Filled.PrivacyTip, "Privacidad", "Evita introducir datos personales sensibles o información que no sea necesaria. La política de privacidad completa está disponible en la ficha de la aplicación en Google Play.")
         TarjetaAvisoInicialGui(Icons.Filled.Save, "Copias de seguridad", "Tus datos se guardan estrictamente de forma local por privacidad y NO se suben a la nube. Desinstalar la app o perder el dispositivo borrará tus datos locales de forma definitiva. Exporta periódicamente una copia de seguridad y guárdala en un lugar seguro.")
@@ -121,47 +106,19 @@ private val opcionesBienvenida = listOf("Educativa", "Social", "Organizacional",
 
 @Composable
 internal fun BienvenidaTematicaGui(lineaActual: String, onLineaSeleccionada: (String) -> Unit,
-    onComenzar: () -> Unit, onOmitir: () -> Unit) {
-    var elegida by rememberSaveable { mutableStateOf(lineaActual.takeIf { it in opcionesBienvenida } ?: "Social") }
+    onComenzar: () -> Unit, onOmitir: () -> Unit, onAbrirSira: () -> Unit = {}) {
+    var elegida by rememberSaveable { mutableStateOf(lineaActual.takeIf { it in opcionesBienvenida } ?: "Ninguna") }
+    com.renea.psicologiauv.ui.theme.PsicologiaUVTheme(linea = elegida, darkTheme = com.renea.psicologiauv.ui.theme.LocalControlTema.current.oscuro) {
     val c = MaterialTheme.colorScheme
     val iconos = listOf(IconosAcademicosGui.School, IconosAcademicosGui.Groups, IconosAcademicosGui.CorporateFare,
         IconosAcademicosGui.Favorite, IconosAcademicosGui.Psychology)
     MarcoInicialGui {
         CabeceraInicialGui("¡Bienvenido a PsicoRuta UV!", "Aquí podrás seguir tu avance en el pénsum, tus prácticas y tu trabajo de grado.")
-        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconoTematicoGui(Icons.Default.RocketLaunch, tamano = 30.dp, tamanoIcono = 19.dp)
-                    Text("Para empezar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        listOf("Descarga tus notas en PDF desde el SIRA.", "Impórtalas en la app con un solo toque.",
-                            "¡Listo! Ya puedes comenzar a usar la aplicación.").forEachIndexed { i, texto ->
-                            if (i > 0) HorizontalDivider(color = c.outlineVariant)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Surface(shape = RoundedCornerShape(6.dp), color = c.primaryContainer) {
-                                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                                        Text("${i+1}", color = c.onPrimaryContainer, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                Text(texto, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        IconoTematicoGui(IconosAcademicosGui.Description, tamano = 44.dp, tamanoIcono = 27.dp)
-                        Text("PDF", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        Icon(Icons.Default.FileDownload, null, Modifier.size(22.dp), tint = c.primary)
-                    }
-                }
-            }
-        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconoTematicoGui(IconosAcademicosGui.Layers, tamano = 32.dp, tamanoIcono = 20.dp)
             Column(Modifier.weight(1f)) {
                 Text("Elige tu línea profesional", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Puedes cambiarla más adelante en la configuración.", style = MaterialTheme.typography.bodySmall,
+                Text("Puedes elegirla más adelante o cambiarla desde Inicio.", style = MaterialTheme.typography.bodySmall,
                     color = c.onSurfaceVariant)
             }
         }
@@ -177,7 +134,7 @@ internal fun BienvenidaTematicaGui(lineaActual: String, onLineaSeleccionada: (St
                                 if (seleccionada) lerp(c.primaryContainer, c.surface, .15f) else c.surface)))
                             .border(if (seleccionada) 2.dp else 1.dp, if (seleccionada) c.primary else c.outlineVariant, forma)
                             .selectable(selected = seleccionada, role = Role.RadioButton, onClick = {
-                                elegida = opcion; onLineaSeleccionada(opcion)
+                                elegida = opcion
                             }).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
                                 RadioButton(selected = seleccionada, onClick = null, modifier = Modifier.size(18.dp))
@@ -190,10 +147,14 @@ internal fun BienvenidaTematicaGui(lineaActual: String, onLineaSeleccionada: (St
                 }
             }
         }
+        Text("Selecciona el PDF de tu tabulado de SIRA. Podrás revisar tus notas antes de guardarlas.", style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onAbrirSira) { Text("Abrir SIRA para descargar mi PDF") }
         BotonInicialGui("Importar mis datos", Icons.Default.FileDownload) {
-            onLineaSeleccionada(elegida)
+            if (elegida != "Ninguna") onLineaSeleccionada(elegida)
             onComenzar()
         }
-        TextButton(onClick = onOmitir) { Text("Más tarde") }
+        TextButton(onClick = { if (elegida != "Ninguna") onLineaSeleccionada(elegida); onOmitir() }) { Text("Más tarde") }
     }
+}
+
 }

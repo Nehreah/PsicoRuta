@@ -1,5 +1,6 @@
 package com.renea.psicologiauv.gui
 
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -113,22 +114,26 @@ fun PantallaPracticas(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
         ) {
-            EncabezadoGui("Prácticas Profesionales", "Estado y requisitos", IconosAcademicosGui.Work)
-            // Estado de candidatura: usa exactamente el mismo criterio del botón verde de Prácticas Intro.
-            ResumenRuta(ArteRuta.PRACTICAS,
-                if (programa.requisitosInicioPracticasCompletos(otraLineaSeleccionada)) "Requisitos cumplidos" else "Requisitos pendientes",
-                resumenPracticasRuta(programa, otraLineaSeleccionada))
+            TituloRuta("Estado y requisitos")
+            val basicas = listOf(programa.requisitosPracticasEtica(), programa.requisitosPracticasDiagnostico(),
+                programa.requisitosPracticasFundamentacionI(), programa.requisitosPracticasFundamentacionII()).count { it }
+            val grupos = listOf(basicas == 4, programa.creditosDeProfesionalizacion() >= programa.creditosProfesionales,
+                programa.contarRequisitosAprobadosPracticas() - basicas == 4,
+                programa.estadosElectivasPensum().count { it } >= 4).count { it }
+            val cumpleTodo = programa.requisitosInicioPracticasCompletos(otraLineaSeleccionada)
+            ResumenRuta(ArteRuta.PRACTICAS, "$grupos de 4 grupos completos",
+                resumenPracticasRuta(programa, otraLineaSeleccionada), if (cumpleTodo) "COMPLETO" else "EN PROCESO")
             Text("Requisitos generales", style = MaterialTheme.typography.titleLarge)
 
             // ================================================================
             // ASIGNATURAS NECESARIAS — lista compacta y editable
             // ================================================================
-            var expandidoBasicas by rememberSaveable { mutableStateOf(false) }
+            var expandidoBasicas by rememberSaveable { mutableStateOf(true) }
             ModuloEvaluacionPracticasGui(
                 titulo = "Asignaturas básicas",
                 icono = IconosAcademicosGui.School,
                 cumple = programa.requisitosPracticasEtica() && programa.requisitosPracticasDiagnostico() && programa.requisitosPracticasFundamentacionI() && programa.requisitosPracticasFundamentacionII(),
-                abierto = expandidoBasicas,
+                detalle = "$basicas de 4", abierto = expandidoBasicas,
                 onToggle = { expandidoBasicas = !expandidoBasicas },
                 onInfo = { moduloInformacion = "Asignaturas básicas" }
             ) {
@@ -145,17 +150,16 @@ fun PantallaPracticas(
                             .fillMaxWidth()
                             .then(if (materia != null) Modifier.clickable { materiaSeleccionada = materia } else Modifier),
                         color = scheme.surfaceContainerLow,
-                        shape = EstiloGui.radio10,
-                        border = BorderStroke(0.8.dp, outline)
+                        shape = EstiloGui.radio10
                     ) {
                         Row(
                             modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (cumple) Icons.Filled.CheckCircle else Icons.Filled.Close,
+                                imageVector = if (cumple) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
                                 contentDescription = if (cumple) "Cumple" else "No cumple",
-                                tint = if (cumple) AprobadoColor else scheme.error,
+                                tint = if (cumple) tintaRuta(0) else tintaRuta(2),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -466,7 +470,7 @@ private fun BarrasProgresoPracticas(
 
     ModuloEvaluacionPracticasGui(
         titulo = titulo, icono = IconosAcademicosGui.School,
-        cumple = completo, subtitulo = subtitulo, modifier = modifier,
+        cumple = completo, detalle = "$progreso/$creditosTotales créditos", subtitulo = if (expandido) subtitulo else null, modifier = modifier,
         abierto = expandido, onToggle = { expandido = !expandido }, onInfo = onInfoClick
     ) {
             Text(
@@ -631,7 +635,7 @@ private fun calcularDatosPracticas(
 @Composable
 private fun BannerEstado(texto: String, cumple: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val color = if (cumple) AprobadoColor else scheme.error
+    val color = if (cumple) tintaRuta(0) else tintaRuta(2)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),

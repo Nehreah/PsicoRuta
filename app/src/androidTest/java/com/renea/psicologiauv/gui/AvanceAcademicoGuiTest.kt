@@ -17,7 +17,7 @@ class AvanceAcademicoGuiTest {
 
     @Test fun resumenMuestraDatosRecibidos() {
         compose.setContent { MaterialTheme { ResumenAvanceGui(73f, .73f, 123, 168) } }
-        listOf("73%", "Avance de carrera", "Créditos de carrera", "123", "/ 168 cr.").forEach {
+        listOf("73%", "Créditos aprobados", "123", "/ 168 cr.").forEach {
             compose.onNodeWithText(it, useUnmergedTree = true).assertExists()
         }
     }

@@ -408,19 +408,28 @@ fun PsicologiaUVApp(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = TokensVisuales.margenPantalla),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        BotonNavegacionSuperiorGui(
-                            icono = IconosAcademicosGui.Home,
-                            descripcion = "Volver al perfil principal",
-                            onClick = { historial = NavegacionAcademica.inicio() }
-                        )
-                        // Los detalles y enlaces contextuales pueden volver sin perder el origen.
                         if (!NavegacionAcademica.mostrarBarra(destinoActual) || historial.size > 2) {
                             BotonNavegacionSuperiorGui(
                                 icono = Icons.AutoMirrored.Filled.ArrowBack,
                                 descripcion = "Volver a la pantalla anterior",
                                 onClick = { historial = NavegacionAcademica.volver(historial) }
                             )
+                            Text(when (destinoActual) {
+                                PantallasApp.PRACTICAS, PantallasApp.LINEA_SOCIAL, PantallasApp.LINEA_EDUCATIVA,
+                                PantallasApp.LINEA_ORGANIZACIONAL, PantallasApp.LINEA_CLINICA_NEURO -> "Prácticas profesionales"
+                                PantallasApp.REGLAMENTO_TRABAJO_GRADO, PantallasApp.GUIA_TRABAJO_GRADO -> "Trabajo de grado"
+                                else -> "Inicio"
+                            }, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        } else {
+                            Icon(IconosAcademicosGui.Location, null, tint = MaterialTheme.colorScheme.primary)
+                            Text("PsicoRuta", Modifier.weight(1f).padding(start = 6.dp), fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium)
                         }
+                        BotonNavegacionSuperiorGui(
+                            icono = IconosAcademicosGui.Home,
+                            descripcion = "Volver al perfil principal",
+                            onClick = { historial = NavegacionAcademica.inicio() }
+                        )
                     }
                 }
 

@@ -1,5 +1,9 @@
 package com.renea.psicologiauv.gui
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -79,18 +83,37 @@ internal fun SelectorLineasPracticasGui(
                     }
                 }
             }
-            HorizontalDivider(color = scheme.outlineVariant)
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val porFila = if (maxWidth >= 240.dp && LocalDensity.current.fontScale <= 1.5f) 3 else 1
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    etiquetasNivelesPracticas.indices.toList().chunked(porFila).forEach { fila ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            fila.forEach { indice ->
-                                val materia = niveles[indice]
-                                CapsulaNivelPracticas(etiquetasNivelesPracticas[indice], materia,
-                                    onMateriaClick, Modifier.weight(1f))
+            val marcado = tintaRuta(0)
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                etiquetasNivelesPracticas.forEachIndexed { i, nivel ->
+                    val materia = niveles[i]
+                    val listo = materia?.aprobo() == true
+                    val estado = when {
+                        materia == null -> "Sin asignatura identificada"
+                        listo -> "Aprobado"
+                        else -> "Pendiente de aprobación"
+                    }
+                    val previo = niveles.getOrNull(i - 1)?.aprobo() == true
+                    val siguiente = niveles.getOrNull(i + 1)?.aprobo() == true
+                    Column(Modifier.weight(1f).heightIn(min = 64.dp)
+                        .clickable(enabled = materia != null, role = Role.Button) { materia?.let(onMateriaClick) }
+                        .semantics { stateDescription = estado },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.fillMaxWidth().height(38.dp).drawBehind {
+                            val radio = 14.dp.toPx()
+                            val grosor = 2.5.dp.toPx()
+                            if (i > 0) drawLine(if (previo && listo) marcado else scheme.outline,
+                                Offset(0f,center.y), Offset(center.x - radio,center.y), grosor)
+                            if (i < etiquetasNivelesPracticas.lastIndex) drawLine(if (listo && siguiente) marcado else scheme.outline,
+                                Offset(center.x + radio,center.y), Offset(size.width,center.y), grosor)
+                        }, contentAlignment = Alignment.Center) {
+                            Surface(Modifier.size(28.dp), shape = CircleShape,
+                                color = if (listo) marcado else scheme.surfaceContainer,
+                                border = BorderStroke(2.5.dp, if (listo) marcado else scheme.outline)) {
+                                if (listo) Icon(Icons.Filled.Check, null, Modifier.padding(4.dp), tint = contenidoSobreGui(marcado))
                             }
                         }
+                        Text(nivel, style = TipografiaGui.secundario, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -104,9 +127,6 @@ internal fun SelectorLineasPracticasGui(
                 Text("Los niveles sin asignatura identificada no se pueden consultar.", style = TipografiaGui.secundario,
                     color = scheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
-            Text("Selecciona una línea de prácticas para consultar sus requisitos.",
-                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp), style = TipografiaGui.secundario,
-                color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }
@@ -128,28 +148,6 @@ private fun CapsulaLineaPracticas(linea: LineaProfesional, seleccionada: Boolean
                 Icon(iconoSelectorPracticas(linea), contentDescription = null, modifier = Modifier.size(13.dp))
                 Text(linea.etiqueta, style = TipografiaGui.etiqueta,
                     textAlign = TextAlign.Center)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CapsulaNivelPracticas(nivel: String, materia: Asignatura?,
-    onClick: (Asignatura) -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val aprobada = materia?.aprobo() == true
-    val estado = when { materia == null -> "Sin asignatura identificada"; aprobada -> "Aprobado"; else -> "Pendiente de aprobación" }
-    val fondo = when { materia == null -> scheme.surfaceContainerLow; aprobada -> scheme.tertiaryContainer; else -> scheme.secondaryContainer }
-    val texto = when { materia == null -> scheme.onSurfaceVariant; aprobada -> scheme.onTertiaryContainer; else -> scheme.onSecondaryContainer }
-    Box(modifier.heightIn(min = 48.dp)
-        .clickable(enabled = materia != null, role = Role.Button) { materia?.let(onClick) }
-        .semantics { stateDescription = estado }, contentAlignment = Alignment.Center) {
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(50), color = fondo, contentColor = texto,
-            border = BorderStroke(1.dp, if (aprobada) scheme.tertiary else scheme.outlineVariant)) {
-            Row(Modifier.heightIn(min = 38.dp).padding(horizontal = 4.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
-                if (aprobada) Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(14.dp))
-                Text(nivel, style = TipografiaGui.secundario, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             }
         }
     }

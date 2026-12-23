@@ -1,5 +1,7 @@
 package com.renea.psicologiauv.gui
 
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
@@ -427,9 +429,6 @@ fun PantallaPerfil(
         mutableStateOf(false)
     }
 
-    var mostrandoImportacion by rememberSaveable {
-        mutableStateOf(false)
-    }
     var mostrandoMiPdfSira by rememberSaveable {
         mutableStateOf(false)
     }
@@ -508,7 +507,7 @@ fun PantallaPerfil(
     val flujo = viewModel.sesion.sira
     val estadoSira by flujo.estado.collectAsStateWithLifecycle()
     var seleccionSiraPendiente by rememberSaveable { mutableStateOf(false) }
-    var destinosRevisados by rememberSaveable { mutableStateOf(false) }
+
     var confirmarCancelacion by rememberSaveable { mutableStateOf(false) }
     var descargaPendiente by rememberSaveable { mutableStateOf<DescargaPerfil?>(null) }
 
@@ -585,7 +584,7 @@ fun PantallaPerfil(
     ) { uri ->
         if (uri != null) {
             seleccionSiraPendiente = true
-            destinosRevisados = false
+
             flujo.seleccionar(uri)
         }
     }
@@ -608,12 +607,12 @@ fun PantallaPerfil(
             is EstadoSira.Error -> {
                 seleccionSiraPendiente = false
                 viewModel.avisar(paso.mensaje)
-                mostrandoImportacion = true
+                mostrandoMiPdfSira = true
             }
             EstadoSira.Inicial -> if (seleccionSiraPendiente) {
                 seleccionSiraPendiente = false
                 viewModel.avisar("La lectura anterior se interrumpió. Selecciona el PDF de nuevo.")
-                mostrandoImportacion = true
+                mostrandoMiPdfSira = true
             }
             else -> Unit
         }
@@ -630,7 +629,7 @@ fun PantallaPerfil(
             onLineaSeleccionada = { viewModel.cambiarLineaEstudiante(it) },
             onComenzar = {
                 mostrandoBienvenida = false
-                mostrandoImportacion = true
+                selectorPdfNotas.launch(arrayOf("application/pdf"))
                 onBienvenidaTerminada()
             },
             onOmitir = {
@@ -677,6 +676,7 @@ fun PantallaPerfil(
         ) {
             TarjetaMiPdfSira(
                 referencia = referenciaPdfSira,
+                onAbrirSira = { abrirEnlace(contexto, ENLACE_SIRA) },
                 onCerrar = { mostrandoMiPdfSira = false },
                 onImportar = {
                     mostrandoMiPdfSira = false
@@ -719,38 +719,6 @@ fun PantallaPerfil(
         )
     }
 
-    if (mostrandoImportacion) {
-
-        ModuloEmergente(
-            onCerrar = { mostrandoImportacion = false }
-        ) {
-
-            TarjetaSira(
-
-                onCerrar = { mostrandoImportacion = false },
-
-                onAbrirSira = {
-
-                    abrirEnlace(
-                        contexto,
-                        ENLACE_SIRA
-                    )
-                },
-
-                onImportar = {
-
-                    mostrandoImportacion = false
-
-                    selectorPdfNotas.launch(
-                        arrayOf("application/pdf")
-                    )
-                },
-
-            )
-        }
-    }
-
-
     when (val paso = estadoSira) {
         EstadoSira.Leyendo, EstadoSira.Guardando -> ModuloEmergente(
             onCerrar = { if (paso == EstadoSira.Leyendo) confirmarCancelacion = true }
@@ -764,28 +732,68 @@ fun PantallaPerfil(
         }
         is EstadoSira.Revision -> ModuloEmergente(onCerrar = { confirmarCancelacion = true }) {
             Column(verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio8)) {
-                if (paso.error != null) {
-                    Card { Text(paso.error, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
-                }
                 val propuesta = paso.propuesta
-                if (propuesta.sinCoincidencia.isNotEmpty() && !destinosRevisados) {
+                val vista = remember(propuesta, paso.destinos, paso.semestres) {
+                    runCatching { propuesta.aplicar(paso.destinos, paso.semestres) }
+                }
+                val previsto = vista.getOrNull()
+                val resumen = previsto?.let { propuesta.resumir(it) }
+                ResumenRuta(ArteRuta.GUIA, "Revisa tu tabulado",
+                    if (resumen == null) "Revisa las asignaturas antes de guardar."
+                    else "Cambios en notas · ${resumen.notas}\nAsignaturas nuevas · ${resumen.nuevas}\nCambios de semestre · ${resumen.semestres}\nGrupos · ${resumen.grupos}  ·  Créditos · ${resumen.creditos}",
+                    "SIRA")
+                if (previsto != null) {
+                    if (resumen?.nombreActualizado == true || resumen?.codigoActualizado == true) {
+                        TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+                            Text("Datos del perfil que se guardarán", Modifier.padding(12.dp), style = MaterialTheme.typography.titleSmall)
+                            Text("${previsto.nombre} · ${previsto.codigo}", Modifier.padding(12.dp))
+                        }
+                    }
+                    val anteriores = propuesta.original.asignaturas.associateBy { it.codigo }
+                    val cambios = previsto.asignaturas.filter { materia ->
+                        val anterior = anteriores[materia.codigo]
+                        materia.codigo.isNotBlank() && (anterior == null || anterior.nota != materia.nota ||
+                            anterior.notaEspecial != materia.notaEspecial || anterior.semestre != materia.semestre ||
+                            anterior.grupo != materia.grupo || anterior.creditos != materia.creditos)
+                    }
+                    if (cambios.isNotEmpty()) SeccionTrabajoGrado("Ver asignaturas (${cambios.size})", IconosAcademicosGui.School) {
+                        cambios.forEach { materia ->
+                            val nota = materia.notaEspecial?.toString() ?: materia.nota.takeIf { it > 0f }?.toString() ?: "Sin nota"
+                            Text(materia.nombre, style = MaterialTheme.typography.titleSmall)
+                            Text(listOfNotNull(nota, "Sem. ${materia.textoSemestre()}", "${materia.creditos} cr.",
+                                materia.grupo.takeIf { it.isNotBlank() }?.let { "Grupo $it" }).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                if (propuesta.sinCoincidencia.isNotEmpty()) {
                     TarjetaNoSincronizadas(
                         asignaturas = propuesta.sinCoincidencia,
                         complementarias = ProgramaM(estudiante = propuesta.previsto).electivasComplementarias(),
                         destinos = paso.destinos,
-                        onElegirDestino = flujo::elegirDestino,
-                        onConfirmar = {
-                            if (propuesta.electivasPorUbicar.isEmpty()) flujo.confirmar() else destinosRevisados = true
-                        }
+                        onElegirDestino = flujo::elegirDestino
                     )
-                } else {
+                }
+                if (propuesta.electivasPorUbicar.isNotEmpty()) {
                     TarjetaSemestresElectivas(
                         electivas = propuesta.electivasPorUbicar,
                         semestresDisponibles = ProgramaM(estudiante = propuesta.previsto).semestresDelPlan(),
                         semestresElegidos = paso.semestres,
-                        onSemestreSeleccionado = flujo::elegirSemestre,
-                        onListo = flujo::confirmar
+                        onSemestreSeleccionado = flujo::elegirSemestre
                     )
+                }
+                TarjetaTematicaGui(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val error = paso.error ?: vista.exceptionOrNull()?.message
+                        if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
+                        Text(if (referenciaPdfSira != null) "Al confirmar, se actualizará tu perfil y se reemplazará el PDF anterior."
+                            else "Al confirmar, se actualizará tu perfil y se guardará el PDF en este dispositivo.",
+                            style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = flujo::confirmar, enabled = previsto != null, modifier = Modifier.fillMaxWidth()) {
+                            Text("Confirmar importación")
+                        }
+                        TextButton(onClick = { confirmarCancelacion = true }, modifier = Modifier.fillMaxWidth()) { Text("Cancelar") }
+                    }
                 }
             }
         }
@@ -860,13 +868,16 @@ fun PantallaPerfil(
                     if (menuAccionesAbierto) PanelPreferenciasRuta(
                         ajustesApp.tema,
                         { menuAccionesAbierto = false },
-                        { modo -> viewModel.sesion.preferencias.aplicarApariencia(modo, ajustesApp.paleta) }
+                        { modo -> viewModel.sesion.preferencias.elegirTema(modo) }
                     ) {
+                        PaletasRuta(ajustesApp.paleta, estudiante.linea) { paleta ->
+                            viewModel.sesion.preferencias.aplicarApariencia(ajustesApp.tema, paleta)
+                        }
                         val (resumenTema, paletaMuestra) = resumenApariencia(ajustesApp.tema, ajustesApp.paleta, estudiante.linea)
                         DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text("Paleta de colores", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                    Text("Vista previa de colores", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                     Text(resumenTema, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             },
@@ -881,8 +892,7 @@ fun PantallaPerfil(
                             onClick = { menuAccionesAbierto = false; mostrandoApariencia = true }
                         )
                         OpcionAjustesPerfil("Editar datos personales", Icons.Default.Person) { menuAccionesAbierto = false; mostrandoDatosPersonales = true }
-                        OpcionAjustesPerfil("Importar datos", Icons.Default.FileDownload) { menuAccionesAbierto = false; mostrandoImportacion = true }
-                        OpcionAjustesPerfil("Mi PDF de SIRA", Icons.Default.Description) { menuAccionesAbierto = false; mostrandoMiPdfSira = true }
+                        OpcionAjustesPerfil("Importar y gestionar PDF de SIRA", Icons.Default.Description) { menuAccionesAbierto = false; mostrandoMiPdfSira = true }
                         OpcionAjustesPerfil("Copia de seguridad", Icons.Default.Save) { menuAccionesAbierto = false; mostrandoCopiaSeguridad = true }
                         OpcionAjustesPerfil("Generar reporte", Icons.Default.PictureAsPdf) { menuAccionesAbierto = false; guardarEnDescargas(DescargaPerfil.INFORME) }
                         OpcionAjustesPerfil("Agradecimientos", IconosAcademicosGui.Favorite) { menuAccionesAbierto = false; mostrandoAgradecimientos = true }
@@ -904,6 +914,8 @@ fun PantallaPerfil(
             ) {
 
                 TarjetaSelectorLinea(
+                    sigueLinea = ajustesApp.paleta == com.renea.psicologiauv.data.PreferenciaPaleta.SeguirLinea,
+                    seguir = { viewModel.sesion.preferencias.temaNeutro(false) },
 
                     lineaSeleccionada =
                         estudiante.linea,
@@ -946,7 +958,7 @@ fun PantallaPerfil(
                 candidatoAGrado = viewModel.programa.cumpleRequisitosGrado(),
                 catalogoLegible = disponiblePerfil?.catalogoHorarioLegible ?: true,
                 sesionesPendientes = disponiblePerfil?.sesionesPendientesHorario.orEmpty(),
-                onImportarDatos = { mostrandoImportacion = true },
+                onImportarDatos = { mostrandoMiPdfSira = true },
                 onVerMapa = { edificioSolicitado = it }
             )
 
@@ -1679,102 +1691,6 @@ internal fun TarjetaCopiaSeguridad(
 // TARJETA SIRA
 // ========================================================================
 
-@Composable
-private fun TarjetaSira(
-    onCerrar: () -> Unit,
-    onAbrirSira: () -> Unit,
-    onImportar: () -> Unit
-) {
-    val colores = MaterialTheme.colorScheme
-
-    TarjetaTematicaGui(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconoTematicoGui(Icons.Default.Sync, tamano = 36.dp, tamanoIcono = 20.dp)
-                Spacer(Modifier.width(9.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Importar datos desde SIRA",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colores.onSurface
-                    )
-                    Text(
-                        text = "Importa tus notas académicas",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colores.onSurfaceVariant
-                    )
-                }
-                IconButton(
-                    onClick = onCerrar,
-                    modifier = Modifier.size(TokensVisuales.objetivoTactilMinimo)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Cerrar importar y exportar datos",
-                        tint = colores.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-
-            run {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio10)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(EstiloGui.radio10)
-                            .background(colores.surfaceVariant)
-                            .padding(horizontal = 10.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
-                    ) {
-                        Text(
-                            text = "Cómo usarlo",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colores.onSurface
-                        )
-                        PasoSira("1", "Descarga tus notas en PDF desde el SIRA.")
-                        PasoSira("2", "Haz clic en «Importar» y selecciona el archivo descargado.")
-                        PasoSira("3", "Revisa los datos importados y confirma los ajustes si se solicitan.")
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(EstiloGui.espacio7)
-                    ) {
-                        AccionSiraCompacta(
-                            modifier = Modifier.weight(1f),
-                            texto = "Abrir SIRA",
-                            icono = Icons.AutoMirrored.Filled.OpenInNew,
-                            onClick = onAbrirSira
-                        )
-                        AccionSiraCompacta(
-                            modifier = Modifier.weight(1f),
-                            texto = "Importar datos",
-                            icono = Icons.Default.FileDownload,
-                            onClick = onImportar
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 // ========================================================================
 // MÓDULO EMERGENTE (contenedor común)
 // ========================================================================
@@ -1811,8 +1727,7 @@ private fun TarjetaNoSincronizadas(
     asignaturas: List<AsignaturaNoSincronizada>,
     complementarias: List<com.renea.psicologiauv.model.Asignatura>,
     destinos: Map<String, DecisionComplementaria>,
-    onElegirDestino: (codigo: String, nombre: String, posicion: Int?) -> Unit,
-    onConfirmar: () -> Unit
+    onElegirDestino: (codigo: String, nombre: String, posicion: Int?) -> Unit
 ) {
     val colores = MaterialTheme.colorScheme
 
@@ -1910,13 +1825,6 @@ private fun TarjetaNoSincronizadas(
                 }
             }
 
-            Button(
-                onClick = onConfirmar,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = EstiloGui.radio14
-            ) {
-                Text("Continuar", fontWeight = FontWeight.Bold)
-            }
         }
     }
 }
@@ -1932,8 +1840,7 @@ private fun TarjetaSemestresElectivas(
     electivas: List<com.renea.psicologiauv.model.Asignatura>,
     semestresDisponibles: List<Int>,
     semestresElegidos: Map<String, Int>,
-    onSemestreSeleccionado: (codigo: String, semestre: Int) -> Unit,
-    onListo: () -> Unit
+    onSemestreSeleccionado: (codigo: String, semestre: Int) -> Unit
 ) {
     val colores = MaterialTheme.colorScheme
 
@@ -2015,13 +1922,6 @@ private fun TarjetaSemestresElectivas(
                 }
             }
 
-            Button(
-                onClick = onListo,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = EstiloGui.radio14
-            ) {
-                Text("Listo", fontWeight = FontWeight.Bold)
-            }
         }
     }
 }
@@ -2043,7 +1943,8 @@ private fun DialogoBienvenida(
         com.renea.psicologiauv.ui.theme.PsicologiaUVTheme(
             linea = null, darkTheme = com.renea.psicologiauv.ui.theme.LocalControlTema.current.oscuro
         ) {
-            BienvenidaTematicaGui(lineaActual, onLineaSeleccionada, onComenzar, onOmitir)
+            val ctx = LocalContext.current
+            BienvenidaTematicaGui(lineaActual, onLineaSeleccionada, onComenzar, onOmitir) { abrirEnlace(ctx, ENLACE_SIRA) }
         }
     }
 }
@@ -2066,7 +1967,7 @@ internal fun PantallaConsejeria() {
     val contexto = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        EncabezadoGui("Consejería e información", "Apoyo y servicios del campus", IconosAcademicosGui.Psychology)
+        TituloRuta("Consejería e información")
         val correo = "consejeriaestudiantil.psicologia@correounivalle.edu.co"
         ResumenRuta(ArteRuta.APOYO, "Un espacio para ti",
             "Puedes hablar en privado sobre asuntos personales, académicos y socioeconómicos.") {
@@ -2074,11 +1975,11 @@ internal fun PantallaConsejeria() {
                 Button(onClick = { abrirCorreo(contexto, correo) }, modifier = Modifier.weight(1f)) {
                     Text("Escribir a Consejería")
                 }
-                TextButton(onClick = {
+                FilledTonalIconButton(onClick = {
                     val portapapeles = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     portapapeles.setPrimaryClip(android.content.ClipData.newPlainText("Consejería", correo))
                     Toast.makeText(contexto, "Correo copiado", Toast.LENGTH_SHORT).show()
-                }) { Text("Copiar correo") }
+                }, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.Filled.ContentCopy, "Copiar correo") }
             }
         }
         DirectorioBienestarGui(onAbrirEnlace = { abrirEnlace(contexto, it) })
@@ -2340,6 +2241,8 @@ private fun TarjetaPerfilHero(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TarjetaSelectorLinea(
+    sigueLinea: Boolean,
+    seguir: () -> Unit,
     lineaSeleccionada: String,
     onSeleccionar: (String) -> Unit
 ) {
@@ -2356,6 +2259,9 @@ private fun TarjetaSelectorLinea(
                     Text("Elige el área que representa tu perfil o quítala para quedar sin línea.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            if (!sigueLinea) {
+                TextButton(onClick = seguir) { Text("Usar los colores de mi línea") }
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -2365,7 +2271,7 @@ private fun TarjetaSelectorLinea(
                     lineaSeleccionada == "Ninguna" || lineaSeleccionada.isBlank()) { onSeleccionar("Ninguna") }
                 LINEAS_DISPONIBLES.forEach { linea ->
                     val seleccionada = linea.nombre == lineaSeleccionada
-                    OpcionLineaCompacta(linea.nombre, linea.icono, linea.color, seleccionada) {
+                    OpcionLineaCompacta(linea.nombre, linea.icono, com.renea.psicologiauv.ui.theme.obtenerTemaLinea(linea.nombre).colorPrimario, seleccionada) {
                         onSeleccionar(if (seleccionada) "Ninguna" else linea.nombre)
                     }
                 }

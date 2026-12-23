@@ -10,6 +10,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AparienciaMigracionTest {
+    @Test
+    fun cadaLineaConservaSuPaletaAlCambiarDeModo() {
+        val casos = mapOf(
+            "Clínica" to PaletaDiseno.CLINICA,
+            "NeuroClínica" to PaletaDiseno.NEUROCLINICA,
+            "Organizacional" to PaletaDiseno.ORGANIZACIONAL,
+            "Educativa" to PaletaDiseno.EDUCATIVA,
+            "Social" to PaletaDiseno.SOCIAL,
+            "Ninguna" to PaletaDiseno.INSTITUCIONAL
+        )
+        for ((linea, esperada) in casos) for (modo in ModoTema.entries) {
+            assertEquals(esperada, resumenApariencia(modo, PreferenciaPaleta.SeguirLinea, linea).second)
+            for (fija in PaletaDiseno.entries) {
+                assertEquals(fija, resumenApariencia(modo, PreferenciaPaleta.Fija(fija), linea).second)
+            }
+        }
+    }
+
 
     @Test
     fun resumenAparienciaResuelveSeguirLineaYFijaSinMutarLinea() {

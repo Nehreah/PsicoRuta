@@ -28,8 +28,8 @@ import com.renea.psicologiauv.ui.theme.TipografiaGui
 internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, total: Int) {
     val scheme = MaterialTheme.colorScheme
     val fraccion = fraccionVisual(progreso / 100f)
-    TarjetaTematicaGui(Modifier.fillMaxWidth(), VarianteTarjetaGui.DESTACADA) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(8.dp)) {
+    FondoRuta() {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(14.dp)) {
             val apilado = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.3f
             val anillo: @Composable (Modifier) -> Unit = { m ->
                 Box(m.aspectRatio(1f), contentAlignment = Alignment.Center) {
@@ -37,8 +37,7 @@ internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, to
                     Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${progreso.toInt().coerceIn(0, 100)}%", style = TipografiaCompacta.cifraHero,
                             color = scheme.onSurface)
-                        Text("Avance de carrera", style = TipografiaGui.secundario,
-                            color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+
                     }
                 }
             }
@@ -46,8 +45,8 @@ internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, to
                 Column(m, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        IconoTematicoGui(IconosAcademicosGui.Layers, tamano = 26.dp, tamanoIcono = 16.dp)
-                        Text("Créditos de carrera", Modifier.weight(1f), style = TipografiaGui.tituloFila)
+
+                        Text("Créditos aprobados", Modifier.weight(1f), style = TipografiaGui.tituloFila)
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("$creditos", style = TipografiaCompacta.cifraHero, color = scheme.onSurface)
@@ -68,7 +67,7 @@ internal fun ResumenAvanceGui(progreso: Float, animado: Float, creditos: Int, to
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(.85f), contentAlignment = Alignment.Center) {
-                        anillo(Modifier.widthIn(max = 116.dp).fillMaxWidth())
+                        anillo(Modifier.widthIn(max = 104.dp).fillMaxWidth())
                     }
                     Box(Modifier.width(1.dp).height(72.dp).background(scheme.outlineVariant))
                     resumen(Modifier.weight(1.4f))

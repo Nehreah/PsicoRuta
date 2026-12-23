@@ -46,6 +46,7 @@ internal fun TarjetaMiPdfSira(
     referencia: ReferenciaPdfSira?,
     onCerrar: () -> Unit,
     onImportar: () -> Unit,
+    onAbrirSira: () -> Unit,
     onDescargar: () -> Unit,
     onVerPdf: () -> Unit,
     onEliminar: () -> Unit
@@ -93,7 +94,7 @@ internal fun TarjetaMiPdfSira(
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Mi PDF de SIRA",
+                        text = "Mi tabulado de SIRA",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colores.onSurface
@@ -121,27 +122,13 @@ internal fun TarjetaMiPdfSira(
                 }
             }
 
-            if (referencia == null) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(EstiloGui.radio10)
-                        .background(colores.surfaceVariant)
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                    verticalArrangement = Arrangement.spacedBy(EstiloGui.espacio6)
-                ) {
-                    Text(
-                        text = "Todavía no hay un PDF guardado",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colores.onSurface
-                    )
-                    Text(
-                        text = "Al importar un tabulado de SIRA, PsicoRuta conserva una copia privada en tu dispositivo para que puedas consultarla o descargarla sin conexión.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colores.onSurfaceVariant
-                    )
+            ResumenRuta(ArteRuta.GUIA, if (referencia == null) "Importa tus notas" else "Actualiza tus notas",
+                "Descarga el tabulado en PDF desde SIRA. Podrás revisar los datos antes de confirmar. La copia aceptada queda en tu dispositivo.") {
+                androidx.compose.material3.OutlinedButton(onClick = onAbrirSira, modifier = Modifier.fillMaxWidth()) {
+                    Text("Abrir SIRA")
                 }
+            }
+            if (referencia == null) {
                 Button(
                     onClick = onImportar,
                     modifier = Modifier.fillMaxWidth()

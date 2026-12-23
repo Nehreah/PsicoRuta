@@ -58,12 +58,8 @@ internal class FlujoSira(
                     temporalId?.let(documentos::descartarTemporalPdf)
                     mutable.value = EstadoSira.Error("El PDF no contiene asignaturas que se puedan importar.")
                 } else {
-                    val revision = EstadoSira.Revision(propuesta, temporalId = temporalId)
-                    if (propuesta.sinCoincidencia.isEmpty() && propuesta.electivasPorUbicar.isEmpty()) {
-                        aplicar(revision)
-                    } else {
-                        mutable.value = revision
-                    }
+                    // El PDF temporal y el perfil se reemplazan solo al confirmar la revisión.
+                    mutable.value = EstadoSira.Revision(propuesta, temporalId = temporalId)
                 }
             } catch (cancelacion: CancellationException) {
                 temporalId?.let(documentos::descartarTemporalPdf)

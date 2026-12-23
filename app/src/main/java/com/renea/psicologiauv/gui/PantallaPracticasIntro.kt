@@ -32,11 +32,10 @@ fun PantallaPracticasIntro(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            EncabezadoGui("Prácticas Profesionales", "Aprovecha tu formación", IconosAcademicosGui.Work)
-            PresentacionPracticasIntroGui()
+            TituloRuta("Prácticas profesionales", "Aplica lo que has aprendido con el acompañamiento de un profesional.")
             ResumenRuta(ArteRuta.PRACTICAS,
-                if (requisitosCompletos) "Cumples con los requisitos" else "Aún no cumples con los requisitos",
-                resumenPracticasRuta(programa, programa.estudiante?.linea)) {
+                if (requisitosCompletos) "Cumples con los requisitos" else "Requisitos pendientes",
+                resumenPracticasRuta(programa, programa.estudiante?.linea), "TU AVANCE") {
                 BotonEvaluarPracticasGui(requisitosCompletos, onEvaluar, Modifier.fillMaxWidth())
             }
             SelectorLineasPracticasIntroGui(onLineaSeleccionada)
