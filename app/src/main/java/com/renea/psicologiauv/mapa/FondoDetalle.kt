@@ -1,3 +1,4 @@
+// Adaptado del minimapa de PsicoRuta, revisión 04.
 package com.renea.psicologiauv.mapa
 
 import android.graphics.BitmapFactory
@@ -7,8 +8,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.*
-import org.osmdroid.tileprovider.modules.MBTilesFileArchive
-import org.osmdroid.util.MapTileIndex
+import android.database.sqlite.SQLiteDatabase
 import java.io.File
 import kotlin.math.*
 
@@ -58,15 +58,20 @@ internal fun fondoLocal(
         delay(70)
         value = withContext(Dispatchers.IO) {
             try {
-                val db = MBTilesFileArchive.getDatabaseFileArchive(archivo)
+                val db = SQLiteDatabase.openDatabase(archivo.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
                 try {
                     val lista = mutableListOf<Tesela>()
                     val z = zona.z
                     for (x in zona.columnas) for (y in zona.filas) {
                         ensureActive()
-                        val stream = db.getInputStream(null,MapTileIndex.getTileIndex(z,x,y))
+                        val fila = (1 shl z) - 1 - y
+                        val bytes = db.rawQuery(
+                            "SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=?",
+                            arrayOf(z.toString(), x.toString(), fila.toString()),
+                        ).use { if (it.moveToFirst()) it.getBlob(0) else null }
                             ?: return@withContext emptyList()
-                        val bmp = stream.use { BitmapFactory.decodeStream(it) } ?: return@withContext emptyList()
+                        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            ?: return@withContext emptyList()
                         lista.add(Tesela(bmp.asImageBitmap(),esquina(x,y,z),esquina(x+1,y+1,z)))
                     }
                     lista

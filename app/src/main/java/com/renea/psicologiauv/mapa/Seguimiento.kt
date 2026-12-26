@@ -14,7 +14,7 @@ internal class Seguimiento(private val campus: Campus) {
 
     fun registrar(p: Punto, precision: Float, instante: Long, ahora: Long): Boolean {
         if (instante <= ultima || ahora - instante !in 0L..15000L ||
-            !precision.isFinite() || precision !in 0f..25f || !p.x.isFinite() || !p.y.isFinite()) return false
+            !precision.isFinite() || precision <= 0f || precision > 25f || !p.x.isFinite() || !p.y.isFinite()) return false
         ultima = instante
         // Evitar un salto a la portería por una única medición fuera del límite.
         val saliendo = punto?.let(campus::dentro) == true && !campus.dentro(p)

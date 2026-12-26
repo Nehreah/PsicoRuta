@@ -7,9 +7,17 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
+import java.io.File
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -30,7 +38,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private data class PaletaMapa(
-    val fondo: Color,
     val campus: Color,
     val agua: Color,
     val via: Color,
@@ -48,7 +55,6 @@ private data class PaletaMapa(
     val etiquetaTexto: Color,
     val etiquetaDestinoFondo: Color,
     val etiquetaDestinoTexto: Color,
-    val gpsHalo: Color,
     val gps: Color,
     val veloTeselas: Color
 )
@@ -56,25 +62,23 @@ private data class PaletaMapa(
 private fun paletaMapa(s: ColorScheme): PaletaMapa {
     val oscuro = s.surface.luminance() < .5f
     return PaletaMapa(
-        fondo = s.surfaceContainerLow,
-        campus = if (oscuro) Color(0xFF173D39) else Color(0xFFDDEEDB),
-        agua = if (oscuro) Color(0xFF205E8B) else Color(0xFF93CDF0),
-        via = s.outlineVariant,
-        camino = if (oscuro) Color(0xFF789795) else Color.White,
-        edificioOtro = lerp(s.surfaceContainerLow, s.surfaceContainerHighest, .55f),
-        bordeOtro = s.outlineVariant,
-        edificioPropio = s.secondaryContainer,
-        bordePropio = s.primary,
-        destino = s.primaryContainer,
-        bordeDestino = s.primary,
+        campus = if (oscuro) Color(0xFF203F35) else Color(0xFFCFE4C5),
+        agua = if (oscuro) Color(0xFF276786) else Color(0xFF90C9DD),
+        via = if (oscuro) Color(0xFF596C61) else Color(0xFFECE9DC),
+        camino = if (oscuro) Color(0xFFA0B7AD) else Color.White,
+        edificioOtro = if (oscuro) Color(0xFF5C6057) else Color(0xFFEBE3D6),
+        bordeOtro = if (oscuro) Color(0xFFADCAB9) else Color(0xFF15593E),
+        edificioPropio = if (oscuro) Color(0xFF366955) else Color(0xFFB3DAC2),
+        bordePropio = if (oscuro) Color(0xFFB5EDCB) else Color(0xFF15593E),
+        destino = if (oscuro) Color(0xFF65B98F) else Color(0xFF84BE97),
+        bordeDestino = if (oscuro) Color(0xFFF2FFF8) else Color(0xFF074729),
         rutaCasco = if (oscuro) Color(0xFF0A192E) else Color.White,
-        ruta = s.primary,
-        guia = s.outline,
-        etiquetaFondo = s.secondaryContainer,
-        etiquetaTexto = s.onSecondaryContainer,
-        etiquetaDestinoFondo = s.primary,
-        etiquetaDestinoTexto = s.onPrimary,
-        gpsHalo = s.surfaceContainerLowest,
+        ruta = if (oscuro) Color(0xFF93F4BD) else Color(0xFF15593E),
+        guia = if (oscuro) Color.White else Color(0xFF15593E),
+        etiquetaFondo = if (oscuro) Color(0xFF11372A) else Color.White,
+        etiquetaTexto = if (oscuro) Color.White else Color(0xFF15593E),
+        etiquetaDestinoFondo = if (oscuro) Color(0xFFA1EBC4) else Color(0xFF15593E),
+        etiquetaDestinoTexto = if (oscuro) Color(0xFF0C3326) else Color.White,
         gps = if (oscuro) Color(0xFF2181FF) else Color(0xFF1262D6),
         veloTeselas = if (oscuro) s.surfaceContainerLowest.copy(alpha = .32f)
         else s.primary.copy(alpha = .05f)
@@ -86,9 +90,29 @@ internal fun Plano(
     campus: Campus, visibles: List<Edificio>, destino: Edificio?, ruta: Ruta?,
     gps: Punto?, grande: Boolean, vistaCompleta: Boolean, modifier: Modifier,
     centrar: Boolean = false, orientar: Boolean = false, precision: Float? = null,
-    reinicio: Int = 0, alTocar: (Edificio?) -> Unit
+    ilustrado: Boolean = true, reinicio: Int = 0, detalle: File? = null,
+    alEntrada: ((Entrada) -> Unit)? = null, alTocar: (Edificio?) -> Unit
 ) {
-    val colores = paletaMapa(MaterialTheme.colorScheme)
+    val atlas = recordarAtlas(ilustrado, grande)
+    val noche = MaterialTheme.colorScheme.surface.luminance() < .5f
+    val base = paletaMapa(MaterialTheme.colorScheme)
+    val colores = if (atlas == null) base else base.copy(
+        bordeOtro = if (noche) Color(0xFFFFDF9E) else Color(0xFF59351E),
+        bordePropio = Color(0xFF123E40), bordeDestino = Color(0xFFFFE59A),
+        ruta = if (noche) Color(0xFF80F9FF) else Color(0xFF004E61),
+        rutaCasco = if (noche) Color(0xFF143438) else Color(0xFFFFF3CF),
+        etiquetaFondo = Color(0xFFFFE9B9), etiquetaTexto = Color(0xFF402612),
+        etiquetaDestinoFondo = Color(0xFF104647), etiquetaDestinoTexto = Color(0xFFFFF1CB),
+        guia = Color(0xFF51351C),
+    )
+    val dibujo = remember(campus) { Terreno(campus) }
+    val tocar by rememberUpdatedState(alTocar)
+    val puertaActual by rememberUpdatedState(alEntrada)
+    val entradas = remember { mutableMapOf<Entrada, Offset>() }
+    val tinta = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    } }
     val seguimiento = !vistaCompleta && (centrar || ruta != null)
     val anclaGps = if (seguimiento) (if (centrar) gps else null) ?: ruta?.puntos?.firstOrNull() else null
     val giro = remember { Animatable(0f) }
@@ -96,7 +120,11 @@ internal fun Plano(
     LaunchedEffect(angulo) {
         giro.animateTo(giroCorto(giro.value, angulo ?: 0f), tween(490))
     }
-    val foco = remember(visibles, destino, ruta, vistaCompleta, anclaGps) {
+    val foco = remember(visibles, destino, ruta, vistaCompleta, anclaGps, grande, atlas != null) {
+        if (atlas != null && vistaCompleta && ruta == null) {
+            // Compensa el margen común del 22 % de Plano y fondoLocal sin modificar la proyección.
+            return@remember listOf(522.3, 757.7, 1600.0 * .78, 1800.0 * .78)
+        }
         if (anclaGps != null) {
             val radio = if (ruta != null) 74.0 else 125.0
             return@remember listOf(anclaGps.x, anclaGps.y, radio * 2, radio * 2)
@@ -106,7 +134,7 @@ internal fun Plano(
         } else when {
             ruta != null -> ruta.puntos + destino.orEmptyForma()
             destino != null && grande -> destino.forma
-            visibles.isNotEmpty() -> visibles.flatMap { it.forma }
+            grande && visibles.isNotEmpty() -> visibles.flatMap { it.forma }
             else -> campus.limite
         }
         val x = objetos.minOf { it.x }
@@ -115,35 +143,59 @@ internal fun Plano(
         val h = objetos.maxOf { it.y } - y
         listOf(x + w / 2, y + h / 2, w.coerceAtLeast(170.0), h.coerceAtLeast(130.0))
     }
-    var zoom by remember(destino, grande, vistaCompleta, reinicio, seguimiento) { mutableFloatStateOf(1f) }
-    var pan by remember(destino, grande, vistaCompleta, reinicio, seguimiento) { mutableStateOf(Offset.Zero) }
+    var zoom by remember(destino, grande, vistaCompleta, reinicio, seguimiento, ilustrado) { mutableFloatStateOf(1f) }
+    var pan by remember(destino, grande, vistaCompleta, reinicio, seguimiento, ilustrado) { mutableStateOf(Offset.Zero) }
     val etiquetas = remember { mutableMapOf<Edificio, Offset>() }
     val centros = remember { mutableMapOf<Edificio, Offset>() }
     val formas = remember { mutableMapOf<Edificio, List<Offset>>() }
-    val tocar by rememberUpdatedState(alTocar)
-    val gestos = if (!grande) Modifier else Modifier.pointerInput(campus, destino, grande, vistaCompleta, reinicio, seguimiento) {
-        detectTransformGestures { centro, cambio, factor, _ ->
-            val z = (zoom * factor).coerceIn(.12f, 10f)
+    val gestos = Modifier.pointerInput(campus, destino, grande, vistaCompleta, reinicio, seguimiento, ilustrado) {
+        fun transformar(centro: Offset, cambio: Offset, factor: Float) {
+            val z = (zoom * factor).coerceIn(if (grande) .5f else 1f, 10f)
             val ancla = centro - Offset(size.width / 2f, size.height / 2f)
-            pan = ancla + (pan - ancla) * (z / zoom) + cambio
+            val desplazamiento = ancla + (pan - ancla) * (z / zoom) + cambio
+            val limiteX = size.width * z * .55f
+            val limiteY = size.height * z * .55f
+            pan = Offset(desplazamiento.x.coerceIn(-limiteX, limiteX), desplazamiento.y.coerceIn(-limiteY, limiteY))
             zoom = z
         }
+        if (grande) {
+            detectTransformGestures { centro, cambio, factor, _ -> transformar(centro, cambio, factor) }
+        } else {
+            // Dos dedos en el minimapa. El desplazamiento vertical de la pantalla sigue disponible.
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                do {
+                    val evento = awaitPointerEvent()
+                    if (evento.changes.count { it.pressed && it.previousPressed } >= 2) {
+                        transformar(evento.calculateCentroid(), evento.calculatePan(), evento.calculateZoom())
+                        evento.changes.forEach { it.consume() }
+                    }
+                } while (evento.changes.any { it.pressed })
+            }
+        }
     }
-    val paquete by MapasLocales.estado.collectAsState()
     var tam by remember { mutableStateOf(IntSize.Zero) }
-    val teselas = fondoLocal(paquete.archivo?.takeIf { paquete.activo }, tam, foco, pan, zoom, orientar && !vistaCompleta)
-    Canvas(modifier.onSizeChanged { tam = it }.background(colores.fondo).then(gestos)
+    val teselas = fondoLocal(detalle, tam, foco, pan, zoom, orientar && !vistaCompleta)
+    Canvas(modifier.onSizeChanged { tam = it }.clipToBounds().then(gestos)
         .semantics {
             contentDescription = "Campus Meléndez. " +
-                visibles.joinToString { it.id } + ". Toca un edificio para ver su información."
+                visibles.joinToString { it.id } + ". " +
+                (ruta?.let { "Ruta de ${it.metros} metros. " } ?: "") +
+                (if (atlas != null) "Atlas ilustrado. Exterior decorativo. " else "") +
+                "Toca un edificio o amplía con dos dedos. Doble toque para restablecer."
         }
-        .pointerInput(campus, destino, grande, vistaCompleta, reinicio, seguimiento) {
+        .pointerInput(campus, destino, grande, vistaCompleta, reinicio, seguimiento, ilustrado) {
             detectTapGestures(
                 onDoubleTap = {
                     zoom = 1f
                     pan = Offset.Zero
                 }
             ) { p ->
+                val puerta = entradas.minByOrNull { (it.value - p).getDistance() }
+                if (puerta != null && puertaActual != null && (puerta.value - p).getDistance() <= 16.dp.toPx()) {
+                    puertaActual?.invoke(puerta.key)
+                    return@detectTapGestures
+                }
                 val radioEtiqueta = 26.dp.toPx()
                 val porEtiqueta = etiquetas.entries
                     .filter { (it.value - p).getDistance() <= radioEtiqueta }
@@ -175,41 +227,68 @@ internal fun Plano(
                 if (i == 0) moveTo(v.x, v.y) else lineTo(v.x, v.y)
             }
         }
-        if (teselas.isNotEmpty()) {
-            rotate(giro.value, pivot) {
-              teselas.forEach { t ->
-                val a = plano(t.desde)
-                val b = plano(t.hasta)
-                val izquierda = a.x.roundToInt()
-                val arriba = a.y.roundToInt()
-                drawImage(t.imagen, dstOffset = IntOffset(izquierda, arriba),
-                    dstSize = IntSize(b.x.roundToInt() - izquierda, b.y.roundToInt() - arriba))
-            }
-            }
-            drawRect(colores.veloTeselas)
-        } else {
-            val terreno = linea(campus.limite).apply { close() }
-            drawPath(terreno, colores.campus)
-            campus.lagos.forEach {
-                drawPath(linea(it).apply { close() }, colores.agua)
-            }
-            val nodos = campus.puntos.map { pt(it) }
-            val caminos = Path()
-            val vias = Path()
-            campus.tramos.forEach { t ->
-                val a = nodos[t.a]
-                val b = nodos[t.b]
-                val path = if (t.servicio) vias else caminos
-                path.moveTo(a.x, a.y)
-                path.lineTo(b.x, b.y)
-            }
-            drawPath(vias, colores.via, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
-            drawPath(caminos, colores.camino, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+        // El arte y las teselas comparten cámara, pero se recortan en capas diferentes.
+        if (atlas != null) rotate(giro.value, pivot) {
+            lamina(atlas.callejero, plano(Punto(-277.7,-142.3)), plano(Punto(1322.3,1657.7)), noche)
         }
+        val terreno = linea(campus.limite).apply { close() }
+        drawPath(terreno, colores.campus)
+        clipPath(terreno) {
+            if (teselas.isNotEmpty()) {
+                rotate(giro.value, pivot) {
+                    teselas.forEach { t ->
+                        val a = plano(t.desde)
+                        val b = plano(t.hasta)
+                        val x = a.x.roundToInt()
+                        val y = a.y.roundToInt()
+                        drawImage(t.imagen, dstOffset = IntOffset(x, y),
+                            dstSize = IntSize(b.x.roundToInt() - x, b.y.roundToInt() - y))
+                    }
+                }
+                drawRect(colores.veloTeselas)
+            } else {
+                if (atlas != null) {
+                    rotate(giro.value, pivot) {
+                        lamina(atlas.interior, plano(Punto(20.0,60.0)), plano(Punto(1020.0,1460.0)), noche)
+                    }
+                    atlas.habitantes?.let { imagen ->
+                        dibujarHabitantes(imagen, escala, noche) { lugar -> pt(lugar) }
+                    }
+                }
+                // Los 2391 tramos se preparan una vez, incluso al girar o ampliar.
+                withTransform({
+                    translate(pivot.x, pivot.y)
+                    rotate(giro.value, Offset.Zero)
+                    scale(escala, escala, Offset.Zero)
+                    translate(-foco[0].toFloat(), -foco[1].toFloat())
+                }) {
+                    if (atlas == null) {
+                        dibujo.lagos.forEach { drawPath(it, colores.agua) }
+                        drawPath(dibujo.vias, colores.via, style = Stroke(5.dp.toPx()/escala, cap = StrokeCap.Round))
+                        drawPath(dibujo.caminos, colores.camino, style = Stroke(2.dp.toPx()/escala, cap = StrokeCap.Round))
+                    } else {
+                        // Bordes de tinta y relleno claro. El grosor se limita en ambos extremos del zoom.
+                        val via = (7.4f*escala).coerceIn(1.1.dp.toPx(),7.dp.toPx()) / escala
+                        val senda = (3.5f*escala).coerceIn(.60.dp.toPx(),3.8.dp.toPx()) / escala
+                        val tintaVia = if (noche) Color(0xFF272B27) else Color(0xFF846035)
+                        drawPath(dibujo.vias, tintaVia, style = Stroke(via*1.38f, cap = StrokeCap.Round))
+                        drawPath(dibujo.caminos, tintaVia, style = Stroke(senda*1.52f, cap = StrokeCap.Round))
+                        drawPath(dibujo.vias, if (noche) Color(0xFFAD9364) else Color(0xFFF3D28F),
+                            style = Stroke(via, cap = StrokeCap.Round))
+                        drawPath(dibujo.caminos, if (noche) Color(0xFFEBE0BB) else Color(0xFFFFF4CF),
+                            style = Stroke(senda, cap = StrokeCap.Round))
+                    }
+                }
+            }
+        }
+        if (atlas != null) {
+            drawPath(terreno, Color(0xFF633C21), style = Stroke(2.5.dp.toPx(), join = StrokeJoin.Round))
+            drawPath(terreno, Color(0xFFF1C374), style = Stroke(1.25.dp.toPx(), join = StrokeJoin.Round))
+        } else drawPath(terreno, colores.bordeOtro, style = Stroke(1.dp.toPx()))
         etiquetas.clear()
         centros.clear()
         formas.clear()
-        val todos = campus.edificios.values.sortedBy {
+        val todos = dibujo.edificios.sortedBy {
             when {
                 it == destino -> 2
                 it in visibles -> 1
@@ -228,29 +307,59 @@ internal fun Plano(
             }
             val esDestino = e == destino
             val esPropio = e in visibles
-            drawPath(
-                huella,
-                when {
-                    esDestino -> colores.destino
-                    esPropio -> colores.edificioPropio
-                    else -> colores.edificioOtro
+            if (atlas != null) {
+                val caja = huella.getBounds()
+                val relieve = (3.2f*escala).coerceIn(.60.dp.toPx(),3.dp.toPx())
+                withTransform({ translate(relieve*.55f, relieve) }) {
+                    drawPath(huella, Color(0x91523324))
                 }
-            )
-            drawPath(
-                huella,
-                when {
-                    esDestino -> colores.bordeDestino
-                    esPropio -> colores.bordePropio
-                    else -> colores.bordeOtro
-                },
-                style = Stroke(
+                val claros = when {
+                    esDestino -> listOf(Color(0xFF48A899),Color(0xFF074846))
+                    esPropio -> listOf(Color(0xFF96D4B7),Color(0xFF367873))
+                    noche -> listOf(Color(0xFFD4A86E),Color(0xFF863D27))
+                    else -> listOf(Color(0xFFFFE2A3),Color(0xFFD48349),Color(0xFFAB512C))
+                }
+                drawPath(huella, Brush.linearGradient(claros, caja.topLeft, caja.bottomRight))
+                val borde = if (esDestino) colores.bordeDestino else if (esPropio) colores.bordePropio else colores.bordeOtro
+                drawPath(huella, borde, style = Stroke(
+                    if (esDestino) 1.5.dp.toPx() else (escala*1.7f).coerceIn(.46.dp.toPx(),1.2.dp.toPx()),
+                    join = StrokeJoin.Round))
+                if (caja.width > 20.dp.toPx() && caja.height > 12.dp.toPx()) {
+                    clipPath(huella) {
+                        val paso = 4.dp.toPx()
+                        var x = caja.left - caja.height
+                        while (x < caja.right) {
+                            drawLine(Color(0x36FFF2C7), Offset(x,caja.bottom),
+                                Offset(x+caja.height,caja.top), .7.dp.toPx())
+                            x += paso
+                        }
+                    }
+                }
+            } else {
+                drawPath(
+                    huella,
                     when {
-                        esDestino -> 2.dp.toPx()
-                        esPropio -> 1.5.dp.toPx()
-                        else -> 1.dp.toPx()
+                        esDestino -> colores.destino
+                        esPropio -> colores.edificioPropio
+                        else -> colores.edificioOtro
                     }
                 )
-            )
+                drawPath(
+                    huella,
+                    when {
+                        esDestino -> colores.bordeDestino
+                        esPropio -> colores.bordePropio
+                        else -> colores.bordeOtro
+                    },
+                    style = Stroke(
+                        when {
+                            esDestino -> 2.dp.toPx()
+                            esPropio -> 1.5.dp.toPx()
+                            else -> 1.dp.toPx()
+                        }
+                    )
+                )
+            }
         }
         ruta?.let {
             val trazo = linea(it.puntos)
@@ -286,34 +395,38 @@ internal fun Plano(
             drawCircle(colores.ruta, 7.dp.toPx(), fin)
             drawCircle(colores.rutaCasco, 3.dp.toPx(), fin)
         }
-        if (vistaCompleta && grande && ruta == null) campus.puertas.forEach { puerta ->
+        entradas.clear()
+        tinta.textSize = 11.dp.toPx()
+        if (grande && (vistaCompleta || ruta == null)) campus.puertas.forEachIndexed { i, puerta ->
             val centro = pt(campus.puntos[puerta.nodo])
-            drawCircle(Color.White, 6.dp.toPx(), centro)
-            drawCircle(colores.ruta, 4.dp.toPx(), centro)
+            entradas[puerta] = centro
+            if (atlas != null) drawCircle(Color(0xFF603518), 11.8.dp.toPx(), centro)
+            drawCircle(if (atlas != null) Color(0xFFFFDB88) else colores.rutaCasco, 11.dp.toPx(), centro)
+            drawCircle(colores.ruta, 9.dp.toPx(), centro)
+            tinta.color = colores.rutaCasco.toArgb()
+            drawContext.canvas.nativeCanvas.drawText((i+1).toString(), centro.x, centro.y + 4.dp.toPx(), tinta)
         }
-        val tinta = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = Paint.Align.CENTER
-            textSize = 12.dp.toPx()
-            isFakeBoldText = true
+        tinta.textSize = 12.dp.toPx()
+        tinta.typeface = if (atlas != null) android.graphics.Typeface.SERIF else android.graphics.Typeface.DEFAULT
+        val candidatos = when {
+            grande && escala > .85f * density -> (visibles + dibujo.edificios).distinctBy { it.id }
+            !grande && destino != null && zoom < 1.5f -> listOf(destino)
+            else -> visibles
         }
-        visibles.sortedBy { it != destino }.forEach { e ->
+        candidatos.sortedBy { it != destino }.forEach { e ->
             val c = pt(e.centro)
-            var pos = c
-            for (dy in listOf(0, -28, 28, -56, 56)) {
-                val u = c + Offset(0f, dy.dp.toPx())
-                if (u.y in 11.dp.toPx()..(size.height - 11.dp.toPx()) &&
-                    etiquetas.values.none { (it - u).getDistance() < 27.dp.toPx() }
-                ) {
-                    pos = u
-                    break
-                }
-            }
+            val pos = listOf(0,-28,28,-56,56).map { c + Offset(0f,it.dp.toPx()) }.firstOrNull { u ->
+                u.x in 20.dp.toPx()..(size.width-20.dp.toPx()) &&
+                u.y in 12.dp.toPx()..(size.height-12.dp.toPx()) &&
+                etiquetas.values.none { kotlin.math.abs(it.x-u.x)<41.dp.toPx() && kotlin.math.abs(it.y-u.y)<25.dp.toPx() } &&
+                entradas.values.none { (it-u).getDistance() < 32.dp.toPx() }
+            } ?: return@forEach
             etiquetas[e] = pos
             if (pos != c) drawLine(colores.guia, c, pos, 1.dp.toPx())
             val fondo = if (e == destino) colores.etiquetaDestinoFondo else colores.etiquetaFondo
             val texto = if (e == destino) colores.etiquetaDestinoTexto else colores.etiquetaTexto
             val tamEtiqueta = Size(38.dp.toPx(), 22.dp.toPx())
-            val esquina = CornerRadius(8.dp.toPx())
+            val esquina = CornerRadius(if (atlas != null) 4.dp.toPx() else 8.dp.toPx())
             val origen = pos - Offset(19.dp.toPx(), 11.dp.toPx())
             drawRoundRect(fondo, origen, tamEtiqueta, esquina)
             drawRoundRect(
@@ -363,3 +476,28 @@ private fun dentroPoligono(forma: List<Offset>, p: Offset): Boolean {
 }
 
 private fun Edificio?.orEmptyForma() = this?.forma.orEmpty()
+
+private class Terreno(campus: Campus) {
+    val edificios = campus.edificios.values.filterNot { it.id in Campus.enRevision }
+    val vias = Path()
+    val caminos = Path()
+    val lagos = campus.lagos.map { lago ->
+        Path().apply {
+            lago.forEachIndexed { i, p ->
+                if (i == 0) moveTo(p.x.toFloat(), p.y.toFloat()) else lineTo(p.x.toFloat(), p.y.toFloat())
+            }
+            close()
+        }
+    }
+
+    init {
+        for (tramo in campus.tramos) {
+            if (tramo.a in Campus.nodosEnRevision || tramo.b in Campus.nodosEnRevision) continue
+            val a = campus.puntos[tramo.a]
+            val b = campus.puntos[tramo.b]
+            val trazo = if (tramo.servicio) vias else caminos
+            trazo.moveTo(a.x.toFloat(),a.y.toFloat())
+            trazo.lineTo(b.x.toFloat(),b.y.toFloat())
+        }
+    }
+}

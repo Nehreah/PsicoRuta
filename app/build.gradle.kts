@@ -95,7 +95,6 @@ android {
 }
 
 dependencies {
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation(project(":core:academico"))
     implementation(project(":core:diseno"))
     implementation(libs.androidx.compose.material.icons.extended)

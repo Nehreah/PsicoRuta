@@ -13,12 +13,11 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.osmdroid.tileprovider.modules.MBTilesFileArchive
-import org.osmdroid.util.MapTileIndex
+import android.database.sqlite.SQLiteDatabase
 
 internal data class EstadoMapa(
     val archivo: File? = null, val ocupado: Boolean = false, val mensaje: String = "",
-    val activo: Boolean = true, val automatico: Boolean = true
+    val activo: Boolean = false, val automatico: Boolean = true
 )
 
 internal object MapasLocales {
@@ -54,7 +53,7 @@ internal object MapasLocales {
                         c.assets.open(Paquete.NOMBRE).use { Paquete.instalar(f,it,::comprobar) {} }
                     }.isSuccess
                 }
-                estado.value = EstadoMapa(f.takeIf { correcto }, activo=p.getBoolean("activo",true),
+                estado.value = EstadoMapa(f.takeIf { correcto }, activo=p.getBoolean("activo",false),
                     automatico=auto, mensaje=if (!correcto && f.exists()) "Paquete dañado. Se usa el mapa básico." else "")
                 if (!incluido && !correcto && auto && System.currentTimeMillis() >= p.getLong("siguiente",0))
                     runCatching { programar(c) }
@@ -89,16 +88,18 @@ internal object MapasLocales {
     }
 
     private fun comprobar(f: File) {
-        val db = MBTilesFileArchive.getDatabaseFileArchive(f)
-        try {
-            val p = coordenada(Punto.gps(3.375,-76.534),17)
-            val i = MapTileIndex.getTileIndex(17,p.first.toInt(),p.second.toInt())
-            requireNotNull(db.getInputStream(null,i)).use {
-                val o = BitmapFactory.Options().apply { inJustDecodeBounds=true }
-                BitmapFactory.decodeStream(it,null,o)
+        SQLiteDatabase.openDatabase(f.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT count(*) FROM tiles WHERE zoom_level BETWEEN 15 AND 19", null).use {
+                require(it.moveToFirst() && it.getInt(0) == 499)
+            }
+            db.rawQuery("SELECT tile_data FROM tiles WHERE zoom_level=17 LIMIT 1", null).use {
+                require(it.moveToFirst())
+                val bytes = it.getBlob(0)
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
                 require(o.outWidth == 256 && o.outHeight == 256)
             }
-        } finally { db.close() }
+        }
     }
 
     fun importar(c: Context, uri: Uri) {
@@ -134,8 +135,9 @@ internal object MapasLocales {
                 con.inputStream
             }
             entrada.use { Paquete.instalar(f,it,::comprobar) { trabajo.ensureActive() } }
-            p.edit().putBoolean("activo",true).remove("siguiente").apply()
-            estado.value = EstadoMapa(f,automatico=p.getBoolean("auto",true))
+            val mostrar = !fondo || p.getBoolean("activo",false)
+            p.edit().putBoolean("activo",mostrar).remove("siguiente").apply()
+            estado.value = EstadoMapa(f,activo=mostrar,automatico=p.getBoolean("auto",true))
             true
         } catch (e: CancellationException) {
             throw e

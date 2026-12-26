@@ -31,6 +31,12 @@ class CampusTest {
         assertEquals(15,proximas(listOf(martes),hora(23,45)).single().minutos)
     }
 
+    @Test fun claseEnCursoSinPerderLaSiguiente() {
+        assertTrue(enCurso(listOf(lunes), hora(9,59)).isEmpty())
+        assertEquals(listOf(lunes), enCurso(listOf(lunes), hora(10,0)))
+        assertTrue(enCurso(listOf(lunes), hora(12,0)).isEmpty())
+    }
+
     @Test fun directorio() {
         assertEquals("E19",mapa.buscar("biblioteca").first().id)
         assertEquals("E26",mapa.buscar("e 26").first().id)
@@ -68,7 +74,7 @@ class CampusTest {
         val e = mapa.edificios.getValue("E26")
         assertTrue(mapa.dentro(e.centro))
         assertFalse(mapa.dentro(Punto.gps(3.45,-76.53)))
-        assertNull(mapa.cercano(Punto.gps(3.45,-76.53)))
-        assertNotNull(mapa.cercano(mapa.puntos[e.nodo]))
+        assertNull(mapa.ajustar(Punto.gps(3.45,-76.53)))
+        assertNotNull(mapa.ajustar(mapa.puntos[e.nodo]))
     }
 }

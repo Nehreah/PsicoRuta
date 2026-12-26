@@ -15,15 +15,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,13 +53,10 @@ internal fun SelectorLineasPracticasGui(
     val scheme = MaterialTheme.colorScheme
     val niveles = remember(materias) { nivelesPracticasPorNombre(materias) { it.nombre } }
     val opciones = LineaProfesional.opciones
-    val desplegado = rememberSaveable { mutableStateOf(false) }
     TarjetaTematicaGui(modifier.fillMaxWidth(), VarianteTarjetaGui.DESTACADA) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 5.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth().encabezadoDesplegableGui(desplegado.value) {
-                desplegado.value = !desplegado.value
-            }, verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 IconoTematicoGui(IconosAcademicosGui.School, tamano = 28.dp, tamanoIcono = 17.dp)
                 Text("Líneas de prácticas", Modifier.weight(1f), style = TipografiaGui.tituloFila,
@@ -72,11 +65,9 @@ internal fun SelectorLineasPracticasGui(
                     Icon(Icons.Filled.Info, contentDescription = "Información sobre líneas de prácticas",
                         tint = scheme.onSurface, modifier = Modifier.size(18.dp))
                 }
-                Icon(if (desplegado.value) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null, modifier = Modifier.size(18.dp))
             }
-            ContenidoDesplegableGui(desplegado.value) {
-                val abierto = remember { androidx.compose.runtime.mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth()) {
+                val abierto = remember { mutableStateOf(false) }
                 val elegida = opciones.firstOrNull { it.nombre == lineaSeleccionada }
                 OutlinedButton(onClick = { abierto.value = !abierto.value }, modifier = Modifier.fillMaxWidth()) {
                     elegida?.let { Icon(iconoSelectorPracticas(it), null) }

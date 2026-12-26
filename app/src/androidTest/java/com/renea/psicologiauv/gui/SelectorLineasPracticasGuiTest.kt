@@ -24,8 +24,7 @@ class SelectorLineasPracticasGuiTest {
                 SelectorLineasPracticasGui(linea, emptyList(), { linea = it; consultas++ }, {}, {})
             }
         }
-        compose.onNodeWithText("Cambiar").assertDoesNotExist()
-        compose.onNodeWithText("Líneas de prácticas").performClick()
+        compose.onNodeWithText("Cambiar").assertExists()
         compose.onNodeWithText("Cambiar").performClick()
         listOf("Educativa", "Social", "Organizacional", "Clínica", "Neuroclínica").forEach {
             compose.onNodeWithContentDescription(it).assertExists()
@@ -47,11 +46,23 @@ class SelectorLineasPracticasGuiTest {
                 SelectorLineasPracticasGui("Social", listOf(tercero, segundo), {}, {}, { abierta = it })
             }
         }
-        compose.onNodeWithText("Nivel I").assertDoesNotExist()
-        compose.onNodeWithText("Líneas de prácticas").performClick()
         compose.onNodeWithText("Nivel I").assertIsNotEnabled()
         compose.onNodeWithText("Nivel II").assertIsEnabled()
         compose.onNodeWithText("Nivel III").performClick()
         compose.runOnIdle { assertEquals(tercero, abierta) }
+    }
+
+    @Test fun moduloSiempreDesplegadoYSinAccionDePlegar() {
+        compose.setContent {
+            MaterialTheme {
+                SelectorLineasPracticasGui("Social", emptyList(), {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Líneas de prácticas").assertExists()
+        compose.onNodeWithText("Cambiar").assertExists()
+        compose.onNodeWithText("Nivel I").assertExists()
+        compose.onNodeWithText("Líneas de prácticas").performClick()
+        compose.onNodeWithText("Cambiar").assertExists()
+        compose.onNodeWithText("Nivel I").assertExists()
     }
 }
