@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
@@ -346,6 +347,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
             Plano(campus,mostrar,destino,if(enRuta) ruta else null,dentro,grande,completa,
                 Modifier.fillMaxSize(), centrar = centrar && entrada == null, orientar = enRuta && frente,
                 precision = lectura?.precision, reinicio = reintento, ilustrado = ilustrado, detalle = archivo, alEntrada = ::marcar, alTocar = ::seleccionar)
+            AtribucionMapa(Modifier.align(Alignment.BottomStart).padding(4.dp))
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -370,7 +372,6 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
                 },Modifier.padding(horizontal=10.dp,vertical=6.dp), style=MaterialTheme.typography.labelMedium)
             }
         }
-        Text("© OpenStreetMap contributors · ODbL",style=MaterialTheme.typography.labelSmall)
         if (enRuta) {
             Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -443,8 +444,11 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
             if (compacto && !enRuta && !conflicto && avisoLlegada == null && catalogoLegible && !ampliado) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Plano(campus, mostrar, destino, null, dentro, false, false,
-                        Modifier.weight(.34f).height(112.dp).clip(RoundedCornerShape(14.dp)), centrar = true, precision = lectura?.precision, ilustrado = ilustrado, detalle = archivo, alTocar = ::seleccionar)
+                    Box(Modifier.weight(.34f).height(112.dp).clip(RoundedCornerShape(14.dp))) {
+                        Plano(campus, mostrar, destino, null, dentro, false, false,
+                            Modifier.fillMaxSize(), centrar = true, precision = lectura?.precision, ilustrado = ilustrado, detalle = archivo, alTocar = ::seleccionar)
+                        AtribucionMapa(Modifier.align(Alignment.BottomStart).padding(2.dp), compacta = true)
+                    }
                     Column(Modifier.weight(.66f)) {
                         Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         Text(detalle, style = MaterialTheme.typography.bodyMedium)
@@ -453,7 +457,6 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
                         }
                     }
                 }
-                Text("© OpenStreetMap contributors · ODbL", style = MaterialTheme.typography.labelSmall)
             } else if (!ampliado) panel(false) else Spacer(Modifier.height(160.dp))
         }
     }
@@ -556,6 +559,26 @@ private fun ControlCartografia() {
         text={Text("Se conserva el mapa básico y se desactiva la descarga automática.")},
         confirmButton={TextButton(onClick={confirmar=false;MapasLocales.borrar(c)}) { Text("Eliminar") }},
         dismissButton={TextButton(onClick={confirmar=false}) { Text("Cancelar") }})
+}
+
+@Composable
+private fun AtribucionMapa(modifier: Modifier = Modifier, compacta: Boolean = false) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(4.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = .82f),
+    ) {
+        Text(
+            "© OpenStreetMap contributors · ODbL",
+            Modifier.padding(horizontal = if (compacta) 3.dp else 5.dp, vertical = 1.dp),
+            style = if (compacta) MaterialTheme.typography.labelSmall.copy(
+                fontSize = 5.5.sp, lineHeight = 7.sp, letterSpacing = 0.sp)
+            else MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
 }
 
 @Composable
