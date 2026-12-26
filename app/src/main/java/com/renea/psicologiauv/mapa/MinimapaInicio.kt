@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.renea.psicologiauv.mapa
 
 import android.Manifest
@@ -77,7 +79,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
     var pausa by remember { mutableStateOf(prefs.getString(prefPausa,null)) }
     var opciones by rememberSaveable { mutableStateOf(false) }
     var ampliado by rememberSaveable { mutableStateOf(false) }
-    var completa by rememberSaveable { mutableStateOf(true) }
+    var completa by rememberSaveable { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf<String?>(null) }
     var navegar by rememberSaveable { mutableStateOf(false) }
     var consulta by rememberSaveable { mutableStateOf("") }
@@ -148,7 +150,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
         manual = null
         salirPor = null
         verPosicion = false
-        completa = true
+        completa = false
         centrar = true
         reintento++
     }
@@ -227,7 +229,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
         ampliado = false
         buscar = false
         consulta = ""
-        if (!navegar) { manual = null; centrar = true; completa = !enRuta }
+        if (!navegar) { manual = null; centrar = true; completa = false }
         verPosicion = false
         porteriaMarcada = null
     }
@@ -293,7 +295,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
         }
         if (destino != null && destino.id in Campus.enRevision) Text("Código en revisión. Ruta desactivada para este edificio.")
         porteriaMarcada?.let { nombre ->
-            TextButton(onClick = { porteriaMarcada = null }) { Text("Salida por $nombre · Quitar") }
+            TextButton(onClick = { porteriaMarcada = null }) { Text("Entrada por $nombre · Quitar") }
         }
         if (!catalogoLegible) {
             Text("Horario guardado sin verificar. Seguimiento automático en pausa.",
@@ -303,6 +305,18 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
             OutlinedTextField(consulta,{ consulta=it },Modifier.fillMaxWidth(),singleLine=true,
                 label={ Text("Código o nombre") })
             val resultados = remember(consulta) { campus.buscar(consulta) }
+            if (consulta.isBlank()) {
+                Text("Porterías", style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary)
+                FlowRow(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    campus.puertas.forEachIndexed { i, e ->
+                        val marcada = porteriaMarcada == e.nombre
+                        FilterChip(selected = marcada, onClick = { marcar(e) },
+                            label = { Text("${i + 1} · ${e.nombre}") })
+                    }
+                }
+            }
             campus.puertas.filter { consulta.isNotBlank() && it.nombre.contains(consulta.trim(), true) }.forEach { e ->
                 TextButton(onClick = { marcar(e) }) { Text("Portería · ${e.nombre}") }
             }
@@ -429,7 +443,7 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
             if (compacto && !enRuta && !conflicto && avisoLlegada == null && catalogoLegible && !ampliado) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Plano(campus, mostrar, destino, null, dentro, false, true,
+                    Plano(campus, mostrar, destino, null, dentro, false, false,
                         Modifier.weight(.34f).height(112.dp).clip(RoundedCornerShape(14.dp)), centrar = true, precision = lectura?.precision, ilustrado = ilustrado, detalle = archivo, alTocar = ::seleccionar)
                     Column(Modifier.weight(.66f)) {
                         Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -593,42 +607,54 @@ private fun OrigenRuta(campus: Campus, destino: Edificio, senal: String, gps: Pu
                     Icon(Icons.Default.ChevronRight,null)
                 }
             }
-            val mejor = opciones?.firstOrNull()
-            if (mejor != null) {
-                Surface(onClick={ elegir(mejor.puerta) },shape=RoundedCornerShape(18.dp),color=colores.surfaceContainerHigh) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,
-                        horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.DirectionsWalk,null,tint=colores.primary)
-                        Column(Modifier.weight(1f)) {
-                            Text(if (preferir) "Entrada recomendada por senderos" else "Menor distancia a pie",style=MaterialTheme.typography.titleSmall)
-                            Text("${campus.puertas.indexOf(mejor.puerta)+1} · ${mejor.puerta.nombre} · ${mejor.camino.metros} m · ${mejor.camino.minutosAPie()} min",style=MaterialTheme.typography.bodyMedium)
+            val opcionesLista = opciones
+            if (opcionesLista != null) {
+                if (opcionesLista.isNotEmpty()) {
+                    val recomendada = opcionesLista.first()
+                    val ordenadas = opcionesLista.sortedBy { campus.puertas.indexOf(it.puerta) }
+                    val cercana = gps?.let { punto ->
+                        opcionesLista.minByOrNull { campus.puntos[it.puerta.nodo].distancia(punto) }
+                    }
+                    Text("Entradas del campus", style = MaterialTheme.typography.titleMedium)
+                    ordenadas.forEach { acceso ->
+                        val indice = campus.puertas.indexOf(acceso.puerta)
+                        val esRecomendada = acceso == recomendada
+                        val esCercana = acceso == cercana && !esRecomendada
+                        Surface(
+                            onClick = { elegir(acceso.puerta) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (esRecomendada) colores.primaryContainer else colores.surfaceContainerLow,
+                            contentColor = if (esRecomendada) colores.onPrimaryContainer else colores.onSurface,
+                        ) {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("${indice + 1} · ${acceso.puerta.nombre}",
+                                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    if (esRecomendada || esCercana) {
+                                        Text(if (esRecomendada) "Recomendada" else "Más cercana a tu ubicación",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colores.primary)
+                                    }
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text("${acceso.camino.metros} m",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colores.primary, fontWeight = FontWeight.Bold)
+                                    Text("${acceso.camino.minutosAPie()} min",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colores.onSurfaceVariant)
+                                }
+                                Icon(Icons.Default.ChevronRight, null)
+                            }
                         }
-                        Icon(Icons.Default.ChevronRight,null)
                     }
-                }
-                val cercana = gps?.let { punto ->
-                    opciones.orEmpty().minByOrNull { campus.puntos[it.puerta.nodo].distancia(punto) }
-                }
-                if (cercana != null && cercana != mejor) {
-                    TextButton(onClick={ elegir(cercana.puerta) }) {
-                        Text("Cercana en línea recta · ${cercana.puerta.nombre} · ${cercana.camino.metros} m al destino")
-                    }
-                }
-                Text("Otras entradas",style=MaterialTheme.typography.titleMedium)
-                opciones.orEmpty().drop(1).filterNot { it == cercana }.forEach { acceso ->
-                    Surface(onClick={ elegir(acceso.puerta) }, shape=RoundedCornerShape(12.dp),color=colores.surfaceContainerLow) {
-                        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=12.dp,vertical=8.dp),
-                            verticalAlignment=Alignment.CenterVertically) {
-                            Text("${campus.puertas.indexOf(acceso.puerta)+1} · ${acceso.puerta.nombre}",Modifier.weight(1f))
-                            Text("${acceso.camino.metros} m · ${acceso.camino.minutosAPie()} min",color=colores.primary)
-                            Icon(Icons.Default.ChevronRight,null)
-                        }
-                    }
-                }
-                Text("Distancias por los caminos del campus. Verifica el acceso peatonal y el horario de la portería.",
-                    style=MaterialTheme.typography.bodySmall,color=colores.onSurfaceVariant)
-            } else if (opciones == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else Text("No hay recorridos disponibles desde las entradas.")
+                    Text("Distancias por los caminos del campus. Verifica el acceso peatonal y el horario de la portería.",
+                        style = MaterialTheme.typography.bodySmall, color = colores.onSurfaceVariant)
+                } else Text("No hay recorridos disponibles desde las entradas.")
+            } else LinearProgressIndicator(Modifier.fillMaxWidth())
             TextButton(onClick=cerrar,modifier=Modifier.fillMaxWidth()) { Text("Cancelar") }
         }
     }

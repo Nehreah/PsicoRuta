@@ -37,6 +37,12 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+// Límites de la lámina ilustrada; comparten el plano métrico del TSV.
+private const val ATLAS_X_MIN = -277.7
+private const val ATLAS_Y_MIN = -142.3
+private const val ATLAS_X_MAX = 1322.3
+private const val ATLAS_Y_MAX = 1657.7
+
 private data class PaletaMapa(
     val campus: Color,
     val agua: Color,
@@ -108,6 +114,17 @@ internal fun Plano(
     val dibujo = remember(campus) { Terreno(campus) }
     val tocar by rememberUpdatedState(alTocar)
     val puertaActual by rememberUpdatedState(alEntrada)
+    // El encuadre puede cambiar con el destino o la ruta, pero el límite
+    // navegable siempre es todo el campus (o la lámina completa).
+    val mundo = remember(campus, atlas != null) {
+        if (atlas != null) {
+            doubleArrayOf(ATLAS_X_MIN, ATLAS_Y_MIN, ATLAS_X_MAX, ATLAS_Y_MAX)
+        } else {
+            val xs = campus.limite.map { it.x }
+            val ys = campus.limite.map { it.y }
+            doubleArrayOf(xs.min(), ys.min(), xs.max(), ys.max())
+        }
+    }
     val entradas = remember { mutableMapOf<Entrada, Offset>() }
     val tinta = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -123,7 +140,12 @@ internal fun Plano(
     val foco = remember(visibles, destino, ruta, vistaCompleta, anclaGps, grande, atlas != null) {
         if (atlas != null && vistaCompleta && ruta == null) {
             // Compensa el margen común del 22 % de Plano y fondoLocal sin modificar la proyección.
-            return@remember listOf(522.3, 757.7, 1600.0 * .78, 1800.0 * .78)
+            return@remember listOf(
+                (ATLAS_X_MIN + ATLAS_X_MAX) / 2,
+                (ATLAS_Y_MIN + ATLAS_Y_MAX) / 2,
+                (ATLAS_X_MAX - ATLAS_X_MIN) * .78,
+                (ATLAS_Y_MAX - ATLAS_Y_MIN) * .78,
+            )
         }
         if (anclaGps != null) {
             val radio = if (ruta != null) 74.0 else 125.0
@@ -134,28 +156,50 @@ internal fun Plano(
         } else when {
             ruta != null -> ruta.puntos + destino.orEmptyForma()
             destino != null && grande -> destino.forma
-            grande && visibles.isNotEmpty() -> visibles.flatMap { it.forma }
+            visibles.isNotEmpty() -> visibles.flatMap { it.forma }
             else -> campus.limite
         }
         val x = objetos.minOf { it.x }
         val y = objetos.minOf { it.y }
         val w = objetos.maxOf { it.x } - x
         val h = objetos.maxOf { it.y } - y
-        listOf(x + w / 2, y + h / 2, w.coerceAtLeast(170.0), h.coerceAtLeast(130.0))
+        val minAncho = if (destino != null && grande && ruta == null) 260.0 else 170.0
+        val minAlto = if (destino != null && grande && ruta == null) 200.0 else 130.0
+        listOf(x + w / 2, y + h / 2, w.coerceAtLeast(minAncho), h.coerceAtLeast(minAlto))
     }
-    var zoom by remember(destino, grande, vistaCompleta, reinicio, seguimiento, ilustrado) { mutableFloatStateOf(1f) }
-    var pan by remember(destino, grande, vistaCompleta, reinicio, seguimiento, ilustrado) { mutableStateOf(Offset.Zero) }
+    val focoReciente = rememberUpdatedState(foco)
+    val mundoReciente = rememberUpdatedState(mundo)
+    // Cambiar de edificio o de seguimiento no reinicia la cámara: la selección sólo resalta.
+    var zoom by remember(grande, vistaCompleta, reinicio, ilustrado) { mutableFloatStateOf(1f) }
+    var pan by remember(grande, vistaCompleta, reinicio, ilustrado) { mutableStateOf(Offset.Zero) }
     val etiquetas = remember { mutableMapOf<Edificio, Offset>() }
     val centros = remember { mutableMapOf<Edificio, Offset>() }
     val formas = remember { mutableMapOf<Edificio, List<Offset>>() }
-    val gestos = Modifier.pointerInput(campus, destino, grande, vistaCompleta, reinicio, seguimiento, ilustrado) {
+    val gestos = Modifier.pointerInput(campus, grande, vistaCompleta, reinicio, ilustrado) {
         fun transformar(centro: Offset, cambio: Offset, factor: Float) {
-            val z = (zoom * factor).coerceIn(if (grande) .5f else 1f, 10f)
+            val f = focoReciente.value
+            val m = mundoReciente.value
+            val base = min(size.width / f[2].toFloat(), size.height / f[3].toFloat()) * .78f
+            if (base <= 0f) return
+            val anchoMundo = (m[2] - m[0]).toFloat().coerceAtLeast(1f)
+            val altoMundo = (m[3] - m[1]).toFloat().coerceAtLeast(1f)
+            val zMin = min(
+                size.width / (base * anchoMundo),
+                size.height / (base * altoMundo),
+            ).coerceAtMost(1f).coerceAtLeast(.05f)
+            val z = (zoom * factor).coerceIn(zMin, 10f)
             val ancla = centro - Offset(size.width / 2f, size.height / 2f)
             val desplazamiento = ancla + (pan - ancla) * (z / zoom) + cambio
-            val limiteX = size.width * z * .55f
-            val limiteY = size.height * z * .55f
-            pan = Offset(desplazamiento.x.coerceIn(-limiteX, limiteX), desplazamiento.y.coerceIn(-limiteY, limiteY))
+            val escala = base * z
+            val centroMundoX = ((m[0] + m[2]) / 2).toFloat()
+            val centroMundoY = ((m[1] + m[3]) / 2).toFloat()
+            val libreX = (anchoMundo / 2f - size.width / (2f * escala)).coerceAtLeast(0f)
+            val libreY = (altoMundo / 2f - size.height / (2f * escala)).coerceAtLeast(0f)
+            val centroX = (f[0].toFloat() - desplazamiento.x / escala)
+                .coerceIn(centroMundoX - libreX, centroMundoX + libreX)
+            val centroY = (f[1].toFloat() - desplazamiento.y / escala)
+                .coerceIn(centroMundoY - libreY, centroMundoY + libreY)
+            pan = Offset((f[0].toFloat() - centroX) * escala, (f[1].toFloat() - centroY) * escala)
             zoom = z
         }
         if (grande) {
@@ -182,9 +226,9 @@ internal fun Plano(
                 visibles.joinToString { it.id } + ". " +
                 (ruta?.let { "Ruta de ${it.metros} metros. " } ?: "") +
                 (if (atlas != null) "Atlas ilustrado. Exterior decorativo. " else "") +
-                "Toca un edificio o amplía con dos dedos. Doble toque para restablecer."
+                "Arrastra para mover, pellizca para ampliar. Toca un edificio o una portería. Doble toque para restablecer."
         }
-        .pointerInput(campus, destino, grande, vistaCompleta, reinicio, seguimiento, ilustrado) {
+        .pointerInput(campus, grande, vistaCompleta, reinicio, ilustrado) {
             detectTapGestures(
                 onDoubleTap = {
                     zoom = 1f
@@ -192,18 +236,18 @@ internal fun Plano(
                 }
             ) { p ->
                 val puerta = entradas.minByOrNull { (it.value - p).getDistance() }
-                if (puerta != null && puertaActual != null && (puerta.value - p).getDistance() <= 16.dp.toPx()) {
+                if (puerta != null && puertaActual != null && (puerta.value - p).getDistance() <= 22.dp.toPx()) {
                     puertaActual?.invoke(puerta.key)
                     return@detectTapGestures
                 }
-                val radioEtiqueta = 26.dp.toPx()
+                val radioEtiqueta = 28.dp.toPx()
                 val porEtiqueta = etiquetas.entries
                     .filter { (it.value - p).getDistance() <= radioEtiqueta }
                     .minByOrNull { (it.value - p).getDistance() }
                 val porForma = formas.entries.reversed().firstOrNull { (_, forma) ->
                     dentroPoligono(forma, p)
                 }
-                val radioCentro = 18.dp.toPx()
+                val radioCentro = 20.dp.toPx()
                 val porCentro = centros.entries
                     .filter { (it.value - p).getDistance() <= radioCentro }
                     .minByOrNull { (it.value - p).getDistance() }
@@ -229,7 +273,9 @@ internal fun Plano(
         }
         // El arte y las teselas comparten cámara, pero se recortan en capas diferentes.
         if (atlas != null) rotate(giro.value, pivot) {
-            lamina(atlas.callejero, plano(Punto(-277.7,-142.3)), plano(Punto(1322.3,1657.7)), noche)
+            lamina(atlas.callejero,
+                plano(Punto(ATLAS_X_MIN, ATLAS_Y_MIN)),
+                plano(Punto(ATLAS_X_MAX, ATLAS_Y_MAX)), noche)
         }
         val terreno = linea(campus.limite).apply { close() }
         drawPath(terreno, colores.campus)
