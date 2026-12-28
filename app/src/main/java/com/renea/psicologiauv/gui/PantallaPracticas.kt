@@ -94,7 +94,9 @@ fun PantallaPracticas(
     // ================================================================
     // ESTADO ORIGINAL: se conserva
     // ================================================================
-    var otraLineaSeleccionada by rememberSaveable(programa.estudiante?.linea) {
+    // Vista previa local: siempre parte de la línea principal del perfil y
+    // se reinicia al volver a entrar; cambiarla aquí no altera el perfil.
+    var otraLineaSeleccionada by remember(programa.estudiante?.linea) {
         mutableStateOf(programa.estudiante?.linea?.takeIf { it != "No" })
     }
 
@@ -476,7 +478,7 @@ private fun IndicadoresLineasProfesionalesPracticas(
     onMateriaClick: (Asignatura) -> Unit,
     onInfoClick: () -> Unit
 ) {
-    var expandido by rememberSaveable { mutableStateOf(true) }
+    var expandido by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val lineas = listOf(
         "Social",
@@ -535,7 +537,7 @@ private fun CirculosElectivasPracticas(
     onMateriaClick: (Asignatura) -> Unit,
     onInfoClick: () -> Unit
 ) {
-    var expandido by rememberSaveable { mutableStateOf(true) }
+    var expandido by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val estados = (estadosComplementarias + estadosProfesionales).take(6).let { lista ->
         if (lista.size >= 6) lista else lista + List(6 - lista.size) { false }
@@ -606,7 +608,7 @@ private fun CirculosProfesionalizacionPracticas(
     onBarClick: ((Int) -> Unit)? = null,
     onInfoClick: () -> Unit
 ) {
-    var expandido by rememberSaveable { mutableStateOf(true) }
+    var expandido by rememberSaveable { mutableStateOf(false) }
     val progreso = creditos.coerceIn(0, creditosTotales)
     val completo = creditos >= creditosTotales && creditosTotales > 0
     val creditosPorUnidad = if (creditosTotales == 27 && unidades == 9) 3 else 1
