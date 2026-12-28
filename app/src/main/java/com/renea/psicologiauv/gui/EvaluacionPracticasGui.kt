@@ -26,6 +26,7 @@ internal fun ModuloEvaluacionPracticasGui(
     modifier: Modifier = Modifier,
     subtitulo: String? = null,
     detalle: String? = null,
+    mostrarEstadoAbierto: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -44,9 +45,9 @@ internal fun ModuloEvaluacionPracticasGui(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(titulo, style = TipografiaGui.tituloFila, color = scheme.onSurface)
                         subtitulo?.let { Text(it, style = TipografiaGui.secundario, color = scheme.onSurfaceVariant) }
-                        if (!estadoEnLinea) EstadoGrupoRuta(cumple, abierto, detalle)
+                        if (!estadoEnLinea) EstadoGrupoRuta(cumple, abierto, detalle, mostrarEstadoAbierto)
                     }
-                    if (estadoEnLinea) EstadoGrupoRuta(cumple, abierto, detalle)
+                    if (estadoEnLinea) EstadoGrupoRuta(cumple, abierto, detalle, mostrarEstadoAbierto)
                     IconButton(onClick = onInfo, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Filled.Info, contentDescription = "Información sobre $titulo", tint = scheme.onSurface, modifier = Modifier.size(18.dp))
                     }
@@ -64,8 +65,8 @@ internal fun ModuloEvaluacionPracticasGui(
 }
 
 @Composable
-private fun EstadoGrupoRuta(cumple: Boolean, abierto: Boolean, detalle: String?) {
+private fun EstadoGrupoRuta(cumple: Boolean, abierto: Boolean, detalle: String?, mostrarEstadoAbierto: Boolean) {
     if (detalle != null) Text(detalle, style = MaterialTheme.typography.labelMedium,
         color = tintaRuta(if (cumple) 0 else 2))
-    else if (!abierto) IndicadorCumplimientoGui(cumple)
+    else if (!abierto || mostrarEstadoAbierto) IndicadorCumplimientoGui(cumple)
 }

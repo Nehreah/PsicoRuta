@@ -71,8 +71,9 @@ internal fun PerfilResumenGui(
                         ArcoProgresoGui(animado, Modifier.fillMaxSize(), grosor = 8.dp, progresoSemantico = fraccion)
                         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${progreso.toInt().coerceIn(0, 100)}%", style = TipografiaCompacta.cifraHero, color = scheme.onSurface)
-                            Text("Avance", style = TipografiaGui.secundario,
-                                color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                            Text("Ver avance ›", style = TipografiaGui.secundario,
+                                color = scheme.primary, textAlign = TextAlign.Center,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                         }
                     }
                 }

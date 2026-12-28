@@ -341,6 +341,27 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
             }
         }
 
+        // La misma acción de ubicación se presenta sobre la miniatura y en el panel ampliado.
+        val mostrarControlUbicacion = entrada == null && !seguir
+        val ubicacionActiva = verPosicion && permitido && encendido
+        val alternarUbicacion: () -> Unit = {
+            if (ubicacionActiva) verPosicion = false else localizar()
+        }
+        val mostrarComoLlegar = !enRuta && destino != null && destino.id !in Campus.enRevision
+        @Composable
+        fun BotonComoLlegar(modifier: Modifier = Modifier) {
+            Button(onClick = {
+                destino?.let { edificio ->
+                    val fija = campus.puertas.find { it.nombre == porteriaMarcada }
+                    if (fija != null) empezar(edificio.id, fija) else iniciar(edificio.id)
+                }
+            }, modifier = modifier, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(5.dp))
+                Text("Cómo llegar", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+
         val caja = if (grande && ilustrado) Modifier.fillMaxWidth().aspectRatio(8f/9f)
             else Modifier.fillMaxWidth().height(if (grande) (LocalConfiguration.current.screenHeightDp.dp * .48f).coerceIn(220.dp, 540.dp) else 212.dp)
         Box(caja.clip(RoundedCornerShape(16.dp))) {
@@ -348,20 +369,45 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
                 Modifier.fillMaxSize(), centrar = centrar && entrada == null, orientar = enRuta && frente,
                 precision = lectura?.precision, reinicio = reintento, ilustrado = ilustrado, detalle = archivo, alEntrada = ::marcar, alTocar = ::seleccionar)
             AtribucionMapa(Modifier.align(Alignment.BottomStart).padding(4.dp))
+            if (!grande) {
+                Row(Modifier.align(Alignment.TopEnd).padding(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (mostrarControlUbicacion) {
+                        Surface(onClick = alternarUbicacion, shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+                            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Icon(Icons.Default.MyLocation, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                Text(if (ubicacionActiva) "Ocultar ubicación" else "Mi ubicación",
+                                    style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                    Surface(onClick = { ampliado = true }, modifier = Modifier.size(48.dp),
+                        shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Fullscreen, "Abrir pantalla del mapa", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ControlPlano(if (completa) Icons.Default.ZoomIn else Icons.Default.ZoomOutMap,
-                    if (completa) "Vista cercana" else if (enRuta) "Ruta completa" else "Toda la universidad") { completa = !completa }
-                ControlPlano(Icons.Default.MyLocation, "Centrar en mi ubicación") {
-                    if (entrada != null && destino != null) iniciar(destino.id) else localizar()
-                }
-                if (enRuta) ControlPlano(if (frente && !completa) Icons.Default.Navigation else Icons.Default.Explore,
-                    if (frente && !completa) "Norte arriba" else "Camino al frente") {
-                    frente = !frente || completa
-                    completa = false
-                    reintento++
-                }
+
+        @Composable
+        fun ControlesMapa() {
+            ControlPlano(if (completa) Icons.Default.ZoomIn else Icons.Default.ZoomOutMap,
+                if (completa) "Vista cercana" else if (enRuta) "Ruta completa" else "Toda la universidad") { completa = !completa }
+            ControlPlano(Icons.Default.MyLocation, "Centrar en mi ubicación") {
+                if (entrada != null && destino != null) iniciar(destino.id) else localizar()
+            }
+            if (enRuta) ControlPlano(if (frente && !completa) Icons.Default.Navigation else Icons.Default.Explore,
+                if (frente && !completa) "Norte arriba" else "Camino al frente") {
+                frente = !frente || completa
+                completa = false
+                reintento++
+            }
             Surface(shape=RoundedCornerShape(12.dp),
                 color=MaterialTheme.colorScheme.surface.copy(alpha=.94f)) {
                 Text(when {
@@ -369,7 +415,25 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
                     completa -> "Vista del campus"
                     enRuta && frente -> "Camino al frente"
                     else -> "Norte arriba"
-                },Modifier.padding(horizontal=10.dp,vertical=6.dp), style=MaterialTheme.typography.labelMedium)
+                },Modifier.padding(horizontal=6.dp,vertical=6.dp), style=MaterialTheme.typography.labelMedium)
+            }
+        }
+        if (grande) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ControlesMapa()
+            }
+        } else {
+            FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                ControlesMapa()
+                if (mostrarComoLlegar) BotonComoLlegar()
+            }
+            if (mostrarControlUbicacion && ubicacionActiva) {
+                Text(estadoGps, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (enRuta) {
@@ -403,27 +467,21 @@ private fun TarjetaCampus(campus: Campus, horario: List<AsignaturaHorario>, perf
                 }
             }
         }
-        if (entrada == null && !seguir) TextButton(onClick = {
-            if (verPosicion && permitido && encendido) verPosicion = false else localizar()
-        }) {
+        if (grande && mostrarControlUbicacion) TextButton(onClick = alternarUbicacion) {
             Icon(Icons.Default.MyLocation,null,Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(if (verPosicion && permitido && encendido) "Ocultar ubicación · $estadoGps" else "Mi ubicación")
+            Text(if (ubicacionActiva) "Ocultar ubicación · $estadoGps" else "Mi ubicación")
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp), verticalAlignment=Alignment.CenterVertically) {
-            if (!grande) IconButton(onClick={ampliado=true}) { Icon(Icons.Default.Fullscreen,"Ampliar mapa") }
-            if (manual != null && !navegar) TextButton(onClick={manual=null; centrar=true}) { Text("Mis edificios") }
-            if (enRuta && destino != null) {
-                TextButton(onClick={ iniciar(destino.id) }, modifier=Modifier.weight(1f)) { Text("Cambiar origen") }
-                FilledTonalButton(onClick={detener()}, modifier=Modifier.weight(1f), colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)) { Text("Detener ruta") }
-            } else if (destino != null && destino.id !in Campus.enRevision) Button(onClick={
-                val fija = campus.puertas.find { it.nombre == porteriaMarcada }
-                if (fija != null) empezar(destino.id, fija) else iniciar(destino.id)
-            }, modifier=Modifier.weight(1f)) {
-                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null)
-                Spacer(Modifier.width(6.dp))
-                Text("Cómo llegar")
-            } else if (!grande) FilledTonalButton(onClick={ampliado=true},modifier=Modifier.weight(1f)) { Text("Explorar campus") }
+        if (manual != null && !navegar || enRuta && destino != null || grande && mostrarComoLlegar ||
+            !grande && !enRuta && !mostrarComoLlegar) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp), verticalAlignment=Alignment.CenterVertically) {
+                if (manual != null && !navegar) TextButton(onClick={manual=null; centrar=true}) { Text("Mis edificios") }
+                if (enRuta && destino != null) {
+                    TextButton(onClick={ iniciar(destino.id) }, modifier=Modifier.weight(1f)) { Text("Cambiar origen") }
+                    FilledTonalButton(onClick={detener()}, modifier=Modifier.weight(1f), colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)) { Text("Detener ruta") }
+                } else if (grande && mostrarComoLlegar) BotonComoLlegar(Modifier.weight(1f))
+                else if (!grande && !mostrarComoLlegar) FilledTonalButton(onClick={ampliado=true},modifier=Modifier.weight(1f)) { Text("Explorar campus") }
+            }
         }
         if (grande && destino != null) {
             clases[destino.id].orEmpty().forEach {
