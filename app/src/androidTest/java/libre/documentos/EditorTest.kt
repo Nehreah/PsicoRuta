@@ -193,6 +193,25 @@ class EditorTest {
     check(runCatching{Capa("Ocultar","",listOf(.2f,.3f)).validar()}.isFailure)
     check(runCatching{Capa("Texto","",listOf(Float.NaN,.2f)).validar()}.isFailure)
     check(nombreDisponible("A\nB",emptyList())=="A B")
+    val asimetrico=listOf(.08f,.11f,.81f,.17f,.92f,.95f,.16f,.78f)
+    for(o in 1..8){
+        val movido=transformarMarco(asimetrico,o)
+        check(marcoValido(movido))
+        val escaneado=Proyecto(hojas=listOf(Hoja(tipo="imagen",orientacion=o,esquinas=movido,filtro="Texto nítido")))
+        check(leerProyecto(escaneado.id,escaneado.json())==escaneado)
+        for(otra in 1..8){
+            val directo=transformarMarco(asimetrico,combinarOrientacion(o,otra))
+            val dos=transformarMarco(movido,otra)
+            check(directo.indices.all{k->kotlin.math.abs(directo[k]-dos[k])<.00001f})
+        }
+    }
+    check(combinarOrientacion(6,8)==1 && combinarOrientacion(2,2)==1 && combinarOrientacion(4,4)==1)
+    val filasPrueba=Array(100){IntArray(140){i->(0xff000000.toInt() or ((if(i==70)140 else 182)*0x010101))}}
+    realzarTexto(140,100,{y,f->filasPrueba[y].copyInto(f)},{y,f->f.copyInto(filasPrueba[y])})
+    check(filasPrueba.all{luminancia(it[69])-luminancia(it[70])>70})
+    val lateral=IntArray(240*320){if(it%240 in 12..105 && it/240 in 60..265)210 else 202}
+    val bordes=requireNotNull(Escaner.detectar(lateral,240,320))
+    check(bordes[0]<.08f && bordes[2] in .41f.. .47f)
     val libro=Hoja(esquinas=listOf(.1f,.1f,.9f,.1f,.9f,.9f,.1f,.9f),texto="texto",cajas=marco)
     for(g in listOf(0,90,180,270)){
         val par=libro.copy(giro=g).dividirLibro()
@@ -233,5 +252,30 @@ class EditorTest {
                 assertNull(z.nextEntry)
             }
         }finally{foto.delete();b.recycle()}
+    }
+
+    @Test fun orientacionDeCaptura(){
+        val ctx=contexto
+        val archivo=Archivo(ctx)
+        val tmp=java.io.File.createTempFile("giro",".png",ctx.cacheDir)
+        val b=android.graphics.Bitmap.createBitmap(160,100,android.graphics.Bitmap.Config.ARGB_8888)
+        val colores=listOf(android.graphics.Color.RED,android.graphics.Color.GREEN,android.graphics.Color.BLUE,android.graphics.Color.YELLOW)
+        for(y in 0 until 100)for(x in 0 until 160)b.setPixel(x,y,colores[if(y<50){if(x<80)0 else 1}else if(x<80)3 else 2])
+        val p=Proyecto(hojas=emptyList())
+        try{
+            tmp.outputStream().use{check(b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))}
+            for(o in 1..8){
+                val h=archivo.agregarToma(p,tmp,marco,"Original",o).hojas.single()
+                val resultado=archivo.imagen(h,200)
+                try{
+                    for(i in 0..3){
+                        val j=esquinaOrientada(i,o)
+                        val x=if(j==1 || j==2)resultado.width-4 else 3
+                        val y=if(j>=2)resultado.height-4 else 3
+                        assertEquals(colores[i],resultado.getPixel(x,y))
+                    }
+                }finally{resultado.recycle()}
+            }
+        }finally{tmp.delete();b.recycle();archivo.borrar(p)}
     }
 }

@@ -61,8 +61,16 @@ internal fun detectarFoto(b:Bitmap):List<Float>?{
     val pix=IntArray(w*h)
     s.getPixels(pix,0,w,0,0,w,h)
     if(s!==b)s.recycle()
-    for(i in pix.indices)pix[i]=luminancia(pix[i])
-    return Escaner.detectar(pix,w,h)
+    val gris=IntArray(pix.size){luminancia(pix[it])}
+    Escaner.detectar(gris,w,h)?.let{return it}
+    if(min(w,h)<64)return null
+    // Una superficie de color puede tener la misma luminosidad que el papel.
+    for(i in pix.indices){
+        val c=pix[i]
+        val r=c ushr 16 and 255;val g=c ushr 8 and 255;val azul=c and 255
+        pix[i]=255-(maxOf(r,g,azul)-minOf(r,g,azul))
+    }
+    return buscarRegiones(pix,w,h)
 }
 internal fun perspectiva(b:Bitmap,e:List<Float>):Bitmap{
     if(e.isEmpty())return b
@@ -80,7 +88,7 @@ internal fun perspectiva(b:Bitmap,e:List<Float>):Bitmap{
 internal fun Archivo.imagen(h:Hoja,lado:Int=1280):Bitmap {
     val original=when(h.tipo){
         "pdf"->pdfImagen(if(h.cambio==null && h.campos.isEmpty())leer(h.origen) else editar(h),h.pagina,lado)
-        "imagen"->decodificar(leer(h.origen),lado)
+        "imagen"->orientar(decodificar(leer(h.origen),lado),h.orientacion)
         else->Bitmap.createBitmap((lado*.707f).toInt(),lado,Bitmap.Config.ARGB_8888).apply{eraseColor(Color.WHITE)}
     }
     val recta=perspectiva(original,h.esquinas)
@@ -90,7 +98,7 @@ internal fun Archivo.imagen(h:Hoja,lado:Int=1280):Bitmap {
     if(h.filtro=="Original" && h.capas.isEmpty())return rotada
     val b=if(rotada.isMutable && rotada.config==Bitmap.Config.ARGB_8888)rotada
         else rotada.copy(Bitmap.Config.ARGB_8888,true).also{rotada.recycle()}
-    if(h.filtro=="Automático")mejorarFoto(b)
+    if(h.filtro=="Automático" || h.filtro=="Texto nítido")mejorarFoto(b,h.filtro=="Texto nítido")
     else if(h.filtro!="Original"){
         val ajuste=ajustes[h.filtro]
         val tabla=ajuste?.let{(factor,luz)->IntArray(256){((it-128)*factor+128+luz).toInt().coerceIn(0,255)}}
@@ -178,7 +186,13 @@ internal fun Archivo.imagen(h:Hoja,lado:Int=1280):Bitmap {
     return b
 }
 
-internal fun mejorarFoto(b:Bitmap){
+internal fun mejorarFoto(b:Bitmap,texto:Boolean=false){
+    if(texto){
+        realzarTexto(b.width,b.height,
+            {y,f->b.getPixels(f,0,b.width,0,y,b.width,1)},
+            {y,f->b.setPixels(f,0,b.width,0,y,b.width,1)})
+        return
+    }
     val w=b.width
     val luz=Luz(w,b.height){y,f->b.getPixels(f,0,w,0,y,w,1)}
     val fila=IntArray(w)

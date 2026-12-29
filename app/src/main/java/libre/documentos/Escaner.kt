@@ -113,7 +113,7 @@ internal object Escaner {
             val cy=puntos.filterIndexed{i,_->i%2==1}.average().toFloat()
             return puntos.mapIndexed{i,v->(v+.016f*(v-if(i%2==0)cx else cy)).coerceIn(0f,1f)}
         }
-        return intento(1) ?: intento(-1)
+        return intento(1) ?: intento(-1) ?: buscarRegiones(g,w,h)
     }
 }
 

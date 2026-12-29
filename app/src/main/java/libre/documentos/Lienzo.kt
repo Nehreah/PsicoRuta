@@ -60,7 +60,7 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
             "Tinta","Firma","Subrayar","Resaltar","Ocultar","Línea","Flecha","Rectángulo","Óvalo"->{modo=a;puntos=emptyList()}
             "Girar"->if(h.capas.isEmpty())modificar(h.copy(giro=(h.giro+90)%360,cajas=emptyList())) else modo="Aviso"
             "Recortar"->if(h.capas.isEmpty()){zoom=1f;esquinas=h.esquinas.ifEmpty{marco};modo=a}else modo="Aviso"
-            "Original","Automático","Grises","Documento","Sombras","Aclarar","Oscurecer","Contraste"->modificar(h.aplicarFiltro(a))
+            "Original","Automático","Texto nítido","Grises","Documento","Sombras","Aclarar","Oscurecer","Contraste"->modificar(h.aplicarFiltro(a))
             "Aplicar a todas"->modo="Confirmar filtro"
             "Fecha"->{texto=java.text.SimpleDateFormat("dd/MM/yyyy",java.util.Locale.ROOT).format(java.util.Date());modo="Texto"}
             "Restaurar"->modo="Restaurar"
@@ -190,7 +190,7 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
             val opciones=when(ventana){
                 "Editar"->(if(h.textoBase!=null && h.capas.size==1 && h.capas.first().modo=="Texto")listOf("Editar texto") else emptyList())+listOf("Texto","Imagen","Fecha","Girar","Recortar","Zoom","Corregir PDF","Formulario","Libro","Dos caras","Restaurar")
                 "Anotar"->listOf("Tinta","Firma","Resaltar","Subrayar","Flecha","Rectángulo","Óvalo","Línea","Marca","Ocultar")
-                "Filtros"->listOf("Original","Automático","Grises","Documento","Sombras","Contraste","Aclarar","Oscurecer","Aplicar a todas")
+                "Filtros"->listOf("Original","Automático","Texto nítido","Grises","Documento","Sombras","Contraste","Aclarar","Oscurecer","Aplicar a todas")
                 "Capas"->if(capa==null)emptyList() else buildList{
                     add("Mover capa")
                     if(capa.modo in listOf("Texto","Marca"))addAll(listOf("Editar capa","Negrita","Cursiva"))

@@ -23,12 +23,16 @@ import kotlin.math.*
 @Composable
 internal fun RevisionDeHoja(
     archivo:File, disponible:Boolean, reducida:Boolean, galeria:()->Unit, cancelar:()->Unit, repetir:()->Unit,
-    confirmar:(List<Float>,Boolean)->Unit
+    confirmar:(List<Float>,String,Int)->Unit
 ){
     var original by remember{mutableStateOf<Bitmap?>(null)}
     var encontrado by remember{mutableStateOf<List<Float>?>(null)}
     var puntos by rememberSaveable{mutableStateOf(floatArrayOf())}
-    var auto by rememberSaveable{mutableStateOf(true)}
+    var filtro by rememberSaveable{mutableStateOf("Texto nítido")}
+    var orientacion by rememberSaveable{mutableIntStateOf(1)}
+    var manual by rememberSaveable{mutableStateOf(false)}
+    var transformando by remember{mutableStateOf(false)}
+    val scope=rememberCoroutineScope()
     var previa by rememberSaveable{mutableStateOf(false)}
     var fallo by remember{mutableStateOf("")}
     var intento by remember{mutableIntStateOf(0)}
@@ -37,43 +41,61 @@ internal fun RevisionDeHoja(
     var errorVista by remember{mutableStateOf(false)}
     var seleccion by rememberSaveable{mutableIntStateOf(0)}
     var arrastre by remember{mutableIntStateOf(-1)}
+    val libre=disponible && !transformando && arrastre<0
+    fun transformar(o:Int){
+        if(original==null)return
+        if(!libre || buscando || transformando || previa || arrastre>=0)return
+        transformando=true
+        scope.launch{
+            try{
+                val nueva=combinarOrientacion(orientacion,o)
+                // Volver a leer la captura evita acumular pérdidas tras varios giros.
+                val imagen=withContext(Dispatchers.IO){orientar(abrirToma(archivo,1350),nueva)}
+                puntos=transformarMarco(puntos.toList(),o).toFloatArray()
+                encontrado=encontrado?.let{transformarMarco(it,o)}
+                seleccion=esquinaOrientada(seleccion,o)
+                orientacion=nueva
+                original=imagen
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){registrarFallo("Orientación",e);fallo="No se pudo transformar la foto. Se conservó el encuadre."}
+            finally{transformando=false}
+        }
+    }
     BackHandler(enabled=disponible){if(previa)previa=false else cancelar()}
     LaunchedEffect(archivo,intento){
         fallo=""
         buscando=true
         val imagen=try{
-            withContext(Dispatchers.IO){abrirToma(archivo,1350)}
+            withContext(Dispatchers.IO){orientar(abrirToma(archivo,1350),orientacion)}
         }catch(e:CancellationException){throw e}
         catch(e:Exception){
             registrarFallo("Lectura",e)
             fallo=(e as? IllegalArgumentException)?.message?.takeIf{it.isNotBlank()} ?: "No se pudo acceder a la captura. Reintenta o elige otra imagen."
             return@LaunchedEffect
         }
-        val restaurado=puntos.size==8
-        if(!restaurado)puntos=marco.toFloatArray()
-        original=imagen
-        val inicial=puntos
+        if(puntos.size!=8)puntos=guiaManual.toFloatArray()
         try{
             val resultado=withContext(Dispatchers.Default){detectarFoto(imagen)}
             encontrado=resultado
-            if(resultado!=null && !restaurado && puntos===inicial && !previa && arrastre<0)puntos=resultado.toFloatArray()
+            if(!manual && !previa)puntos=(resultado ?: guiaManual).toFloatArray()
         }catch(e:CancellationException){throw e}
         catch(e:Exception){registrarFallo("Detección",e)}
-        finally{buscando=false}
+        finally{buscando=false;original=imagen}
     }
     val valido=marcoValido(puntos.toList())
-    LaunchedEffect(previa,auto,original){
+    LaunchedEffect(previa,filtro,original){
         corregida=null
         errorVista=false
         val foto=original ?: return@LaunchedEffect
         if(previa && valido){
             val coordenadas=puntos.toList()
+            val efecto=filtro
             try{
                 corregida=withContext(Dispatchers.Default){
                     val r=if(coordenadas==marco)foto else perspectiva(foto,coordenadas)
-                    if(auto){
+                    if(efecto!="Original"){
                         val destino=if(r===foto || !r.isMutable)r.copy(Bitmap.Config.ARGB_8888,true) else r
-                        mejorarFoto(destino)
+                        mejorarFoto(destino,efecto=="Texto nítido")
                         destino
                     }else r
                 }
@@ -92,7 +114,10 @@ internal fun RevisionDeHoja(
                     Text(fallo)
                     Button(onClick={intento++}){Text("Reintentar lectura")}
                     OutlinedButton(onClick=galeria,enabled=disponible){Text("Elegir imagen")}
-                }else CircularProgressIndicator()
+                }else Column(horizontalAlignment=Alignment.CenterHorizontally){
+                    CircularProgressIndicator()
+                    Text("Buscando los bordes de la hoja…",Modifier.padding(16.dp))
+                }
             }
             return@Column
         }
@@ -105,10 +130,11 @@ internal fun RevisionDeHoja(
                 val ancho=minOf(maxWidth,maxHeight*ratio)
                 Box(Modifier.size(ancho,ancho/ratio)){
                     Image(b.asImageBitmap(),"Captura",Modifier.fillMaxSize())
-                    if(!previa){
+                    if(!previa && !transformando){
                         Canvas(Modifier.fillMaxSize().pointerInput(foto){
                             detectDragGestures(onDragStart={pos->
                                 seleccion=(0..3).minBy{hypot(pos.x-puntos[it*2]*size.width,pos.y-puntos[it*2+1]*size.height)}
+                                manual=true
                                 arrastre=seleccion
                             },onDragCancel={arrastre=-1},onDragEnd={arrastre=-1}){c,delta->
                                 c.consume()
@@ -161,36 +187,58 @@ internal fun RevisionDeHoja(
                 }
             }
         }
+        if(transformando)LinearProgressIndicator(Modifier.fillMaxWidth())
         val compacto=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp<540
-        Column(Modifier.fillMaxWidth().heightIn(max=if(compacto)138.dp else 268.dp).verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=6.dp)){
+        Column(Modifier.fillMaxWidth().heightIn(max=if(compacto)108.dp else 252.dp).verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=6.dp)){
+            if(fallo.isNotEmpty())Text(fallo,color=MaterialTheme.colorScheme.error)
             if(reducida || archivo.length()>33554432L)Text(if(reducida)"La cámara solo devolvió una miniatura. Repite la toma para mejorar la calidad." else "Se guardará una copia optimizada por tamaño.",style=MaterialTheme.typography.bodySmall)
             if(!previa){
                 Text(when{
                     buscando->"Buscando bordes. Puedes ajustar las esquinas."
                     !valido->"Evita que los lados se crucen y amplía el área."
-                    encontrado==null->"Sin bordes seguros. Arrastra las cuatro esquinas."
-                    else->"Ajusta las esquinas arrastrando los puntos."
+                    manual->"Encuadre manual. Ajusta los puntos antes de confirmar."
+                    encontrado==null->"No se distinguió la hoja. Ajusta las cuatro esquinas de la guía."
+                    else->"Bordes detectados. Arrastra los puntos para corregirlos."
                 },color=if(valido)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically){
-                    TextButton(enabled=encontrado!=null,onClick={puntos=encontrado!!.toFloatArray()}){Text("Automático")}
-                    TextButton(onClick={puntos=marco.toFloatArray()}){Text("Foto completa")}
-                    TextButton(onClick={seleccion=(seleccion+1)%4}){Text("Esquina ${seleccion+1}/4")}
+                    TextButton(enabled=libre && encontrado!=null,onClick={manual=false;puntos=encontrado!!.toFloatArray()}){Text("Usar bordes")}
+                    TextButton(enabled=libre,onClick={manual=true;puntos=marco.toFloatArray()}){Text("Foto completa")}
+                    TextButton(enabled=libre,onClick={seleccion=(seleccion+1)%4}){Text("Esquina ${seleccion+1}/4")}
                     listOf("←","↑","→","↓").forEachIndexed{i,s->
-                        IconButton(modifier=Modifier.semantics{contentDescription="Mover esquina ${seleccion+1} "+listOf("a la izquierda","arriba","a la derecha","abajo")[i]},onClick={
+                        IconButton(enabled=libre,modifier=Modifier.semantics{contentDescription="Mover esquina ${seleccion+1} "+listOf("a la izquierda","arriba","a la derecha","abajo")[i]},onClick={
+                            manual=true
                             val k=seleccion*2+i%2
                             puntos=puntos.copyOf().apply{this[k]=(this[k]+(if(i<2)-.002f else .002f)).coerceIn(0f,1f)}
                         }){Text(s)}
                     }
                 }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    listOf(8,6,2,4).forEachIndexed{i,o->
+                        val titulo=listOf("↶ 90°","↷ 90°","↔","↕")[i]
+                        val detalle=listOf("Izquierda","Derecha","Horizontal","Vertical")[i]
+                        val descripcion=if(i<2)"Girar 90 grados a la "+detalle.lowercase() else "Voltear "+detalle.lowercase()
+                        Surface(onClick={transformar(o)},enabled=libre,shape=MaterialTheme.shapes.medium,
+                            color=MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier=Modifier.weight(1f).semantics{contentDescription=descripcion}){
+                            Column(Modifier.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                                Text(titulo,style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
+                                Text(detalle,style=MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
             }
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                Text("Mejorar luz y contraste",Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
-                Switch(checked=auto,onCheckedChange={auto=it})
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                listOf("Texto nítido","Automático","Original").forEach{modo->
+                    FilterChip(selected=filtro==modo,enabled=libre,onClick={
+                        if(filtro!=modo){corregida=null;filtro=modo}
+                    },label={Text(modo)})
+                }
             }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                OutlinedButton(onClick={previa=!previa},enabled=previa || valido,modifier=Modifier.weight(1f)){Text(if(previa)"Ajustar" else "Vista previa")}
-                Button(onClick={confirmar(puntos.toList(),auto)},enabled=disponible && !buscando && valido && (!previa || corregida!=null),modifier=Modifier.weight(1.25f)){Text("Confirmar hoja")}
-            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=6.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedButton(onClick={previa=!previa},enabled=libre && (previa || valido),modifier=Modifier.weight(1f)){Text(if(previa)"Ajustar" else "Vista previa")}
+            Button(onClick={confirmar(puntos.toList(),filtro,orientacion)},enabled=libre && !buscando && valido && (!previa || corregida!=null),modifier=Modifier.weight(1.25f)){Text("Confirmar hoja")}
         }
     }
 }

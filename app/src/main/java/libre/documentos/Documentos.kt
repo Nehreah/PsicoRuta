@@ -388,11 +388,11 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }else if(revisar && foto.isNotBlank()){
             key(foto){
-                RevisionDeHoja(File(ctx.cacheDir,"tomas/$foto"),listo && estado.isEmpty(),reducida,{runCatching{alternativa.launch(arrayOf("image/*"))}.onFailure{error="No se pudo abrir el selector de imágenes."}},::descartar,{descartar();escanear()}){puntos,auto->
+                RevisionDeHoja(File(ctx.cacheDir,"tomas/$foto"),listo && estado.isEmpty(),reducida,{runCatching{alternativa.launch(arrayOf("image/*"))}.onFailure{error="No se pudo abrir el selector de imágenes."}},::descartar,{descartar();escanear()}){puntos,filtro,orientacion->
                     val base=p ?: Proyecto(nombre=nombreDisponible("Escaneo",lista),hojas=emptyList())
                     val toma=File(ctx.cacheDir,"tomas/$foto")
                     ejecutar("Confirmando hoja"){
-                        val nuevo=withContext(Dispatchers.IO){archivo.agregarToma(base,toma,puntos,auto)}
+                        val nuevo=withContext(Dispatchers.IO){archivo.agregarToma(base,toma,puntos,filtro,orientacion)}
                         guardar(nuevo,base.hojas.size)
                         descartar()
                     }
