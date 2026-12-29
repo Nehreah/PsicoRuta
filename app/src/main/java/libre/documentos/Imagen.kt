@@ -13,10 +13,12 @@ internal fun decodificar(bytes:ByteArray,lado:Int):Bitmap {
     BitmapFactory.decodeByteArray(bytes,0,bytes.size,op)
     require(op.outWidth>0 && op.outHeight>0){"Imagen no compatible"}
     op.inJustDecodeBounds=false
-    require(lado>0 && max(op.outWidth,op.outHeight)<=100000){"Dimensiones no compatibles"}
-    while(max(op.outWidth,op.outHeight)/op.inSampleSize>lado*1.35f)op.inSampleSize*=2
+    op.inSampleSize=muestra(op.outWidth,op.outHeight,lado)
     val b=requireNotNull(BitmapFactory.decodeByteArray(bytes,0,bytes.size,op))
     val exif=runCatching{android.media.ExifInterface(bytes.inputStream()).getAttributeInt("Orientation",1)}.getOrDefault(1)
+    return orientar(b,exif)
+}
+internal fun orientar(b:Bitmap,exif:Int):Bitmap{
     val m=Matrix()
     when(exif){
         2->m.setScale(-1f,1f)

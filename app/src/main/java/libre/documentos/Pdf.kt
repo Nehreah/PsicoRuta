@@ -2,6 +2,8 @@ package libre.documentos
 
 import android.graphics.Bitmap
 import com.tom_roush.pdfbox.pdmodel.*
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.multipdf.PDFCloneUtility
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
@@ -10,13 +12,17 @@ import com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdfwriter.ContentStreamWriter
-import com.tom_roush.pdfbox.cos.COSString
+import com.tom_roush.pdfbox.cos.*
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.contentstream.operator.Operator
 import java.io.*
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.*
+
+internal fun Char.admitidoEnPdf()=code in 32..126 || code in 160..383 ||
+    code in 0x2010..0x2015 || code in 0x2018..0x201a || code in 0x201c..0x201e ||
+    this in "•…€™−≠≤≥"
 
 internal fun Archivo.editar(h:Hoja):ByteArray {
     PDDocument.load(leer(h.origen)).use { d->
@@ -27,7 +33,7 @@ internal fun Archivo.editar(h:Hoja):ByteArray {
             h.campos.forEach{(k,v)->requireNotNull(form.getField(k)).setValue(v)}
             form.flatten()
         }
-        h.cambio?.let{(antes,despues)->
+        for((antes,despues) in h.previos+listOfNotNull(h.cambio)){
             // Solo cadenas simples Tj con una fuente estándar. Nunca tapar el texto anterior.
             val parser=PDFStreamParser(page)
             parser.parse()
@@ -68,25 +74,95 @@ internal fun Archivo.extraer(h:Hoja):String {
     }
     return (listOf(inicial)+h.capas.filter{it.modo=="Texto" || it.modo=="Marca"}.map{it.datos}).joinToString("\n").trim()
 }
-internal data class Salida(val formato:String="PDF",val calidad:Int=86,val papel:String="Original",val numerar:Boolean=false)
+internal data class Salida(val formato:String="PDF",val calidad:Int=86,val papel:String="Original",val numerar:Boolean=false,val corte:Int=0,val nombreParte:String="",val paginas:List<Int> = emptyList()):java.io.Serializable
 internal fun Hoja.directa()=tipo=="pdf" && filtro=="Original" && esquinas.isEmpty() && capas.isEmpty() && texto.isEmpty()
 
-private fun Archivo.escribirPdf(hojas:List<Hoja>,s:Salida,out:OutputStream,aviso:(Int)->Unit){
-    val fuentes=mutableMapOf<String,PDDocument>()
+// importPage conserva referencias indirectas. No copiar destinos, adjuntos ni el árbol del PDF original.
+private fun PDPage.aislarPagina(revisados:MutableSet<COSBase>){
+    val pagina=cosObject
+    val claves=listOf("Type","Parent","Contents","Resources","MediaBox","CropBox","TrimBox",
+        "ArtBox","BleedBox","Rotate","UserUnit","Group","Annots")
+    pagina.keySet().toList().filterNot{it.name in claves}.forEach{pagina.removeItem(it)}
+    val originales=pagina.getDictionaryObject(COSName.ANNOTS) as? COSArray
+    pagina.removeItem(COSName.ANNOTS)
+    if(originales!=null){
+        val visibles=COSArray()
+        for(i in 0 until originales.size()){
+            val original=originales.getObject(i) as? COSDictionary ?: continue
+            val tipo=original.getNameAsString(COSName.SUBTYPE)
+            if(tipo in listOf("Link","Popup","FileAttachment","Movie","Sound","Screen","RichMedia","3D"))continue
+            val nota=COSDictionary(original)
+            for(clave in listOf("P","Parent","Popup","IRT","Dest","A","AA","PA","FS","StructParent","V","DV","Kids","XFA")){
+                nota.removeItem(COSName.getPDFName(clave))
+            }
+            visibles.add(nota)
+        }
+        if(visibles.size()>0)pagina.setItem(COSName.ANNOTS,visibles)
+    }
+    // Rechazar árboles de páginas ocultos en recursos no estándar. Cada objeto se revisa una vez.
+    fun revisar(obj:COSBase?,nivel:Int){
+        if(obj !is COSDictionary && obj !is COSArray && obj !is COSObject)return
+        if(!revisados.add(obj))return
+        require(nivel<96){"PDF demasiado complejo. Usa PDF plano."}
+        when(obj){
+            is COSObject->revisar(obj.getObject(),nivel+1)
+            is COSArray->for(i in 0 until obj.size())revisar(obj.get(i),nivel+1)
+            is COSDictionary->{
+                require(obj.getNameAsString(COSName.TYPE) !in listOf("Page","Pages","Catalog","EmbeddedFile")){
+                    "El PDF enlaza otras páginas o archivos. Usa PDF plano."
+                }
+                for(k in obj.keySet())revisar(obj.getItem(k),nivel+1)
+            }
+        }
+    }
+    for(k in pagina.keySet())if(k!=COSName.PARENT)revisar(pagina.getItem(k),0)
+}
+
+private fun Hoja.claveFuente()=copy(pagina=if(cambio==null)0 else pagina,giro=0,cajas=emptyList())
+
+private fun Archivo.escribirPdf(hojas:List<Hoja>,s:Salida,out:OutputStream,
+    reutilizables:MutableMap<Hoja,PDDocument>?=null,aviso:(Int)->Unit){
+    val fuentes=reutilizables ?: mutableMapOf<Hoja,PDDocument>()
     try {
-        PDDocument().use{doc->
+        val memoria=MemoryUsageSetting.setupMixed(12L*1024*1024).setTempDir(cachePdf)
+        PDDocument(memoria).use{doc->
+            var clonar=PDFCloneUtility(doc)
+            val revisados=java.util.Collections.newSetFromMap(java.util.IdentityHashMap<COSBase,Boolean>())
             val font by lazy {ctx.assets.open("editor/DejaVuSans.ttf").use{PDType0Font.load(doc,it)}}
             hojas.forEachIndexed{i,h->
                 aviso(i+1)
                 if(h.directa() && s.formato=="PDF" && s.papel=="Original" && !s.numerar){
-                    val key=if(h.cambio==null && h.campos.isEmpty())h.origen else "editado$i"
-                    val origen=fuentes.getOrPut(key){PDDocument.load(if(key==h.origen)leer(key) else editar(h))}
+                    // Los campos pertenecen al documento. Una corrección de texto pertenece a una página.
+                    val key=h.claveFuente()
+                    if(fuentes.isNotEmpty() && key !in fuentes){
+                        fuentes.values.forEach{it.close()}
+                        fuentes.clear()
+                        revisados.clear()
+                        clonar=PDFCloneUtility(doc)
+                    }
+                    val origen=fuentes.getOrPut(key){
+                        PDDocument.load(if(h.cambio==null && h.campos.isEmpty())leer(h.origen) else editar(h))
+                    }
                     val p=origen.getPage(h.pagina)
-                    val copia=doc.importPage(p)
+                    // Desvincular la página y sus recursos antes de cerrar el archivo de entrada.
+                    val copia=PDPage(COSDictionary(p.cosObject))
+                    copia.cosObject.removeItem(COSName.PARENT)
+                    copia.mediaBox=p.mediaBox
+                    copia.cropBox=p.cropBox
                     copia.resources=p.resources
                     copia.rotation=(p.rotation+h.giro)%360
+                    copia.aislarPagina(revisados)
+                    val contenido=clonar.cloneForNewDocument(copia.cosObject) as COSDictionary
+                    doc.addPage(PDPage(contenido))
                 }else{
+                    if(fuentes.isNotEmpty()){
+                        fuentes.values.forEach{it.close()}
+                        fuentes.clear()
+                        revisados.clear()
+                        clonar=PDFCloneUtility(doc)
+                    }
                     val b=imagen(h,if(s.calidad<60)1150 else 2000)
+                    try{
                     val tam=when(s.papel){
                         "A4"->PDRectangle.A4
                         "Carta"->PDRectangle.LETTER
@@ -110,11 +186,11 @@ private fun Archivo.escribirPdf(hojas:List<Hoja>,s:Salida,out:OutputStream,aviso
                         }
                         if(h.capas.none{it.modo=="Ocultar"} && s.formato!="PDF plano"){
                             val texto=extraer(h)
-                            val palabras=texto.trim().split(Regex("\\s+"))
-                            if(texto.isNotBlank() && h.cajas.size==palabras.size*4 && h.texto.isNotBlank()){
+                            val palabras=if(h.cajas.isEmpty())emptyList() else texto.trim().split(Regex("\\s+"))
+                            if(palabras.isNotEmpty() && texto.isNotBlank() && h.cajas.size==palabras.size*4 && h.texto.isNotBlank()){
                                 palabras.forEachIndexed{j,palabra->
                                     val k=j*4
-                                    val cadena=palabra.filter{it.code in 32..126 || it.code in 160..255}
+                                    val cadena=palabra.filter{it.admitidoEnPdf()}
                                     if(cadena.isNotBlank()){
                                         val pt=max(.5f,h.cajas[k+3]*alto)
                                         val ancho=max(.01f,font.getStringWidth(cadena)*pt/1000f)
@@ -135,31 +211,61 @@ private fun Archivo.escribirPdf(hojas:List<Hoja>,s:Salida,out:OutputStream,aviso
                                 c.setFont(font,pt)
                                 c.newLineAtOffset(x,y+alto-pt)
                                 lineas.forEach{linea->
-                                    c.showText(linea.map{if(it.code in 32..126 || it.code in 160..255)it else ' '}.joinToString(""))
+                                    c.showText(linea.map{if(it.admitidoEnPdf())it else ' '}.joinToString(""))
                                     c.newLineAtOffset(0f,-pt)
                                 }
                                 c.endText()
                             }
                         }
                     }
-                    b.recycle()
+                    }finally{b.recycle()}
                 }
             }
             doc.save(object:FilterOutputStream(out){ override fun close(){flush()}
                 override fun write(bytes:ByteArray,off:Int,len:Int){out.write(bytes,off,len)} })
         }
-    }finally{fuentes.values.forEach{it.close()}}
+    }finally{if(reutilizables==null)fuentes.values.forEach{it.close()}}
 }
 internal fun Archivo.exportar(hojas:List<Hoja>,s:Salida,out:OutputStream,aviso:(Int)->Unit){
+    require(hojas.size in 1..300)
     val f=s.formato
     val cubrir=hojas.any{h->h.capas.any{it.modo=="Ocultar"}}
     if(cubrir && f in listOf("PDF","Comprimir")){
-        escribirPdf(hojas,s.copy(formato="PDF plano"),out,aviso)
+        escribirPdf(hojas,s.copy(formato="PDF plano"),out,aviso=aviso)
         return
     }
-    require(hojas.isNotEmpty())
     when(f){
-        "PDF","PDF plano","Comprimir"->escribirPdf(hojas,s,out,aviso)
+        "Dividir"->{
+            require(s.paginas.isEmpty() || (s.paginas.size==hojas.size && s.paginas.all{it in 0..299}))
+            // Solo se conserva el origen de las páginas consecutivas del mismo documento.
+            val abiertas=mutableMapOf<Hoja,PDDocument>()
+            try{
+                ZipOutputStream(out).use{zip->
+                    val parte=s.copy(formato=if(cubrir)"PDF plano" else "PDF")
+                    hojas.forEachIndexed{i,h->
+                        aviso(i+1)
+                        if(abiertas.isNotEmpty() && (!h.directa() || h.claveFuente() !in abiertas)){
+                            abiertas.values.forEach{it.close()}
+                            abiertas.clear()
+                        }
+                        zip.putNextEntry(ZipEntry(nombreExtraido(i,s.paginas.getOrNull(i) ?: i)))
+                        escribirPdf(listOf(h),parte,zip,abiertas){}
+                        zip.closeEntry()
+                    }
+                }
+            }finally{abiertas.values.forEach{it.close()}}
+        }
+        "Corte"->{
+            val partes=cortar(hojas.size,s.corte)
+            ZipOutputStream(out).use{zip->
+                for(r in partes){
+                    zip.putNextEntry(ZipEntry(etiquetaParte(r)+".pdf"))
+                    escribirPdf(hojas.subList(r.first,r.last+1),s.copy(formato=if(cubrir)"PDF plano" else "PDF"),zip){aviso(r.first+it)}
+                    zip.closeEntry()
+                }
+            }
+        }
+        "PDF","PDF plano","Comprimir"->escribirPdf(hojas,s,out,aviso=aviso)
         "TXT","HTML","MD"->{
             val textos=hojas.mapIndexed{i,h->aviso(i+1);extraer(h)}
             require(textos.any{it.isNotBlank()}){"No hay texto. Ejecuta OCR primero."}
@@ -171,23 +277,19 @@ internal fun Archivo.exportar(hojas:List<Hoja>,s:Salida,out:OutputStream,aviso:(
             out.write(result.toByteArray())
         }
         else->{
+            require(f in listOf("PNG","JPG","WEBP")){"Formato de exportación no compatible"}
             fun parte(i:Int,h:Hoja,destino:OutputStream){
                 aviso(i+1)
-                if(f=="Dividir"){
-                    escribirPdf(listOf(h),s.copy(formato=if(cubrir)"PDF plano" else "PDF"),destino){}
-                }else{
-                    val b=imagen(h,2000)
-                    @Suppress("DEPRECATION")
-                    val tipo=when(f){"PNG"->Bitmap.CompressFormat.PNG;"JPG"->Bitmap.CompressFormat.JPEG;else->Bitmap.CompressFormat.WEBP}
-                    check(b.compress(tipo,s.calidad,destino))
-                    b.recycle()
-                }
+                val b=imagen(h,2000)
+                @Suppress("DEPRECATION")
+                val tipo=when(f){"PNG"->Bitmap.CompressFormat.PNG;"JPG"->Bitmap.CompressFormat.JPEG;else->Bitmap.CompressFormat.WEBP}
+                try{check(b.compress(tipo,s.calidad,destino))}finally{b.recycle()}
             }
-            if(hojas.size==1 && f!="Dividir")parte(0,hojas.first(),out)
+            if(hojas.size==1)parte(0,hojas.first(),out)
             else ZipOutputStream(out).use{zip->
                 hojas.forEachIndexed{i,h->
-                    val ext=if(f=="Dividir")"pdf" else f.lowercase()
-                    zip.putNextEntry(ZipEntry("pagina_"+(i+1).toString().padStart(3,'0')+"."+ext))
+                    val nombre="pagina_"+(i+1).toString().padStart(3,'0')+"."+f.lowercase()
+                    zip.putNextEntry(ZipEntry(nombre))
                     parte(i,h,zip)
                     zip.closeEntry()
                 }
@@ -197,13 +299,14 @@ internal fun Archivo.exportar(hojas:List<Hoja>,s:Salida,out:OutputStream,aviso:(
 }
 internal fun indices(rango:String,n:Int):List<Int>{
     if(rango.isBlank())return (0 until n).toList()
+    require(rango.length<=4096){"Rango demasiado largo"}
     val resultado=mutableListOf<Int>()
     for(t in rango.split(',')){
         val partes=t.trim().split('-')
         require(partes.size in 1..2)
         val a=partes.first().trim().toInt()
         val b=partes.last().trim().toInt()
-        require(a in 1..n && b in a..n && resultado.size+b-a+1<=300)
+        require(a in 1..n && b in a..n && b-a+1<=300-resultado.size)
         resultado.addAll((a-1 until b))
     }
     return resultado

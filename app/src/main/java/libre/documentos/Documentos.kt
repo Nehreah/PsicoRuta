@@ -60,7 +60,7 @@ private class Locales:ActivityResultContracts.OpenMultipleDocuments(){
         super.createIntent(context,input).putExtra(Intent.EXTRA_LOCAL_ONLY,true)
 }
 private data class Pregunta(val titulo:String,val inicial:String,val aceptar:(String)->Unit)
-private data class Trabajo(val p:Proyecto,val s:Salida,val rango:List<Int>)
+internal data class Trabajo(val id:String,val s:Salida,val rango:List<Int>):java.io.Serializable
 
 @Composable
 fun Documentos(privado:Boolean,salir:()->Unit){
@@ -76,6 +76,9 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
     val archivo=remember{Archivo(ctx.applicationContext)}
     val scope=rememberCoroutineScope()
     var lista by remember{mutableStateOf(emptyList<Proyecto>())}
+    var biblioteca by rememberSaveable{mutableStateOf(false)}
+    var nombrar by rememberSaveable{mutableStateOf("")}
+    var compartir by remember{mutableStateOf<Proyecto?>(null)}
     var id by rememberSaveable{mutableStateOf("")}
     var pag by rememberSaveable{mutableIntStateOf(0)}
     var abierto by remember{mutableStateOf<Proyecto?>(null)}
@@ -86,21 +89,28 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
     var pregunta by remember{mutableStateOf<Pregunta?>(null)}
     var accion by rememberSaveable{mutableStateOf("")}
     var panel by rememberSaveable{mutableStateOf("")}
-    var envio by remember{mutableStateOf<Trabajo?>(null)}
+    var envio by rememberSaveable{mutableStateOf<Trabajo?>(null)}
+    var destinoPendiente by rememberSaveable{mutableStateOf<Uri?>(null)}
+    var entradas by rememberSaveable{mutableStateOf(arrayListOf<Uri>())}
+    var sustituta by rememberSaveable{mutableStateOf<Uri?>(null)}
     var anterior by remember{mutableStateOf(emptyList<Proyecto>())}
     var siguiente by remember{mutableStateOf(emptyList<Proyecto>())}
     var revisar by rememberSaveable{mutableStateOf(false)}
+    var reducida by rememberSaveable{mutableStateOf(false)}
+    var orden by rememberSaveable{mutableStateOf(arrayListOf<Uri>())}
     var foto by rememberSaveable{mutableStateOf("")}
     var pendiente by rememberSaveable{mutableStateOf(arrayListOf<Uri>())}
     val aviso=remember{SnackbarHostState()}
     fun ejecutar(nombre:String,bloque:suspend ()->Unit){
-        if(tarea?.isActive==true)return
+        if(estado.isNotEmpty())return
         estado=nombre
         progreso=nombre!="Guardando"
         tarea=scope.launch{
             val indicador=launch{ delay(320);progreso=true }
             try{bloque()}catch(e:CancellationException){throw e}
-            catch(e:InvalidPasswordException){panel="clave"}
+            catch(e:InvalidPasswordException){
+                if(nombre=="Importando")panel="clave" else error="El PDF requiere una contraseña. Vuelve a importarlo."
+            }
             catch(e:Exception){error=when(e){
                 is IllegalArgumentException,is IllegalStateException->e.message?.take(130) ?: "Revisa el archivo"
                 else->"Operación incompleta. Revisa el formato, los permisos y el espacio disponible."
@@ -115,8 +125,9 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
     }
     suspend fun guardar(p:Proyecto,n:Int,historial:Boolean=true){
         val actualizado=p.copy(ultima=n.coerceIn(0,maxOf(0,p.hojas.lastIndex)))
-        withContext(Dispatchers.IO){archivo.guardar(actualizado)}
         val antes=abierto
+        withContext(Dispatchers.IO){archivo.guardar(actualizado,antes)}
+        if(antes==null && accion!="Crear")nombrar=actualizado.id
         if(historial && antes!=null && antes.id==p.id){
             anterior=(anterior+antes).takeLast(24)
             siguiente=emptyList()
@@ -129,21 +140,51 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
     var listo by remember{mutableStateOf(false)}
     LaunchedEffect(Unit){
         ejecutar("Abriendo biblioteca"){
-            lista=withContext(Dispatchers.IO){archivo.listar()}
+            try{lista=withContext(Dispatchers.IO){archivo.listar(foto)}}
+            catch(e:Exception){listo=true;entradas=arrayListOf();throw e}
             abierto=lista.find{it.id==id}
-            if(abierto==null){id="";panel=""}else pag=pag.coerceIn(0,abierto!!.hojas.lastIndex)
+            if(archivo.fueRecuperado(id)){
+                // El orden puede haber cambiado. Exigir una selección nueva antes de enviar la copia.
+                envio=null
+                destinoPendiente=null
+                entradas=arrayListOf()
+                panel=""
+                accion=""
+                pag=abierto?.ultima ?: 0
+            }
+            if(abierto==null){
+                if(id.isNotBlank()){
+                    entradas=arrayListOf()
+                    error="No se pudo recuperar el proyecto abierto. Revisa la biblioteca."
+                }
+                id="";if(panel!="union" && panel!="clave")panel=""}else pag=pag.coerceIn(0,abierto!!.hojas.lastIndex)
             listo=true
-            if(archivo.ilegibles>0)error="No se pudieron leer ${archivo.ilegibles} borradores. Se conservaron sus archivos."
+            if(archivo.ilegibles>0 || archivo.recuperados>0)error=listOfNotNull(
+                error.takeIf{it.isNotBlank()},
+                if(archivo.recuperados>0)"Proyectos recuperados desde la copia de seguridad: ${archivo.recuperados}. Comprueba las páginas antes de compartir." else null,
+                if(archivo.ilegibles>0)"Proyectos ilegibles: ${archivo.ilegibles}. Se conservaron sus archivos." else null
+            ).joinToString("\n")
         }
     }
     fun importar(uris:List<Uri>,clave:String=""){
         if(uris.isEmpty())return
-        if(accion=="Unir PDF" && uris.size<2){error="Selecciona al menos dos PDF para unirlos.";return}
-        pendiente=ArrayList(uris)
-        val p=abierto ?: Proyecto(nombre="Documento "+(lista.size+1),hojas=emptyList())
+        if(accion in listOf("Añadir","Imagen") && abierto==null){error="Vuelve a abrir el documento antes de añadir archivos.";return}
+        if(uris.size>300){error="Elige como máximo 300 archivos.";return}
+        if(accion=="Unir PDF" && uris.size<2){error="Selecciona al menos dos PDF o imágenes.";return}
+        pendiente=if(accion=="Unir PDF")arrayListOf() else ArrayList(uris)
+        val previo=abierto
+        val p=previo ?: Proyecto(nombre=nombreDisponible("Documento",lista),hojas=emptyList())
         ejecutar("Importando"){
             val nuevo=withContext(Dispatchers.IO){
-                val entrada=archivo.importar(p,uris,clave)
+                val base=if(previo==null && uris.size==1){
+                    val sugerencia=runCatching{
+                        ctx.contentResolver.query(uris.first(),arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),null,null,null)?.use{
+                            if(it.moveToFirst())it.getString(0) else null
+                        }?.substringBeforeLast('.')?.trim()
+                    }.getOrNull()
+                    p.copy(nombre=nombreDisponible(sugerencia.orEmpty(),lista))
+                }else p
+                val entrada=archivo.importar(if(accion=="Imagen")p.copy(hojas=emptyList()) else base,uris,clave,soloImagen=accion=="Imagen")
                 if(accion=="Imagen"){
                     require(entrada.hojas.last().tipo=="imagen"){"Selecciona una imagen válida"}
                     val ruta=entrada.hojas.last().origen
@@ -154,24 +195,95 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
             }
             guardar(nuevo,if(accion=="Imagen")pag else p.hojas.size)
             pendiente=arrayListOf()
+            orden=arrayListOf()
 
-            panel=when(accion){"Dividir","Comprimir","Convertir"->"salida";"OCR"->"OCR";"Unir PDF","Organizar","Añadir"->"Páginas";else->""}
+            panel=when(accion){"Dividir","Comprimir","Convertir","Unir PDF"->"salida";"OCR"->"OCR";"Organizar","Añadir"->"Páginas";else->""}
         }
     }
-    val imagen=rememberLauncherForActivityResult(Locales()){uris->if(uris.isNotEmpty())importar(uris.take(1))}
-    val selector=rememberLauncherForActivityResult(Locales()){importar(it)}
+    val imagen=rememberLauncherForActivityResult(Locales()){uris->entradas=ArrayList(uris.take(1))}
+    val selector=rememberLauncherForActivityResult(Locales()){archivos->
+        if(accion=="Unir PDF"){
+            val unidos=(orden+archivos).distinct()
+            if(unidos.size>300)error="Máximo 300 archivos. Se conserva la selección anterior."
+            else orden=ArrayList(unidos)
+            if(orden.isEmpty())panel=""
+        }else if(accion=="Dividir" && archivos.size>1)error="Elige un solo PDF para dividir."
+        else if(archivos.size>300)error="Elige como máximo 300 archivos."
+        else entradas=ArrayList(archivos)
+    }
+    LaunchedEffect(entradas,listo,estado){
+        if(listo && estado.isEmpty() && entradas.isNotEmpty()){
+            val lote=entradas
+            entradas=arrayListOf()
+            importar(lote)
+        }
+    }
     fun elegir(a:String){
         accion=a
-        selector.launch(if(a=="Unir PDF" || a=="Dividir")arrayOf("application/pdf") else arrayOf("image/*","application/pdf","text/plain"))
+        if(a=="Unir PDF")panel="union"
+        try{selector.launch(when(a){
+            "Unir PDF"->arrayOf("application/pdf","image/*")
+            "Dividir"->arrayOf("application/pdf")
+            else->arrayOf("image/*","application/pdf","text/plain",WORD)
+        })}catch(e:Exception){
+            if(orden.isEmpty() && panel=="union")panel=""
+            error="No se pudo abrir el selector de archivos."
+        }
     }
     fun uriFoto()=FileProvider.getUriForFile(ctx,ctx.packageName+".documentos",File(ctx.cacheDir,"tomas/$foto"))
     fun descartar(){
         revisar=false
+        reducida=false
         if(foto.isNotEmpty())File(ctx.cacheDir,"tomas/$foto").delete()
         foto=""
     }
-    val camara=rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()){ok->
-        if(ok && foto.isNotBlank())revisar=true else descartar()
+    var recuperando by remember{mutableStateOf(false)}
+    var enCamara by rememberSaveable{mutableStateOf(false)}
+    val camara=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){res->
+        enCamara=false
+        if(foto.isNotBlank() && res.resultCode==android.app.Activity.RESULT_OK){
+            val f=File(ctx.cacheDir,"tomas/$foto")
+            revisar=true
+            recuperando=true
+            scope.launch{
+                try{reducida=recuperarToma(ctx,f,res.data)}
+                catch(e:CancellationException){throw e}
+                catch(e:Exception){registrarFallo("Recuperación",e)}
+                finally{recuperando=false}
+            }
+        }else descartar()
+    }
+    val alternativa=rememberLauncherForActivityResult(Locales()){uris->
+        sustituta=uris.firstOrNull()
+    }
+    LaunchedEffect(sustituta,listo,estado){
+        if(listo && estado.isEmpty())sustituta?.let{uri->
+            sustituta=null
+            ejecutar("Leyendo imagen"){
+                val destino=File(ctx.cacheDir,"tomas/"+uid()+".jpg")
+                try{
+                    withContext(Dispatchers.IO){
+                        requireNotNull(ctx.contentResolver.openInputStream(uri)).use{entrada->
+                            destino.outputStream().use{out->
+                                val buf=ByteArray(65536)
+                                var tam=0L
+                                while(true){
+                                    val n=entrada.read(buf)
+                                    if(n<0)break
+                                    tam+=n
+                                    require(tam<=134217728){"La imagen supera 128 MiB"}
+                                    out.write(buf,0,n)
+                                }
+                            }
+                        }
+                        abrirToma(destino,128).recycle()
+                    }
+                    descartar()
+                    foto=destino.name
+                    revisar=true
+                }catch(e:Exception){destino.delete();throw e}
+            }
+        }
     }
     fun escanear(){
         if((abierto?.hojas?.size ?: 0)>=300){error="Este documento ya tiene 300 páginas.";return}
@@ -180,33 +292,54 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
             val dir=File(ctx.cacheDir,"tomas").apply{mkdirs()}
             foto=uid()+".jpg"
             File(dir,foto).createNewFile()
-            camara.launch(uriFoto())
-        }.onFailure{descartar();error="No se pudo abrir la cámara. Puedes importar una imagen."}
+            val uri=uriFoto()
+            enCamara=true
+            camara.launch(Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).apply{
+                putExtra(android.provider.MediaStore.EXTRA_OUTPUT,uri)
+                clipData=android.content.ClipData.newRawUri("captura",uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            })
+        }.onFailure{enCamara=false;descartar();error="No se pudo abrir la cámara. Puedes importar una imagen."}
     }
     val guardarComo=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){res->
-        val uri=res.data?.data
-        val trabajo=envio
-        envio=null
-        if(res.resultCode==android.app.Activity.RESULT_OK && uri!=null){
-            if(trabajo==null)error="Se recuperó el proyecto. Repite la exportación."
+        destinoPendiente=if(res.resultCode==android.app.Activity.RESULT_OK)res.data?.data else null
+        if(destinoPendiente==null){
+            envio=null
+            if(res.resultCode==android.app.Activity.RESULT_OK)error="Android no devolvió un destino válido. Repite la exportación."
+        }
+    }
+    LaunchedEffect(destinoPendiente,listo,estado){
+        val uri=destinoPendiente
+        if(listo && estado.isEmpty() && uri!=null){
+            val trabajo=envio
+            val proyecto=abierto
+            envio=null
+            destinoPendiente=null
+            if(trabajo==null || proyecto==null || proyecto.id!=trabajo.id || trabajo.rango.any{it !in proyecto.hojas.indices})error="Se recuperó el proyecto. Repite la exportación."
             else ejecutar("Exportando"){
                 val job=currentCoroutineContext()
                 withContext(Dispatchers.IO){
                     val temporal=File.createTempFile("salida",".tmp",ctx.cacheDir)
                     try{
                         temporal.outputStream().buffered().use{out->
-                            archivo.exportar(trabajo.rango.map{trabajo.p.hojas[it]},trabajo.s,out){n->
+                            archivo.exportar(trabajo.rango.map{proyecto.hojas[it]},trabajo.s,out){n->
                                 job.ensureActive()
-                                scope.launch{if(job.isActive)estado="Exportando $n de "+trabajo.rango.size}
+                                scope.launch{if(job.isActive && estado.startsWith("Exportando"))estado="Exportando $n de "+trabajo.rango.size}
                             }
                         }
                         job.ensureActive()
                         require(temporal.length()>0)
                         withContext(Dispatchers.Main){estado="Guardando copia"}
-                        temporal.inputStream().use{entrada->requireNotNull(ctx.contentResolver.openOutputStream(uri,"wt")).use{entrada.copyTo(it)}}
+                        temporal.inputStream().use{entrada->
+                            val destino=try{ctx.contentResolver.openOutputStream(uri,"wt")}
+                                catch(_:java.io.FileNotFoundException){ctx.contentResolver.openOutputStream(uri,"rwt")}
+                            requireNotNull(destino){"El destino no permite escribir."}.use{out->
+                                check(entrada.copyTo(out,65536)==temporal.length()){"La copia quedó incompleta."}
+                            }
+                        }
                     }finally{temporal.delete()}
                 }
-                panel=""
+                if(!trabajo.s.nombreParte.startsWith("paginas_"))panel=""
                 scope.launch{
                     if(aviso.showSnackbar("Copia exportada","Compartir")==SnackbarResult.ActionPerformed){
                         runCatching{ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{
@@ -222,72 +355,109 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
     fun volver(){
         when{
             estado!=""->Unit
+            recuperando->Unit
             revisar->descartar()
+            panel=="union"->{orden=arrayListOf();pendiente=arrayListOf();panel=""}
+            panel=="clave" && accion=="Unir PDF"->panel="union"
             panel!=""->panel=""
-            abierto!=null->{abrir(null);anterior=emptyList();siguiente=emptyList();accion=""}
+            abierto!=null->{
+                val actual=requireNotNull(abierto)
+                fun cerrarProyecto(){
+                    abrir(null)
+                    anterior=emptyList()
+                    siguiente=emptyList()
+                    accion=""
+                    biblioteca=true
+                }
+                if(actual.ultima==pag)cerrarProyecto()
+                else ejecutar("Guardando"){
+                    val ultimo=actual.copy(ultima=pag)
+                    try{
+                        withContext(Dispatchers.IO){archivo.guardar(ultimo,actual)}
+                        lista=listOf(ultimo)+lista.filterNot{it.id==ultimo.id}
+                    }finally{cerrarProyecto()}
+                }
+            }
             else->salir()
         }
     }
     androidx.activity.compose.BackHandler{volver()}
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()){
         val p=abierto
-        if(revisar && foto.isNotBlank()){
+        if(recuperando || (!listo && estado.isNotEmpty())){
+            CircularProgressIndicator(Modifier.align(Alignment.Center))
+        }else if(revisar && foto.isNotBlank()){
             key(foto){
-                RevisionDeHoja(File(ctx.cacheDir,"tomas/$foto"),listo && estado.isEmpty(),::descartar,{descartar();escanear()}){puntos,auto->
-                    val base=p ?: Proyecto(nombre="Documento "+(lista.size+1),hojas=emptyList())
-                    val uri=uriFoto()
+                RevisionDeHoja(File(ctx.cacheDir,"tomas/$foto"),listo && estado.isEmpty(),reducida,{runCatching{alternativa.launch(arrayOf("image/*"))}.onFailure{error="No se pudo abrir el selector de imágenes."}},::descartar,{descartar();escanear()}){puntos,auto->
+                    val base=p ?: Proyecto(nombre=nombreDisponible("Escaneo",lista),hojas=emptyList())
+                    val toma=File(ctx.cacheDir,"tomas/$foto")
                     ejecutar("Confirmando hoja"){
-                        val nuevo=withContext(Dispatchers.IO){
-                            require(marcoValido(puntos))
-                            val entrada=archivo.importar(base,listOf(uri),"")
-                            val hoja=entrada.hojas.last()
-                            require(hoja.tipo=="imagen"){"La captura no es una imagen"}
-                            entrada.copy(hojas=base.hojas+hoja.recortar(puntos).aplicarFiltro(if(auto)"Automático" else "Original"))
-                        }
+                        val nuevo=withContext(Dispatchers.IO){archivo.agregarToma(base,toma,puntos,auto)}
                         guardar(nuevo,base.hojas.size)
                         descartar()
                     }
                 }
             }
+        }else if(panel=="union"){
+            OrdenUnion(orden,::volver,{orden=ArrayList(it)},{elegir("Unir PDF")},{importar(orden)})
         }else if(p==null){
-            Portada(lista,privado,::volver,{accion="";abrir(it,it.ultima)}, {a->
+            Portada(lista,privado,biblioteca,{biblioteca=it},::volver,{accion="";abrir(it,it.ultima)}, {a->
                 when(a){
                     "Escanear"->escanear()
-                    "Crear"->pedir("Nombre del documento","Documento "+(lista.size+1)){cambiar(Proyecto(nombre=it,hojas=listOf(Hoja())),0)}
+                    "Crear"->{accion="Crear";pedir("Nombre del proyecto",nombreDisponible("Documento",lista)){cambiar(Proyecto(nombre=it.trim(),hojas=listOf(Hoja())),0)}}
                     else->elegir(a)
                 }
-            },{x->pedir("Eliminar proyecto y originales internos",""){ejecutar("Eliminando"){
-                withContext(Dispatchers.IO){archivo.borrar(x)}
-                lista=lista-x
-            }}})
+            },{x,a->
+                fun actualizar(v:Proyecto){ejecutar("Guardando"){
+                    withContext(Dispatchers.IO){archivo.guardar(v,x)}
+                    lista=listOf(v)+lista.filterNot{it.id==v.id}
+                }}
+                when(a){
+                    "Eliminar"->pedir("Eliminar proyecto y archivos internos",x.nombre){ejecutar("Eliminando"){
+                        withContext(Dispatchers.IO){archivo.borrar(x)}
+                        lista=lista-x
+                    }}
+                    "Exportar copia"->{abrir(x,x.ultima);accion="PDF";panel="salida"}
+                    "Compartir PDF"->compartir=x
+                    "Renombrar"->pedir("Nombre del proyecto",x.nombre){actualizar(x.copy(nombre=it.trim()))}
+                    "Carpeta"->pedir("Carpeta o asignatura",x.carpeta){actualizar(x.copy(carpeta=it.trim()))}
+                    "Duplicar"->pedir("Nombre de la copia",nombreDisponible("Copia de "+x.nombre,lista)){nombre->
+                        ejecutar("Duplicando proyecto"){
+                            val copia=withContext(Dispatchers.IO){archivo.duplicar(x,nombre)}
+                            lista=listOf(copia)+lista
+                        }
+                    }
+                    "Quitar de favoritos","Añadir a favoritos"->actualizar(x.copy(estrella=!x.estrella))
+                }
+            })
         }else{
             val h=p.hojas[pag.coerceIn(0,p.hojas.lastIndex)]
             fun modificar(v:Hoja)=cambiar(p.copy(hojas=p.hojas.toMutableList().apply{set(pag,v)}),pag)
             when(panel){
-                "salida"->Exportar(p,accion,::volver){s,r->
-                    val ext=when(s.formato){"Dividir"->"zip";"Comprimir","PDF plano"->"pdf";"PNG","JPG","WEBP"->if(r.size>1)"zip" else s.formato.lowercase();else->s.formato.lowercase()}
+                "salida"->Exportar(archivo,p,accion,::volver){s,r->
+                    val ext=when(s.formato){"Dividir","Corte"->"zip";"Comprimir","PDF plano"->"pdf";"PNG","JPG","WEBP"->if(r.size>1)"zip" else s.formato.lowercase();else->s.formato.lowercase()}
                     val mime=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
-                    envio=Trabajo(p,s,r)
-                    guardarComo.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
+                    envio=Trabajo(p.id,s,ArrayList(r))
+                    try{guardarComo.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type=mime
                         putExtra(Intent.EXTRA_LOCAL_ONLY,true)
-                        putExtra(Intent.EXTRA_TITLE,p.nombre.replace(Regex("[^a-zA-Z0-9 áéíóúñ_-]"),"_")+"."+ext)
-                    })
+                        putExtra(Intent.EXTRA_TITLE,p.nombre.replace(Regex("[^a-zA-Z0-9 áéíóúñ_-]"),"_")+(if(s.nombreParte.isBlank())"" else "_"+s.nombreParte)+"."+ext)
+                    })}catch(e:Exception){envio=null;error="No se pudo abrir el selector de destino."}
                 }
                 "Páginas"->Organizar(archivo,p,pag,::volver,{abrir(p,it)},{actual,n->
                     ejecutar("Guardando"){guardar(actual,n);panel="Páginas"}
                 },{elegir("Añadir")})
                 else->Lienzo(archivo,p,pag,accion,anterior.isNotEmpty(),siguiente.isNotEmpty(),{pag=it},::volver,::modificar){a->
                     when(a){
-                        "Exportar"->{accion="PDF";panel="salida"}
+                        "Exportar","Dividir"->{accion=if(a=="Dividir")"Dividir" else "PDF";panel="salida"}
                         "Páginas"->panel=a
                         "Filtro global"->cambiar(p.copy(hojas=p.hojas.map{it.aplicarFiltro(h.filtro)}),pag)
                         "Duplicar página"->cambiar(p.copy(hojas=p.hojas.toMutableList().apply{add(pag+1,h)}),pag+1)
                         "Nueva hoja"->cambiar(p.copy(hojas=p.hojas.toMutableList().apply{add(pag+1,Hoja())}),pag+1)
                         "Escanear"->escanear()
                         "Añadir"->elegir(a)
-                        "Imagen"->{accion=a;imagen.launch(arrayOf("image/*"))}
+                        "Imagen"->{accion=a;runCatching{imagen.launch(arrayOf("image/*"))}.onFailure{error="No se pudo abrir el selector de imágenes."}}
                         "Dos caras"->if(pag<p.hojas.lastIndex){
                             ejecutar("Componiendo caras"){
                                 val nueva=withContext(Dispatchers.IO){
@@ -310,7 +480,11 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
                                 guardar(p.copy(hojas=p.hojas.take(pag)+nueva+p.hojas.drop(pag+2)),pag)
                             }
                         }else error="Añade otra página. Esta acción combina la actual y la siguiente."
-                        "Libro"->{ val l=p.hojas.toMutableList();l.removeAt(pag);l.addAll(pag,listOf(h.copy(esquinas=listOf(0f,0f,.5f,0f,.5f,1f,0f,1f),texto=""),h.copy(esquinas=listOf(.5f,0f,1f,0f,1f,1f,.5f,1f),texto="")));cambiar(p.copy(hojas=l),pag) }
+                        "Libro"->{
+                            val mitades=runCatching{h.dividirLibro()}.getOrNull()
+                            if(mitades==null)error="Revisa el encuadre antes de dividir la hoja."
+                            else cambiar(p.copy(hojas=p.hojas.take(pag)+mitades+p.hojas.drop(pag+1)),pag)
+                        }
                         "Nombre"->pedir("Nombre del documento",p.nombre){cambiar(p.copy(nombre=it),pag)}
                         "Carpeta"->pedir("Carpeta o asignatura",p.carpeta){cambiar(p.copy(carpeta=it),pag)}
                         "Favorito"->cambiar(p.copy(estrella=!p.estrella),pag)
@@ -338,9 +512,18 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
                         }
                         "Corregir PDF"->pedir("Fragmento completo (fuente estándar)",""){antes->
                             pedir("Sustituir por texto de igual o menor ancho",antes){nuevo->
-                                val v=h.copy(cambio=antes to nuevo,texto="",cajas=emptyList())
+                                val v=h.corregir(antes,nuevo)
                                 ejecutar("Verificando"){withContext(Dispatchers.IO){archivo.editar(v)}
                                     guardar(p.copy(hojas=p.hojas.toMutableList().apply{set(pag,v)}),pag)}
+                            }
+                        }
+                        "Editar texto"->pedir("Editar texto de la página",h.capas.single().datos){valor->
+                            ejecutar("Guardando"){
+                                val paginas=withContext(Dispatchers.Default){hojasTexto(valor,301-p.hojas.size)}
+                                val nuevas=paginas.mapIndexed{i,parte->
+                                    if(i==0)h.copy(capas=listOf(h.capas.single().copy(datos=parte.capas.single().datos)),texto="",cajas=emptyList()) else parte
+                                }
+                                guardar(p.copy(hojas=p.hojas.take(pag)+nuevas+p.hojas.drop(pag+1)),pag)
                             }
                         }
                         "Texto extraído"->ejecutar("Extrayendo"){
@@ -352,8 +535,15 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
                     }
                 }
             }
-            if(panel=="OCR")AlertDialog(onDismissRequest=::volver,title={Text("Reconocer texto")},text={
-                Column{listOf("spa" to "Español","eng" to "Inglés","spa+eng" to "Ambos idiomas").forEach{(lang,label)->
+            if(panel=="OCR" && nombrar!=p.id)AlertDialog(onDismissRequest=::volver,title={Text("Reconocer texto")},text={
+                Column{
+                    var reemplazarTexto by rememberSaveable(p.id){mutableStateOf(false)}
+                    Text("Se omitirán las páginas con zonas ocultas.")
+                    if(p.hojas.any{it.texto.isNotBlank()})Row(verticalAlignment=Alignment.CenterVertically){
+                        Checkbox(reemplazarTexto,{reemplazarTexto=it})
+                        Text("Reemplazar texto reconocido o editado")
+                    }
+                    listOf("spa" to "Español","eng" to "Inglés","spa+eng" to "Ambos idiomas").forEach{(lang,label)->
                     TextButton(onClick={
                         panel=""
                         ejecutar("OCR"){
@@ -362,12 +552,14 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
                                 estado="OCR · "+(i+1)+" de "+hojas.size
                                 val texto=withContext(Dispatchers.IO){
                                     val actual=hojas[i]
-                                    if(actual.directa() && archivo.extraer(actual).isNotBlank())actual
-                                    else archivo.ocr(actual,lang)
+                                    if(actual.capas.any{it.modo=="Ocultar"} || (!reemplazarTexto && actual.texto.isNotBlank()))actual
+                                    else if(actual.directa() && archivo.extraer(actual).isNotBlank())actual
+                                    else archivo.ocr(actual,lang).takeIf{it.texto.isNotBlank()} ?: actual
                                 }
                                 hojas[i]=texto
                             }
-                            guardar(p.copy(hojas=hojas),pag)
+                            if(hojas!=p.hojas)guardar(p.copy(hojas=hojas),pag)
+                            else scope.launch{aviso.showSnackbar("No se encontró texto nuevo.")}
                         }
                     }){Text(label)}
                 }}
@@ -375,23 +567,76 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
         }
         SnackbarHost(aviso,Modifier.align(Alignment.BottomCenter))
     }
-    if(panel=="clave")Entrada("Contraseña del PDF","",true,{panel="";pendiente=arrayListOf()}){panel="";importar(pendiente,it)}
+    abierto?.takeIf{it.id==nombrar && estado.isEmpty()}?.let{p->
+        NombreInicial(p,accion=="Escanear",alGuardar={nombre,otra->
+            ejecutar("Guardando"){
+                val v=p.copy(nombre=nombreProyecto(nombre))
+                if(v.nombre!=p.nombre)withContext(Dispatchers.IO){archivo.guardar(v,p)}
+                abierto=v
+                lista=listOf(v)+lista.filterNot{it.id==v.id}
+                nombrar=""
+                if(otra)escanear()
+            }
+        },alCerrar={nombrar=""})
+    }
+    compartir?.let{p->
+        AlertDialog(onDismissRequest={compartir=null},title={Text("Compartir PDF")},text={
+            Text("Se compartirá una copia de «${p.nombre}» sin contraseña. El proyecto editable seguirá en tu biblioteca. Se omiten los enlaces y adjuntos del PDF."+
+                if(p.hojas.any{h->h.capas.any{it.modo=="Ocultar"}})" Revisa antes las zonas ocultas." else "")
+        },confirmButton={TextButton(onClick={
+            compartir=null
+            ejecutar("Preparando PDF"){
+                val job=currentCoroutineContext()
+                val copia=withContext(Dispatchers.IO){
+                    val dir=File(ctx.cacheDir,"copias-editor/"+uid())
+                    check(dir.mkdirs())
+                    try{
+                        val nombre=p.nombre.replace(Regex("[^a-zA-Z0-9 áéíóúñÁÉÍÓÚÑ_-]"),"_").take(90).ifBlank{"Documento"}
+                        File(dir,"$nombre.pdf").also{f->
+                            f.outputStream().buffered().use{out->archivo.exportar(p.hojas,Salida(),out){job.ensureActive()}}
+                        }
+                    }catch(e:Exception){dir.deleteRecursively();throw e}
+                }
+                try{
+                val uri=FileProvider.getUriForFile(ctx,ctx.packageName+".documentos",copia)
+                val enviar=Intent(Intent.ACTION_SEND).apply{
+                    type="application/pdf"
+                    putExtra(Intent.EXTRA_STREAM,uri)
+                    clipData=android.content.ClipData.newRawUri("PDF",uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                ctx.startActivity(Intent.createChooser(enviar,"Compartir copia"))
+                }catch(e:Exception){
+                    copia.delete()
+                    copia.parentFile?.delete()
+                    throw e
+                }
+            }
+        }){Text("Compartir")}},dismissButton={TextButton(onClick={compartir=null}){Text("Cancelar")}})
+    }
+    if(panel=="clave")Entrada("Contraseña del PDF","",true,{panel=if(accion=="Unir PDF")"union" else "";pendiente=arrayListOf()}){panel=if(accion=="Unir PDF")"union" else "";importar(if(accion=="Unir PDF")orden else pendiente,it)}
     pregunta?.let{q->Entrada(q.titulo,q.inicial,false,{pregunta=null}){pregunta=null;q.aceptar(it)}}
     if(error!="")AlertDialog(onDismissRequest={error=""},text={Text(error)},confirmButton={TextButton(onClick={error=""}){Text("Cerrar")}})
     if(estado=="Guardando" && !progreso) {
         Box(Modifier.fillMaxSize().pointerInput(Unit){awaitPointerEventScope{while(true)awaitPointerEvent().changes.forEach{it.consume()}}})
     }
     if(estado!="" && progreso)AlertDialog(onDismissRequest={},text={Column{Text(estado);LinearProgressIndicator(Modifier.fillMaxWidth())}},
-        confirmButton={if(estado.startsWith("OCR") || estado.startsWith("Exportando"))TextButton(onClick={tarea?.cancel()}){Text("Cancelar")}})
+        confirmButton={if(estado.startsWith("OCR") || estado.startsWith("Exportando") || estado=="Preparando PDF")TextButton(onClick={tarea?.cancel()}){Text("Cancelar")}})
 }
 
 @Composable internal fun Entrada(titulo:String,inicial:String,clave:Boolean=false,cerrar:()->Unit,aceptar:(String)->Unit){
     var v by remember(titulo,inicial){mutableStateOf(inicial)}
     val borrar=titulo.startsWith("Eliminar proyecto")
+    val nombre=titulo.startsWith("Nombre ")
+    val valido=when{
+        borrar || titulo.startsWith("Carpeta")->true
+        nombre->runCatching{nombreProyecto(v)}.isSuccess
+        else->v.isNotBlank()
+    }
     AlertDialog(onDismissRequest=cerrar,title={Text(titulo)},text={
-        if(borrar)Text("Esta acción no se puede deshacer. Las copias exportadas se conservan.")
-        else OutlinedTextField(v,{v=it},Modifier.fillMaxWidth(),maxLines=8,visualTransformation=if(clave)PasswordVisualTransformation() else VisualTransformation.None)
-    },confirmButton={TextButton(onClick={aceptar(v)},enabled=borrar || v.isNotBlank() || titulo.startsWith("Carpeta")){Text(if(borrar)"Eliminar" else "Aceptar")}},
+        if(borrar)Text("Se eliminará «$inicial» de la biblioteca. Esta acción no se puede deshacer. Las copias exportadas se conservan.")
+        else OutlinedTextField(v,{if(!nombre || it.length<=96)v=it},Modifier.fillMaxWidth(),singleLine=nombre,maxLines=if(nombre)1 else 8,visualTransformation=if(clave)PasswordVisualTransformation() else VisualTransformation.None)
+    },confirmButton={TextButton(onClick={aceptar(if(nombre)nombreProyecto(v) else v)},enabled=valido){Text(if(borrar)"Eliminar" else "Aceptar")}},
         dismissButton={TextButton(onClick=cerrar){Text("Cancelar")}})
 }
 

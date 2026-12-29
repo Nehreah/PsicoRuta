@@ -47,15 +47,17 @@ class EditorTest {
             archivo.guardar(proyecto)
             assertEquals(proyecto,Archivo(contexto).listar().first{it.id==id})
             assertTrue(archivo.extraer(proyecto.hojas.last()).contains("Alumno"))
+            val dos=proyecto.hojas.last().corregir("Alumno","Ana")
+            assertTrue(archivo.extraer(dos).contains("Ana"))
             assertArrayEquals(bytes.toByteArray(),archivo.leer(ruta))
             val unidos=ByteArrayOutputStream()
             archivo.exportar(proyecto.hojas,Salida(),unidos){}
             PDDocument.load(unidos.toByteArray()).use{assertEquals(2,it.numberOfPages)}
             val zip=ByteArrayOutputStream()
-            archivo.exportar(proyecto.hojas,Salida("Dividir"),zip){}
+            archivo.exportar(proyecto.hojas.reversed(),Salida("Dividir",paginas=listOf(1,0)),zip){}
             ZipInputStream(zip.toByteArray().inputStream()).use{z->
                 repeat(2){
-                    assertNotNull(z.nextEntry)
+                    assertEquals(nombreExtraido(it,1-it),z.nextEntry.name)
                     PDDocument.load(z.readBytes()).use{doc->assertEquals(1,doc.numberOfPages)}
                 }
                 assertNull(z.nextEntry)
@@ -138,4 +140,98 @@ class EditorTest {
     }
     check(aprobados==15)
 }
+    @Test fun capturaYPartes(){
+    check(muestra(4000,3000,1350)==4)
+    check(muestra(100,100,1350)==1)
+    check(runCatching{muestra(0,100,100)}.isFailure)
+    check(cortar(8,4)==listOf(0..2,3..7))
+    check(cortar(2,2)==listOf(0..0,1..1))
+    check(runCatching{cortar(1,1)}.isFailure)
+    check(runCatching{cortar(8,9)}.isFailure)
+    check(seleccionPaginas("5,1,3-4,3",5)==listOf(4,0,2,3))
+    val orden=seleccionPaginas("8,2,5",8).moverArchivo(2,1)
+    check(orden==listOf(7,4,1))
+    check(orden.mapIndexed(::nombreExtraido)==listOf("001_pagina_008.pdf","002_pagina_005.pdf","003_pagina_002.pdf"))
+    check(seleccionPaginas("3,1,3,2",3)==listOf(2,0,1))
+    check(seleccionPaginas("",5).isEmpty())
+    check(listOf("a.pdf","b.jpg","c.pdf").moverArchivo(2,0)==listOf("c.pdf","a.pdf","b.jpg"))
+    val cambios=Hoja("pdf","pdf").corregir("primero","uno").corregir("uno","1")
+    check(cambios.previos==listOf("primero" to "uno") && cambios.cambio==("uno" to "1"))
+    val borrador=Proyecto(hojas=listOf(cambios))
+    check(leerProyecto(borrador.id,borrador.json())==borrador)
+    check("Árbol, Ñandú, año, ü, ¿Qué? € … ≤".all{it.admitidoEnPdf()})
+    check(!'漢'.admitidoEnPdf())
+    check(seleccionPaginas("300, 1-299",300)==listOf(299)+(0..298))
+    check(runCatching{indices("1-300,1",300)}.isFailure)
+    val textoImportado=hojaDeTexto("Clase de matemáticas")
+    val conCambios=Proyecto(hojas=listOf(textoImportado.copy(capas=hojaDeTexto("Apuntes").capas)))
+    val reabierto=leerProyecto(conCambios.id,conCambios.json()).hojas.single()
+    check(reabierto.textoBase=="Clase de matemáticas" && reabierto.capas.single().datos=="Apuntes")
+    val fuenteA="original/archivo"
+    val proy=Proyecto(id="original",nombre="Clase",hojas=listOf(Hoja(fuenteA,"pdf",1),Hoja(fuenteA,"pdf",0,
+        capas=listOf(Capa("Imagen","original/imagen",listOf(.1f,.1f)),Capa("Texto","Título",listOf(.3f,.2f))))),ultima=1)
+    var veces=0
+    val duplicado=proy.clonar("copia","  Mis apuntes  "){veces++;"copia/"+it.substringAfter("/")}
+    check(veces==2 && duplicado.ultima==1 && duplicado.nombre=="Mis apuntes")
+    check(duplicado.hojas.map{it.pagina}==listOf(1,0) && duplicado.hojas.all{it.origen=="copia/archivo"})
+    check(duplicado.hojas.last().capas.first().datos=="copia/imagen")
+    check(duplicado.hojas.last().capas.last().datos=="Título" && proy.hojas.first().origen==fuenteA)
+    check(leerProyecto("copia",duplicado.json())==duplicado)
+    check(nombreDisponible("Clase",listOf(proy))=="Clase (2)")
+    check(runCatching{nombreProyecto("   ")}.isFailure)
+    val menos=proy.copy(hojas=proy.hojas.take(1))
+    check(menos.versionDeRespaldo(proy)===menos)
+    val conZona=proy.copy(hojas=proy.hojas.map{it.copy(capas=listOf(Capa("Ocultar","",listOf(.1f,.1f,.5f,.5f))))})
+    check(conZona.versionDeRespaldo(proy)===conZona)
+    check(proy.versionDeRespaldo(menos)===menos)
+    check(cargarEstado(proy.id){if(it=="estado")byteArrayOf() else conZona.respaldo(conZona.json())}.first==conZona)
+    val guardado=proy.respaldo()
+    check(cargarEstado(proy.id){if(it=="estado")proy.json() else error("innecesario")}==Pair(proy,false))
+    check(cargarEstado(proy.id){if(it=="estado")byteArrayOf(1,2) else guardado}==Pair(proy,true))
+    check(runCatching{cargarEstado(proy.id){byteArrayOf()}}.isFailure)
+    check(leerProyecto(proy.id,proy.copy(ultima=77).json()).ultima==1)
+    check(runCatching{Capa("Ocultar","",listOf(.2f,.3f)).validar()}.isFailure)
+    check(runCatching{Capa("Texto","",listOf(Float.NaN,.2f)).validar()}.isFailure)
+    check(nombreDisponible("A\nB",emptyList())=="A B")
+    val libro=Hoja(esquinas=listOf(.1f,.1f,.9f,.1f,.9f,.9f,.1f,.9f),texto="texto",cajas=marco)
+    for(g in listOf(0,90,180,270)){
+        val par=libro.copy(giro=g).dividirLibro()
+        check(par.size==2 && par.all{it.texto.isEmpty() && it.cajas.isEmpty() && it.giro==g})
+        val eje=if(g%180==0)0 else 1
+        val centros=par.map{it.esquinas.chunked(2).map{v->v[eje]}.average()}
+        check((centros[0]<centros[1])==(g==0 || g==270))
+        check(par.flatMap{it.esquinas}.all{it in .1f.. .9f})
+    }
+    val trabajo=Trabajo("ejemplo",Salida(formato="Dividir",paginas=listOf(7,1,4)),arrayListOf(7,1,4))
+    val bytesTrabajo=java.io.ByteArrayOutputStream()
+    java.io.ObjectOutputStream(bytesTrabajo).use{it.writeObject(trabajo)}
+    check(java.io.ObjectInputStream(bytesTrabajo.toByteArray().inputStream()).use{it.readObject()}==trabajo)
+    for(total in 2..300) for(desde in 2..total){
+        val partes=cortar(total,desde)
+        check(partes.first().first==0 && partes.first().last==desde-2 &&
+              partes.last().first==desde-1 && partes.last().last==total-1)
+    }
+    }
+    @Test fun tomarFotoYDividir(){
+        val archivo=Archivo(contexto)
+        PDFBoxResourceLoader.init(contexto)
+        val b=android.graphics.Bitmap.createBitmap(800,1200,android.graphics.Bitmap.Config.ARGB_8888)
+        val datos=ByteArrayOutputStream()
+        assertTrue(b.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,datos))
+        val foto=java.io.File.createTempFile("toma",".jpg",contexto.cacheDir)
+        try{
+            foto.writeBytes(datos.toByteArray())
+            abrirToma(foto,500).recycle()
+            decodificar(foto.readBytes(),96).recycle()
+            val zip=ByteArrayOutputStream()
+            archivo.exportar(List(5){Hoja()},Salida("Corte",calidad=45,corte=4),zip){}
+            ZipInputStream(zip.toByteArray().inputStream()).use{z->
+                for(cantidad in listOf(3,2)){
+                    assertEquals(if(cantidad==3)"paginas_1-3.pdf" else "paginas_4-5.pdf",z.nextEntry.name)
+                    PDDocument.load(z.readBytes()).use{d->assertEquals(cantidad,d.numberOfPages)}
+                }
+                assertNull(z.nextEntry)
+            }
+        }finally{foto.delete();b.recycle()}
+    }
 }

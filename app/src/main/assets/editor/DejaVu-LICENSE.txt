@@ -76,3 +76,6 @@ License: GPL-2+
  On Debian systems, the full text of the GNU General Public
  License version 2 can be found in the file
  /usr/share/common-licenses/GPL-2'.
+
+Editor Local Sans · subconjunto latino de DejaVu Sans modificado para el editor.
+Se redujeron las tablas tipográficas y se conservan los avisos de licencia originales.

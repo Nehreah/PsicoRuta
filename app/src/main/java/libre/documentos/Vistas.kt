@@ -40,8 +40,8 @@ import kotlinx.coroutines.*
         accion()
     }
 }
-@Composable internal fun Portada(lista:List<Proyecto>,privado:Boolean,volver:()->Unit,abrir:(Proyecto)->Unit,hacer:(String)->Unit,borrar:(Proyecto)->Unit){
-    var ver by rememberSaveable{mutableStateOf(false)}
+@Composable internal fun Portada(lista:List<Proyecto>,privado:Boolean,ver:Boolean,biblioteca:(Boolean)->Unit,
+    volver:()->Unit,abrir:(Proyecto)->Unit,hacer:(String)->Unit,gestionar:(Proyecto,String)->Unit){
     var buscar by remember{mutableStateOf("")}
     var todas by rememberSaveable{mutableStateOf(false)}
     val scheme=MaterialTheme.colorScheme
@@ -51,13 +51,14 @@ import kotlinx.coroutines.*
             !ver && privado->emptyList()
             !ver->lista.take(3)
             else->lista.filter{p->(!favoritos || p.estrella) && (buscar.isBlank() || p.nombre.contains(buscar,true) ||
-                p.carpeta.contains(buscar,true) || (!privado && p.hojas.any{it.texto.contains(buscar,true)}))}
+                p.carpeta.contains(buscar,true) || (!privado && p.hojas.any{h->h.capas.none{it.modo=="Ocultar"} &&
+                    (h.texto.contains(buscar,true) || h.capas.any{it.modo=="Texto" && it.datos.contains(buscar,true)})}))}
         }
     }
-    androidx.activity.compose.BackHandler(enabled=ver){ver=false}
+    androidx.activity.compose.BackHandler(enabled=ver){biblioteca(false)}
     Column(Modifier.fillMaxSize().widthIn(max=760.dp)){
-        Cabecera(if(ver)"Mis documentos" else "Documentos",{if(ver)ver=false else volver()}){
-            if(!ver)IconButton(onClick={ver=true}){Dibujo("Buscar")}
+        Cabecera(if(ver)"Mi biblioteca" else "Documentos",{if(ver)biblioteca(false) else volver()}){
+            if(!ver)TextButton(onClick={biblioteca(true)}){Text("Mi biblioteca")}
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             if(!ver){
@@ -69,7 +70,7 @@ import kotlinx.coroutines.*
                             }
                             Column(Modifier.weight(1f)){
                                 Text("Escanear",style=MaterialTheme.typography.titleLarge)
-                                Text("Capturar una hoja con la cámara",style=MaterialTheme.typography.bodySmall)
+                                Text("Una o varias hojas en un proyecto",style=MaterialTheme.typography.bodySmall)
                             }
                             Dibujo("Siguiente")
                         }
@@ -85,6 +86,10 @@ import kotlinx.coroutines.*
                             }
                         }
                     }
+                }
+                item{
+                    Text("PDF, imágenes, TXT y Word (.docx). De Word se importa el texto editable, sin imágenes ni diseño original.",
+                        style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant)
                 }
                 item{
                     Row(verticalAlignment=Alignment.CenterVertically){
@@ -114,17 +119,18 @@ import kotlinx.coroutines.*
                 item{
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Text(if(privado)"Biblioteca privada" else "Recientes",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                        TextButton(onClick={ver=true}){Text(if(privado)"Abrir" else "Ver todos")}
+                        TextButton(onClick={biblioteca(true)}){Text(if(privado)"Abrir" else "Ver todos")}
                     }
                 }
             }else item{
                 OutlinedTextField(buscar,{buscar=it},Modifier.fillMaxWidth(),singleLine=true,label={Text(if(privado)"Nombre o carpeta" else "Nombre, carpeta o texto reconocido")})
+                Text("Los cambios se guardan en este dispositivo. Toca un proyecto para continuar o abre su menú para compartirlo.",style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant,modifier=Modifier.padding(top=8.dp))
                 FilterChip(selected=favoritos,onClick={favoritos=!favoritos},label={Text("Favoritos")})
             }
             if(items.isEmpty())item{
                 Text(when{
-                    lista.isEmpty()->"Aquí aparecerán tus documentos guardados."
-                    !ver && privado->"Abre la biblioteca para consultar los borradores."
+                    lista.isEmpty()->"Tus proyectos se guardarán aquí automáticamente."
+                    !ver && privado->"Abre la biblioteca para consultar tus proyectos."
                     else->"Sin coincidencias"
                 },style=MaterialTheme.typography.bodyMedium,color=scheme.onSurfaceVariant)
             }
@@ -135,14 +141,18 @@ import kotlinx.coroutines.*
                         Dibujo("Carpeta")
                         Column{
                             Text((if(p.estrella)"★  " else "")+p.nombre,style=MaterialTheme.typography.titleSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
-                            Text(listOf("${p.hojas.size} pág.",p.carpeta).filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant)
+                            Text(listOf("${p.hojas.size} pág.",if(p.hojas.size>1)"Continuar en ${p.ultima+1}" else "",p.carpeta).filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=scheme.onSurfaceVariant)
                         }
                     }
                     Box{
                         IconButton(onClick={menu=true}){Dibujo("Más")}
                         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-                            DropdownMenuItem(text={Text("Abrir")},onClick={menu=false;abrir(p)})
-                            DropdownMenuItem(text={Text("Eliminar",color=scheme.error)},onClick={menu=false;borrar(p)})
+                            DropdownMenuItem(text={Text("Continuar editando")},onClick={menu=false;abrir(p)})
+                            listOf("Compartir PDF","Exportar copia","Renombrar","Duplicar","Carpeta",
+                                if(p.estrella)"Quitar de favoritos" else "Añadir a favoritos").forEach{a->
+                                DropdownMenuItem(text={Text(a)},onClick={menu=false;gestionar(p,a)})
+                            }
+                            DropdownMenuItem(text={Text("Eliminar",color=scheme.error)},onClick={menu=false;gestionar(p,"Eliminar")})
                         }
                     }
                 }
@@ -161,9 +171,9 @@ import kotlinx.coroutines.*
         }
     }
 }
-private val miniaturas=Dispatchers.IO.limitedParallelism(1)
+internal val miniaturas=Dispatchers.IO.limitedParallelism(1)
 @Composable internal fun Organizar(archivo:Archivo,p:Proyecto,n:Int,volver:()->Unit,ver:(Int)->Unit,cambiar:(Proyecto,Int)->Unit,agregar:()->Unit){
-    var rango by remember{mutableStateOf("")}
+    var rango by rememberSaveable(p.id){mutableStateOf("")}
     val orden=runCatching{indices(rango,p.hojas.size)}.getOrNull()
     Column{
         Cabecera("Páginas",volver){TextButton(onClick=agregar){Text("+ Archivo")}}
@@ -202,12 +212,16 @@ private val miniaturas=Dispatchers.IO.limitedParallelism(1)
         }
     }
 }
-@Composable internal fun Exportar(p:Proyecto,inicial:String,volver:()->Unit,enviar:(Salida,List<Int>)->Unit){
-    var formato by remember{mutableStateOf(when(inicial){"Comprimir","Dividir"->inicial;"Convertir"->"PNG";else->"PDF"})}
-    var papel by remember{mutableStateOf("Original")}
-    var num by remember{mutableStateOf(false)}
-    var calidad by remember{mutableFloatStateOf(if(inicial=="Comprimir")52f else 86f)}
-    var rango by remember{mutableStateOf("")}
+@Composable internal fun Exportar(archivo:Archivo,p:Proyecto,inicial:String,volver:()->Unit,enviar:(Salida,List<Int>)->Unit){
+    var formato by rememberSaveable(p.id){mutableStateOf(when(inicial){"Comprimir","Dividir"->inicial;"Convertir"->"PNG";else->"PDF"})}
+    if(formato=="Dividir"){
+        Division(archivo,p,{if(inicial=="Dividir")volver() else formato="PDF"},enviar)
+        return
+    }
+    var papel by rememberSaveable(p.id){mutableStateOf("Original")}
+    var num by rememberSaveable(p.id){mutableStateOf(false)}
+    var calidad by rememberSaveable(p.id){mutableFloatStateOf(if(inicial=="Comprimir")52f else 86f)}
+    var rango by rememberSaveable(p.id){mutableStateOf("")}
     val r=runCatching{indices(rango,p.hojas.size)}.getOrNull()
     Column(Modifier.verticalScroll(rememberScrollState())){
         Cabecera("Exportar copia",volver)
@@ -233,10 +247,27 @@ private val miniaturas=Dispatchers.IO.limitedParallelism(1)
                 else->""
             }
             if(detalle.isNotEmpty())Text(detalle,style=MaterialTheme.typography.bodySmall)
-            if(formato in listOf("PDF","PDF plano","Comprimir","Dividir"))Text("Las páginas con capas, recortes, filtros, OCR, numeración o cambio de papel se convierten en imagen. La búsqueda añadida es aproximada. PDF plano descarta el texto y los formularios. Las firmas digitales no se conservan.",style=MaterialTheme.typography.bodySmall)
+            if(formato in listOf("PDF","PDF plano","Comprimir","Dividir"))Text("Las páginas con capas, recortes, filtros, OCR, numeración o cambio de papel se convierten en imagen. La búsqueda añadida es aproximada. PDF plano descarta el texto y los formularios. Se omiten las firmas digitales, los enlaces y los adjuntos.",style=MaterialTheme.typography.bodySmall)
             if(p.protegido)Text("La copia se guardará sin contraseña.",color=MaterialTheme.colorScheme.error)
             if(p.hojas.any{h->h.capas.any{it.modo=="Ocultar"}})Text("Revisa las zonas cubiertas. No se certifica la anonimización.",color=MaterialTheme.colorScheme.error)
             Button(onClick={r?.let{enviar(Salida(formato,calidad.toInt(),papel,num),it)}},enabled=r!=null,modifier=Modifier.fillMaxWidth()){Text(if(r==null)"Revisa el rango" else "Guardar copia · ${r.size} pág.")}
         }
     }
+}
+
+@Composable internal fun NombreInicial(p:Proyecto,escaneo:Boolean,alGuardar:(String,Boolean)->Unit,alCerrar:()->Unit){
+    var nombre by rememberSaveable(p.id){mutableStateOf(p.nombre)}
+    val valido=runCatching{nombreProyecto(nombre)}.isSuccess
+    AlertDialog(onDismissRequest=alCerrar,title={Text("Nombre del proyecto")},text={
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            OutlinedTextField(nombre,{if(it.length<=96)nombre=it},label={Text("Nombre")},singleLine=true,
+                modifier=Modifier.fillMaxWidth(),isError=!valido)
+            Text("Guardado en Mi biblioteca. Los cambios se guardan automáticamente en este dispositivo.",
+                style=MaterialTheme.typography.bodyMedium)
+            if(escaneo)OutlinedButton(onClick={alGuardar(nombre,true)},enabled=valido,modifier=Modifier.fillMaxWidth()){
+                Text("Guardar y escanear otra hoja")
+            }
+        }
+    },confirmButton={Button(onClick={alGuardar(nombre,false)},enabled=valido){Text("Continuar")}},
+        dismissButton={TextButton(onClick=alCerrar){Text("Usar nombre inicial")}})
 }

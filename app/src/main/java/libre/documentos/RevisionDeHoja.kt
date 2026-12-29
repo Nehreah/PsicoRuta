@@ -22,7 +22,7 @@ import kotlin.math.*
 
 @Composable
 internal fun RevisionDeHoja(
-    archivo:File, disponible:Boolean, cancelar:()->Unit, repetir:()->Unit,
+    archivo:File, disponible:Boolean, reducida:Boolean, galeria:()->Unit, cancelar:()->Unit, repetir:()->Unit,
     confirmar:(List<Float>,Boolean)->Unit
 ){
     var original by remember{mutableStateOf<Bitmap?>(null)}
@@ -30,24 +30,36 @@ internal fun RevisionDeHoja(
     var puntos by rememberSaveable{mutableStateOf(floatArrayOf())}
     var auto by rememberSaveable{mutableStateOf(true)}
     var previa by rememberSaveable{mutableStateOf(false)}
-    var fallo by remember{mutableStateOf(false)}
+    var fallo by remember{mutableStateOf("")}
+    var intento by remember{mutableIntStateOf(0)}
+    var buscando by remember{mutableStateOf(true)}
     var corregida by remember{mutableStateOf<Bitmap?>(null)}
     var errorVista by remember{mutableStateOf(false)}
     var seleccion by rememberSaveable{mutableIntStateOf(0)}
     var arrastre by remember{mutableIntStateOf(-1)}
     BackHandler(enabled=disponible){if(previa)previa=false else cancelar()}
-    LaunchedEffect(archivo){
-        try{
-            val (b,a)=withContext(Dispatchers.IO){
-                require(archivo.length() in 1L..33554432L)
-                val imagen=decodificar(archivo.readBytes(),1350)
-                imagen to detectarFoto(imagen)
-            }
-            encontrado=a
-            if(puntos.size!=8)puntos=(a ?: marco).toFloatArray()
-            original=b
+    LaunchedEffect(archivo,intento){
+        fallo=""
+        buscando=true
+        val imagen=try{
+            withContext(Dispatchers.IO){abrirToma(archivo,1350)}
         }catch(e:CancellationException){throw e}
-        catch(_:Exception){fallo=true}
+        catch(e:Exception){
+            registrarFallo("Lectura",e)
+            fallo=(e as? IllegalArgumentException)?.message?.takeIf{it.isNotBlank()} ?: "No se pudo acceder a la captura. Reintenta o elige otra imagen."
+            return@LaunchedEffect
+        }
+        val restaurado=puntos.size==8
+        if(!restaurado)puntos=marco.toFloatArray()
+        original=imagen
+        val inicial=puntos
+        try{
+            val resultado=withContext(Dispatchers.Default){detectarFoto(imagen)}
+            encontrado=resultado
+            if(resultado!=null && !restaurado && puntos===inicial && !previa && arrastre<0)puntos=resultado.toFloatArray()
+        }catch(e:CancellationException){throw e}
+        catch(e:Exception){registrarFallo("Detección",e)}
+        finally{buscando=false}
     }
     val valido=marcoValido(puntos.toList())
     LaunchedEffect(previa,auto,original){
@@ -71,12 +83,16 @@ internal fun RevisionDeHoja(
     }
     val foto=original
     Column(Modifier.fillMaxSize()){
-        Cabecera(if(previa)"Vista previa" else "Encuadrar hoja",{if(previa)previa=false else cancelar()}){
+        Cabecera(if(previa)"Vista previa" else "Encuadrar hoja",{if(disponible){if(previa)previa=false else cancelar()}}){
             TextButton(onClick=repetir,enabled=disponible){Text("Repetir")}
         }
         if(foto==null){
             Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
-                if(fallo)Text("Captura no disponible. Repite la foto.")else CircularProgressIndicator()
+                if(fallo.isNotBlank())Column(Modifier.padding(24.dp)){
+                    Text(fallo)
+                    Button(onClick={intento++}){Text("Reintentar lectura")}
+                    OutlinedButton(onClick=galeria,enabled=disponible){Text("Elegir imagen")}
+                }else CircularProgressIndicator()
             }
             return@Column
         }
@@ -147,8 +163,10 @@ internal fun RevisionDeHoja(
         }
         val compacto=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp<540
         Column(Modifier.fillMaxWidth().heightIn(max=if(compacto)138.dp else 268.dp).verticalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=6.dp)){
+            if(reducida || archivo.length()>33554432L)Text(if(reducida)"La cámara solo devolvió una miniatura. Repite la toma para mejorar la calidad." else "Se guardará una copia optimizada por tamaño.",style=MaterialTheme.typography.bodySmall)
             if(!previa){
                 Text(when{
+                    buscando->"Buscando bordes. Puedes ajustar las esquinas."
                     !valido->"Evita que los lados se crucen y amplía el área."
                     encontrado==null->"Sin bordes seguros. Arrastra las cuatro esquinas."
                     else->"Ajusta las esquinas arrastrando los puntos."
@@ -171,7 +189,7 @@ internal fun RevisionDeHoja(
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 OutlinedButton(onClick={previa=!previa},enabled=previa || valido,modifier=Modifier.weight(1f)){Text(if(previa)"Ajustar" else "Vista previa")}
-                Button(onClick={confirmar(puntos.toList(),auto)},enabled=disponible && valido && (!previa || corregida!=null),modifier=Modifier.weight(1.25f)){Text("Confirmar hoja")}
+                Button(onClick={confirmar(puntos.toList(),auto)},enabled=disponible && !buscando && valido && (!previa || corregida!=null),modifier=Modifier.weight(1.25f)){Text("Confirmar hoja")}
             }
         }
     }

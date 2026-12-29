@@ -10,15 +10,18 @@ internal fun Archivo.ocr(h:Hoja,idioma:String):Hoja{
     val dir=File(raiz,"tessdata").apply{mkdirs()}
     idioma.split("+").forEach{lang->
         val f=File(dir,"$lang.traineddata")
-        if(!f.exists()){
-            val tmp=File(dir,"$lang.tmp")
-            ctx.assets.open("tessdata/"+f.name).use{a->tmp.outputStream().use{a.copyTo(it)}}
-            check(tmp.renameTo(f))
+        if(!f.isFile || f.length()==0L){
+            val tmp=File.createTempFile(lang,".tmp",dir)
+            try{
+                ctx.assets.open("tessdata/"+f.name).use{a->tmp.outputStream().use{a.copyTo(it)}}
+                check(tmp.length()>0 && tmp.renameTo(f))
+            }finally{tmp.delete()}
         }
     }
-    val api=com.googlecode.tesseract.android.TessBaseAPI()
     val b=imagen(h.copy(capas=emptyList()),2000)
     try{
+        val api=com.googlecode.tesseract.android.TessBaseAPI()
+        try{
         check(api.init(raiz.absolutePath+"/",idioma))
         api.setImage(b)
         val plano=api.getUTF8Text().orEmpty().trim()
@@ -42,5 +45,6 @@ internal fun Archivo.ocr(h:Hoja,idioma:String):Hoja{
             }while(iterador.next(nivel))
         }finally{iterador.delete()}
         return h.copy(texto=palabras.toString().ifBlank{plano},cajas=cajas)
-    }finally{api.recycle();b.recycle()}
+        }finally{api.recycle()}
+    }finally{b.recycle()}
 }

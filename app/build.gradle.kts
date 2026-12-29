@@ -27,6 +27,15 @@ android {
         targetSdk = 37
         versionCode = 12
         versionName = "Brisa"
+        // Por defecto solo ARM (teléfonos y tablets); se excluyen x86/x86_64 de emuladores.
+        // Opcional: -PpsicoRutaAbi=arm64-v8a o -PpsicoRutaAbi=arm64-v8a,armeabi-v7a.
+        val abis = providers.gradleProperty("psicoRutaAbi").orNull
+            ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+            ?: listOf("arm64-v8a", "armeabi-v7a")
+        require(abis.isNotEmpty() && abis.all { it in setOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86") }) {
+            "Arquitectura Android no admitida: ${abis.joinToString(",")}"
+        }
+        ndk { abiFilters.addAll(abis) }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

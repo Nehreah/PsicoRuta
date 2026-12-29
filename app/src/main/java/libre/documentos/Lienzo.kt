@@ -46,7 +46,7 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
         catch(_:Exception){fallo=true}
     }
     fun agregar(a:List<Float>){
-        if(modo=="Ocultar" && (abs(a[0]-a[2])<.003f || abs(a[1]-a[3])<.003f)){
+        if(modo=="Ocultar" && (a.size<4 || abs(a[0]-a[2])<.003f || abs(a[1]-a[3])<.003f)){
             aviso="Marca un área más amplia.";return
         }
         seleccion=h.capas.size
@@ -91,7 +91,10 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
         }
     }
     Column(Modifier.fillMaxSize()){
-        Cabecera(p.nombre,volver){Button(onClick={hacer("Exportar")},enabled=modo.isEmpty()){Text("Exportar")}}
+        Cabecera(p.nombre,volver){
+            IconButton(onClick={hacer("Escanear")},enabled=modo.isEmpty() && p.hojas.size<300,
+                modifier=Modifier.semantics{contentDescription="Escanear otra hoja en este proyecto"}){Dibujo("Escanear")}
+            Button(onClick={hacer("Exportar")},enabled=modo.isEmpty()){Text("Exportar")}}
         Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
             IconButton(onClick={hacer("Deshacer")},enabled=puedeDeshacer){Dibujo("Deshacer")}
             IconButton(onClick={ir(n-1)},enabled=n>0){Dibujo("Anterior")}
@@ -125,7 +128,7 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
                                     val y=(pos.y/size.height).coerceIn(0f,1f)
                                     if(recorte)k=(0..3).minBy{hypot(esquinas[2*it]-x,esquinas[2*it+1]-y)}
                                     else puntos=listOf(x,y)
-                                },onDragEnd={
+                                },onDragCancel={puntos=emptyList()},onDragEnd={
                                     if(!recorte && puntos.size>=4)agregar(puntos)
                                     puntos=emptyList()
                                 }){change,_->
@@ -133,7 +136,10 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
                                     val x=(change.position.x/size.width).coerceIn(0f,1f)
                                     val y=(change.position.y/size.height).coerceIn(0f,1f)
                                     if(recorte)esquinas=esquinas.toMutableList().apply{set(2*k,x);set(2*k+1,y)}
-                                    else puntos=(if(modo=="Tinta"||modo=="Firma")puntos else puntos.take(2))+listOf(x,y)
+                                    else if(modo=="Tinta" || modo=="Firma"){
+                                        if(puntos.size>=2 && (abs(puntos[puntos.size-2]-x)*size.width>=1f ||
+                                            abs(puntos.last()-y)*size.height>=1f))puntos=puntos+listOf(x,y)
+                                    }else if(puntos.size>=2)puntos=puntos.take(2)+listOf(x,y)
                                 }
                             }
                         }){
@@ -164,8 +170,11 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
             when(a){
                 "Aplicar"->if(marcoValido(esquinas)){modo="";modificar(h.recortar(esquinas))}else aviso="Separa las esquinas y evita que se crucen."
                 "Detectar"->b?.let{foto->scope.launch{
-                    val marcoNuevo=withContext(Dispatchers.Default){detectarFoto(foto)}
-                    if(b===foto && modo=="Recortar"){
+                    val previas=esquinas
+                    val marcoNuevo=try{withContext(Dispatchers.Default){detectarFoto(foto)}}
+                        catch(e:CancellationException){throw e}
+                        catch(_:Exception){null}
+                    if(b===foto && modo=="Recortar" && previas===esquinas){
                         if(marcoNuevo!=null)esquinas=marcoNuevo else aviso="Bordes inciertos. Ajusta las esquinas a mano."
                     }
                 }}
@@ -179,7 +188,7 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
             }
         }else{
             val opciones=when(ventana){
-                "Editar"->listOf("Texto","Imagen","Fecha","Girar","Recortar","Zoom","Corregir PDF","Formulario","Libro","Dos caras","Restaurar")
+                "Editar"->(if(h.textoBase!=null && h.capas.size==1 && h.capas.first().modo=="Texto")listOf("Editar texto") else emptyList())+listOf("Texto","Imagen","Fecha","Girar","Recortar","Zoom","Corregir PDF","Formulario","Libro","Dos caras","Restaurar")
                 "Anotar"->listOf("Tinta","Firma","Resaltar","Subrayar","Flecha","Rectángulo","Óvalo","Línea","Marca","Ocultar")
                 "Filtros"->listOf("Original","Automático","Grises","Documento","Sombras","Contraste","Aclarar","Oscurecer","Aplicar a todas")
                 "Capas"->if(capa==null)emptyList() else buildList{
@@ -190,7 +199,7 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
                     if(capa.modo!="Ocultar")addAll(listOf("Al frente","Al fondo"))
                     add("Quitar capa")
                 }
-                else->listOf("Páginas","Nueva hoja","Duplicar página","Añadir","Escanear","OCR","Texto extraído","Nombre","Carpeta","Favorito")
+                else->listOf("Páginas","Dividir","Nueva hoja","Duplicar página","Añadir","Escanear","OCR","Texto extraído","Nombre","Carpeta","Favorito")
             }
             if(ventana=="Capas"){
                 if(capa==null)Text("Añade texto, imágenes o anotaciones para crear capas.",Modifier.padding(12.dp))
@@ -225,7 +234,7 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
     if(modo=="Confirmar filtro" || modo=="Restaurar"){
         val global=modo=="Confirmar filtro"
         AlertDialog(onDismissRequest={modo=""},text={Text(if(global)"¿Aplicar el filtro ${h.filtro} a las ${p.hojas.size} páginas?" else "¿Restaurar la hoja importada? Se quitarán las capas, ajustes y el OCR de esta hoja.")},
-            confirmButton={TextButton(onClick={modo="";if(global)hacer("Filtro global")else modificar(Hoja(h.origen,h.tipo,h.pagina,campos=h.campos))}){Text("Aplicar")}},
+            confirmButton={TextButton(onClick={modo="";if(global)hacer("Filtro global")else modificar(h.textoBase?.let{hojaDeTexto(it)} ?: Hoja(h.origen,h.tipo,h.pagina,campos=h.campos))}){Text("Aplicar")}},
             dismissButton={TextButton(onClick={modo=""}){Text("Cancelar")}})
     }
     if(modo=="Cambiar texto" && capa!=null)Entrada("Editar capa",capa.datos,cerrar={modo=""}){v->

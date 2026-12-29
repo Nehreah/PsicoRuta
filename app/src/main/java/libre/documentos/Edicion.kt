@@ -34,3 +34,22 @@ internal fun Hoja.recortar(a:List<Float>):Hoja{
 }
 internal fun Hoja.conTextoNuevo(v:String)=copy(texto=v,cajas=if(v==texto)cajas else emptyList())
 internal fun validarCantidad(n:Int)=require(n in 1..300){"Se admiten entre 1 y 300 páginas"}
+
+// Dividir el encuadre original en el eje que corresponde a la vista girada.
+internal fun Hoja.dividirLibro():List<Hoja>{
+    require(capas.isEmpty())
+    val borde=esquinas.ifEmpty{listOf(0f,0f,1f,0f,1f,1f,0f,1f)}
+    require(marcoValido(borde))
+    val (a,b,c,d)=borde.chunked(2)
+    fun medio(u:List<Float>,v:List<Float>)=List(2){(u[it]+v[it])/2f}
+    val par=if(giro%180==0){
+        val superior=medio(a,b)
+        val inferior=medio(d,c)
+        listOf(a+superior+inferior+d,superior+b+c+inferior)
+    }else{
+        val izquierdo=medio(a,d)
+        val derecho=medio(b,c)
+        listOf(a+b+derecho+izquierdo,izquierdo+derecho+c+d)
+    }
+    return (if(giro==90 || giro==180)par.reversed() else par).map{recortar(it)}
+}
