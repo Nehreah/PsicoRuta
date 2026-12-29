@@ -33,3 +33,7 @@
 
 # 6. Compose runtime / UI keep rules
 -dontwarn androidx.compose.**
+
+# Adaptador local OCR y JNI
+-keep class com.googlecode.tesseract.** { *; }
+-keep class com.googlecode.leptonica.** { *; }

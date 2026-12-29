@@ -51,6 +51,15 @@
 
         <!-- Provider necesario para generar URI's seguros al compartir o abrir el PDF -->
         <provider
+            android:name="libre.documentos.ProveedorTomas"
+            android:authorities="${applicationId}.documentos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/documentos_tomas" />
+        </provider>
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"

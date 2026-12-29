@@ -1,0 +1,19 @@
+Motor local
+Tesseract4Android 4.9.0 · Apache-2.0
+Copyright 2019 Adaptech s.r.o., Robert Pösel
+https://github.com/adaptech-cz/Tesseract4Android
+https://jitpack.io/cz/adaptech/tesseract4android/tesseract4android/4.9.0/tesseract4android-4.9.0.aar
+SHA-256 bce5d6413a1a5ae3d7240033fbbc851ba3217d0a08d9769400e17a077f42cb2a
+
+Componentes del AAR
+Tesseract OCR · https://github.com/tesseract-ocr/tesseract
+Leptonica · https://github.com/DanBloomberg/leptonica
+libpng · https://www.libpng.org/pub/png/libpng.html
+libjpeg · This software is based in part on the work of the Independent JPEG Group.
+https://www.ijg.org/
+
+Modelos originales tessdata_fast 4.1.0 · Apache-2.0
+https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0
+Texto de Apache-2.0 en assets/tessdata/LICENSE
+eng.traineddata SHA-256 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
+spa.traineddata SHA-256 6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464

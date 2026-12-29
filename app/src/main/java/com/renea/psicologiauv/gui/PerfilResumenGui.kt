@@ -44,6 +44,8 @@ internal fun PerfilResumenGui(
     iconoLinea: ImageVector = IconosAcademicosGui.School,
     menuAjustes: @Composable () -> Unit = {}
 ) {
+    val documentos = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (documentos.value) libre.documentos.Documentos(privado = true) { documentos.value = false }
     val scheme = MaterialTheme.colorScheme
     val fraccion = fraccionVisual(progreso / 100f)
     val animado by animateFloatAsState(fraccion, tween(220), label = "avancePerfil")
@@ -56,6 +58,11 @@ internal fun PerfilResumenGui(
                 Text(if (codigo.isNotBlank()) "Código $codigo" else "Código no definido",
                     style = TipografiaCompacta.subtituloPantalla, color = scheme.onSurfaceVariant)
             }
+            BotonEncabezadoPerfil(
+                androidx.compose.runtime.remember { libre.documentos.simbolo("Carpeta") },
+                "Gestión documental", { documentos.value = true }
+            )
+            Spacer(Modifier.width(4.dp))
             Box {
                 BotonEncabezadoPerfil(Icons.Filled.Settings, "Configuración", onSettingsClick)
                 menuAjustes()

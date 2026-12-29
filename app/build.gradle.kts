@@ -95,6 +95,7 @@ android {
 }
 
 dependencies {
+    implementation(fileTree("libs") { include("tesseract4android-4.9.0.aar") })
     implementation(project(":core:academico"))
     implementation(project(":core:diseno"))
     implementation(libs.androidx.compose.material.icons.extended)
@@ -123,6 +124,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 
-tasks.matching { it.name == "mergeDebugAssets" || it.name == "lintAnalyzeDebug" }.configureEach {
+tasks.matching { it.name == "mergeDebugAssets" || it.name.contains("lint", ignoreCase = true) }.configureEach {
     dependsOn(prepararMapaDebug)
 }
