@@ -27,17 +27,17 @@ android {
         targetSdk = 37
         versionCode = 12
         versionName = "Brisa"
-        // Por defecto solo ARM (teléfonos y tablets); se excluyen x86/x86_64 de emuladores.
-        // Opcional: -PpsicoRutaAbi=arm64-v8a o -PpsicoRutaAbi=arm64-v8a,armeabi-v7a.
-        val abis = providers.gradleProperty("psicoRutaAbi").orNull
-            ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
-            ?: listOf("arm64-v8a", "armeabi-v7a")
-        require(abis.isNotEmpty() && abis.all { it in setOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86") }) {
-            "Arquitectura Android no admitida: ${abis.joinToString(",")}"
-        }
-        ndk { abiFilters.addAll(abis) }
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // ARM para teléfonos y tablets. Las x86/x86_64 quedan solo para pruebas en emulador.
+    // Opcional: -PpsicoRutaAbi=arm64-v8a,armeabi-v7a (release nunca incluye x86).
+    val abisArm = listOf("arm64-v8a", "armeabi-v7a")
+    val abisTodas = abisArm + listOf("x86_64", "x86")
+    val abisSolicitadas = providers.gradleProperty("psicoRutaAbi").orNull
+        ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+    require(abisSolicitadas == null || (abisSolicitadas.isNotEmpty() && abisSolicitadas.all { it in abisTodas })) {
+        "Arquitectura Android no admitida: ${abisSolicitadas?.joinToString(",")}"
     }
 
 
@@ -81,6 +81,15 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // La compilación final siempre es ARM: nunca incluye emuladores x86.
+            ndk {
+                abiFilters.addAll(
+                    abisSolicitadas
+                        ?.filter { it in abisArm }
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: abisArm
+                )
+            }
             if (tieneKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -91,6 +100,10 @@ android {
                 versionNameSuffix = "-mapa"
             }
             isMinifyEnabled = false
+            // Las pruebas sí pueden usar emuladores x86/x86_64.
+            ndk {
+                abiFilters.addAll(abisSolicitadas ?: abisTodas)
+            }
         }
     }
 
