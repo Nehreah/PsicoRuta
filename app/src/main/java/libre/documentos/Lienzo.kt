@@ -21,6 +21,7 @@ import kotlin.math.*
 @Composable
 internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshacer:Boolean,puedeRehacer:Boolean,ir:(Int)->Unit,volver:()->Unit,modificar:(Hoja)->Unit,hacer:(String)->Unit){
     val h=p.hojas[n]
+    var ajustes by androidx.compose.runtime.saveable.rememberSaveable(n,h){mutableIntStateOf(-1)}
     var modo by remember(n,h){mutableStateOf("")}
     var ventana by remember(p.id){mutableStateOf(if(inicial=="Anotar")"Anotar" else "Editar")}
     var seleccion by remember(n){mutableIntStateOf(h.capas.lastIndex)}
@@ -37,7 +38,7 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
     val scope=rememberCoroutineScope()
     val recorte=modo=="Recortar"
     androidx.activity.compose.BackHandler(enabled=modo.isNotEmpty()){modo="";puntos=emptyList()}
-    val vista=if(recorte)h.copy(giro=0,esquinas=emptyList(),capas=emptyList(),filtro="Original") else h
+    val vista=if(recorte)h.copy(giro=0,esquinas=emptyList(),capas=emptyList(),filtro="Original",acabado=Acabado()) else h
     var b by remember(vista){mutableStateOf<Bitmap?>(null)}
     var fallo by remember(vista){mutableStateOf(false)}
     LaunchedEffect(vista){
@@ -58,7 +59,10 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
         when(a){
             "Texto","Marca"->modo="Escribir $a"
             "Tinta","Firma","Subrayar","Resaltar","Ocultar","Línea","Flecha","Rectángulo","Óvalo"->{modo=a;puntos=emptyList()}
-            "Girar"->if(h.capas.isEmpty())modificar(h.copy(giro=(h.giro+90)%360,cajas=emptyList())) else modo="Aviso"
+            "Ajustes"->ajustes=if(h.filtro in perfiles)1 else 0
+            "Contorno"->ajustes=2
+            in perfiles->modificar(h.aplicarFiltro(a))
+            "Girar"->if(h.capas.isEmpty())modificar(h.copy(giro=(h.giro+90)%360,cajas=emptyList(),acabado=h.acabado.girado())) else modo="Aviso"
             "Recortar"->if(h.capas.isEmpty()){zoom=1f;esquinas=h.esquinas.ifEmpty{marco};modo=a}else modo="Aviso"
             "Original","Automático","Texto nítido","Grises","Documento","Sombras","Aclarar","Oscurecer","Contraste"->modificar(h.aplicarFiltro(a))
             "Aplicar a todas"->modo="Confirmar filtro"
@@ -188,9 +192,9 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
             }
         }else{
             val opciones=when(ventana){
-                "Editar"->(if(h.textoBase!=null && h.capas.size==1 && h.capas.first().modo=="Texto")listOf("Editar texto") else emptyList())+listOf("Texto","Imagen","Fecha","Girar","Recortar","Zoom","Corregir PDF","Formulario","Libro","Dos caras","Restaurar")
+                "Editar"->(if(h.textoBase!=null && h.capas.size==1 && h.capas.first().modo=="Texto")listOf("Editar texto") else emptyList())+listOf("Texto","Imagen","Fecha","Girar","Recortar","Contorno","Zoom","Corregir PDF","Formulario","Libro","Dos caras","Restaurar")
                 "Anotar"->listOf("Tinta","Firma","Resaltar","Subrayar","Flecha","Rectángulo","Óvalo","Línea","Marca","Ocultar")
-                "Filtros"->listOf("Original","Automático","Texto nítido","Grises","Documento","Sombras","Contraste","Aclarar","Oscurecer","Aplicar a todas")
+                "Filtros"->listOf("Ajustes","Aplicar a todas")+perfiles+listOf("Original","Automático","Texto nítido","Grises","Documento","Sombras","Contraste","Aclarar","Oscurecer")
                 "Capas"->if(capa==null)emptyList() else buildList{
                     add("Mover capa")
                     if(capa.modo in listOf("Texto","Marca"))addAll(listOf("Editar capa","Negrita","Cursiva"))
@@ -231,9 +235,13 @@ internal fun Lienzo(archivo:Archivo,p:Proyecto,n:Int,inicial:String,puedeDeshace
             }
         }
     }
+    if(ajustes>=0)PanelAcabado(h.filtro,h.acabado,inicio=ajustes,
+        leer={archivo.imagen(h.copy(filtro="Original",capas=emptyList(),acabado=Acabado()),1050)},
+        capas={bmp->archivo.dibujarCapas(bmp,h,1050)},
+        cerrar={ajustes=-1},aplicar={f,a->ajustes=-1;modificar(h.copy(filtro=f,acabado=a))})
     if(modo=="Confirmar filtro" || modo=="Restaurar"){
         val global=modo=="Confirmar filtro"
-        AlertDialog(onDismissRequest={modo=""},text={Text(if(global)"¿Aplicar el filtro ${h.filtro} a las ${p.hojas.size} páginas?" else "¿Restaurar la hoja importada? Se quitarán las capas, ajustes y el OCR de esta hoja.")},
+        AlertDialog(onDismissRequest={modo=""},text={Text(if(global)"¿Aplicar el filtro ${h.filtro}, los ajustes y el contorno a las ${p.hojas.size} páginas?" else "¿Restaurar la hoja importada? Se quitarán las capas, ajustes y el OCR de esta hoja.")},
             confirmButton={TextButton(onClick={modo="";if(global)hacer("Filtro global")else modificar(h.textoBase?.let{hojaDeTexto(it)} ?: Hoja(h.origen,h.tipo,h.pagina,campos=h.campos))}){Text("Aplicar")}},
             dismissButton={TextButton(onClick={modo=""}){Text("Cancelar")}})
     }

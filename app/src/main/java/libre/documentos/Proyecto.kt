@@ -23,7 +23,7 @@ internal data class Hoja(val origen:String="", val tipo:String="blanco", val pag
     val giro:Int=0, val filtro:String="Original", val esquinas:List<Float> = emptyList(),
     val capas:List<Capa> = emptyList(), val texto:String="", val campos:Map<String,String> = emptyMap(),
     val cambio:Pair<String,String>?=null, val cajas:List<Float> = emptyList(),
-    val previos:List<Pair<String,String>> = emptyList(),val textoBase:String?=null,val orientacion:Int=1){
+    val previos:List<Pair<String,String>> = emptyList(),val textoBase:String?=null,val orientacion:Int=1,val acabado:Acabado=Acabado()){
     fun corregir(antes:String,nuevo:String)=copy(cambio=antes to nuevo,
         previos=previos+listOfNotNull(cambio),texto="",cajas=emptyList())
 }
@@ -38,7 +38,7 @@ internal fun Proyecto.json():ByteArray {
         h.capas.forEach { capas.put(JSONArray().put(it.modo).put(it.datos).put(JSONArray(it.puntos)).put(it.tam).put(it.color).put(it.negrita).put(it.cursiva)) }
         val previos=JSONArray()
         h.previos.forEach{previos.put(JSONArray().put(it.first).put(it.second))}
-        paginas.put(JSONObject().put("orientacion",h.orientacion).put("textoBase",h.textoBase).put("previos",previos).put("id",h.origen).put("t",h.tipo).put("p",h.pagina).put("r",h.giro)
+        paginas.put(JSONObject().put("acabado",h.acabado.json()).put("orientacion",h.orientacion).put("textoBase",h.textoBase).put("previos",previos).put("id",h.origen).put("t",h.tipo).put("p",h.pagina).put("r",h.giro)
             .put("f",h.filtro).put("e",JSONArray(h.esquinas)).put("l",capas).put("o",h.texto).put("cajas",JSONArray(h.cajas))
             .put("campos",JSONObject(h.campos)).put("a",h.cambio?.first).put("b",h.cambio?.second))
     }
@@ -63,7 +63,7 @@ internal fun leerProyecto(id:String, bytes:ByteArray):Proyecto {
             p.optJSONArray("previos")?.let{datos->List(datos.length()){k->
                 val par=datos.getJSONArray(k)
                 par.getString(0) to par.getString(1)
-            }}.orEmpty(),if(p.isNull("textoBase"))null else p.getString("textoBase"),p.optInt("orientacion",1))
+            }}.orEmpty(),if(p.isNull("textoBase"))null else p.getString("textoBase"),p.optInt("orientacion",1),leerAcabado(p.optJSONObject("acabado")))
     },j.getString("grupo"),j.getBoolean("favorito"),j.getBoolean("protegido"),j.optInt("ultima",0).coerceIn(0,a.length()-1)).also{proyecto->
         for(h in proyecto.hojas){
             require(h.orientacion in 1..8 && h.pagina>=0 && h.giro in listOf(0,90,180,270))

@@ -70,7 +70,7 @@ internal fun detectarFoto(b:Bitmap):List<Float>?{
         val r=c ushr 16 and 255;val g=c ushr 8 and 255;val azul=c and 255
         pix[i]=255-(maxOf(r,g,azul)-minOf(r,g,azul))
     }
-    return buscarRegiones(pix,w,h)
+    return Escaner.detectar(pix,w,h)
 }
 internal fun perspectiva(b:Bitmap,e:List<Float>):Bitmap{
     if(e.isEmpty())return b
@@ -85,7 +85,7 @@ internal fun perspectiva(b:Bitmap,e:List<Float>):Bitmap{
     Canvas(out).drawBitmap(b,m,Paint(Paint.FILTER_BITMAP_FLAG))
     return out
 }
-internal fun Archivo.imagen(h:Hoja,lado:Int=1280):Bitmap {
+internal fun Archivo.imagen(h:Hoja,lado:Int=1280,permitirAlfa:Boolean=false):Bitmap {
     val original=when(h.tipo){
         "pdf"->pdfImagen(if(h.cambio==null && h.campos.isEmpty())leer(h.origen) else editar(h),h.pagina,lado)
         "imagen"->orientar(decodificar(leer(h.origen),lado),h.orientacion)
@@ -95,12 +95,27 @@ internal fun Archivo.imagen(h:Hoja,lado:Int=1280):Bitmap {
     if(recta!==original)original.recycle()
     val rotada=girar(recta,h.giro)
     if(rotada!==recta)recta.recycle()
-    if(h.filtro=="Original" && h.capas.isEmpty())return rotada
+    if(h.filtro=="Original" && h.capas.isEmpty() && h.acabado.forma=="Rectangular")return rotada
     val b=if(rotada.isMutable && rotada.config==Bitmap.Config.ARGB_8888)rotada
         else rotada.copy(Bitmap.Config.ARGB_8888,true).also{rotada.recycle()}
-    if(h.filtro=="Automático" || h.filtro=="Texto nítido")mejorarFoto(b,h.filtro=="Texto nítido")
-    else if(h.filtro!="Original"){
-        val ajuste=ajustes[h.filtro]
+    finalizarImagen(b,h.filtro,h.acabado,permitirAlfa){dibujarCapas(b,h,lado)}
+    return b
+}
+
+internal fun finalizarImagen(b:Bitmap,modo:String,a:Acabado,alfa:Boolean=false,capas:()->Unit={}){
+    val radios=when(a.forma){
+        "Automático"->estimarRadios(b.width,b.height,b::getPixel)
+        "Personalizado"->a.radios
+        "Redondeado"->List(4){a.radios.first()}
+        else->null
+    }
+    if(modo in perfiles){
+        procesarPapel(b.width,b.height,modo,a,
+            {y,f->b.getPixels(f,0,b.width,0,y,b.width,1)},
+            {y,f->b.setPixels(f,0,b.width,0,y,b.width,1)})
+    }else if(modo=="Automático" || modo=="Texto nítido")mejorarFoto(b,modo=="Texto nítido")
+    else if(modo!="Original"){
+        val ajuste=ajustes[modo]
         val tabla=ajuste?.let{(factor,luz)->IntArray(256){((it-128)*factor+128+luz).toInt().coerceIn(0,255)}}
         val fondo=Bitmap.createScaledBitmap(b,32,32,true)
         val refPixels=IntArray(1024)
@@ -118,7 +133,7 @@ internal fun Archivo.imagen(h:Hoja,lado:Int=1280):Bitmap {
                 }
                 val g=gris(fila[x])
                 val ref=gris(refPixels[(y*32/b.height)*32+x*32/b.width])
-                val v=when(h.filtro){
+                val v=when(modo){
                     "Grises"->g
                     "Documento"->if(g>ref-24 && g>55)255 else 0
                     else->(g*245/max(60,ref)).coerceIn(0,255)
@@ -128,6 +143,24 @@ internal fun Archivo.imagen(h:Hoja,lado:Int=1280):Bitmap {
             b.setPixels(fila,0,b.width,0,y,b.width,1)
         }
     }
+    capas()
+    if(radios!=null && radios.any{it>0}){
+        val r=FloatArray(8){radios[it/2]*min(b.width,b.height)/1000f}
+        val fuera=Path().apply{
+            fillType=Path.FillType.EVEN_ODD
+            val limites=RectF(0f,0f,b.width.toFloat(),b.height.toFloat())
+            addRect(limites,Path.Direction.CW)
+            addRoundRect(limites,r,Path.Direction.CW)
+        }
+        val t=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.WHITE}
+        if(alfa && a.transparente){
+            b.setHasAlpha(true)
+            t.xfermode=PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        }
+        Canvas(b).drawPath(fuera,t)
+    }
+}
+internal fun Archivo.dibujarCapas(b:Bitmap,h:Hoja,lado:Int){
     val c=Canvas(b)
     for(l in h.capas.sortedBy{it.modo=="Ocultar"}){
         val a=l.puntos
@@ -183,7 +216,6 @@ internal fun Archivo.imagen(h:Hoja,lado:Int=1280):Bitmap {
             }
         }
     }
-    return b
 }
 
 internal fun mejorarFoto(b:Bitmap,texto:Boolean=false){

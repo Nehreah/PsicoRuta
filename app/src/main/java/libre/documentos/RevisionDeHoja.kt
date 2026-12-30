@@ -23,12 +23,14 @@ import kotlin.math.*
 @Composable
 internal fun RevisionDeHoja(
     archivo:File, disponible:Boolean, reducida:Boolean, galeria:()->Unit, cancelar:()->Unit, repetir:()->Unit,
-    confirmar:(List<Float>,String,Int)->Unit
+    confirmar:(List<Float>,String,Int,Acabado)->Unit
 ){
     var original by remember{mutableStateOf<Bitmap?>(null)}
     var encontrado by remember{mutableStateOf<List<Float>?>(null)}
     var puntos by rememberSaveable{mutableStateOf(floatArrayOf())}
-    var filtro by rememberSaveable{mutableStateOf("Texto nítido")}
+    var filtro by rememberSaveable{mutableStateOf(INTELIGENTE)}
+    var acabado by rememberSaveable{mutableStateOf(Acabado())}
+    var ajustes by rememberSaveable{mutableStateOf(false)}
     var orientacion by rememberSaveable{mutableIntStateOf(1)}
     var manual by rememberSaveable{mutableStateOf(false)}
     var transformando by remember{mutableStateOf(false)}
@@ -54,6 +56,7 @@ internal fun RevisionDeHoja(
                 puntos=transformarMarco(puntos.toList(),o).toFloatArray()
                 encontrado=encontrado?.let{transformarMarco(it,o)}
                 seleccion=esquinaOrientada(seleccion,o)
+                acabado=acabado.copy(radios=List(4){j->acabado.radios[(0..3).first{esquinaOrientada(it,o)==j}]})
                 orientacion=nueva
                 original=imagen
             }catch(e:CancellationException){throw e}
@@ -83,7 +86,7 @@ internal fun RevisionDeHoja(
         finally{buscando=false;original=imagen}
     }
     val valido=marcoValido(puntos.toList())
-    LaunchedEffect(previa,filtro,original){
+    LaunchedEffect(previa,filtro,original,acabado){
         corregida=null
         errorVista=false
         val foto=original ?: return@LaunchedEffect
@@ -93,9 +96,9 @@ internal fun RevisionDeHoja(
             try{
                 corregida=withContext(Dispatchers.Default){
                     val r=if(coordenadas==marco)foto else perspectiva(foto,coordenadas)
-                    if(efecto!="Original"){
+                    if(efecto!="Original" || acabado.forma!="Rectangular"){
                         val destino=if(r===foto || !r.isMutable)r.copy(Bitmap.Config.ARGB_8888,true) else r
-                        mejorarFoto(destino,efecto=="Texto nítido")
+                        finalizarImagen(destino,efecto,acabado)
                         destino
                     }else r
                 }
@@ -104,6 +107,14 @@ internal fun RevisionDeHoja(
         }
     }
     val foto=original
+    if(ajustes && foto!=null && valido){
+        PanelAcabado(filtro,acabado,leer={
+            if(puntos.toList()==marco)foto.copy(Bitmap.Config.ARGB_8888,true)
+            else perspectiva(foto,puntos.toList())
+        },cerrar={ajustes=false},aplicar={f,a->
+            ajustes=false;filtro=f;acabado=a;previa=true
+        })
+    }
     Column(Modifier.fillMaxSize()){
         Cabecera(if(previa)"Vista previa" else "Encuadrar hoja",{if(disponible){if(previa)previa=false else cancelar()}}){
             TextButton(onClick=repetir,enabled=disponible){Text("Repetir")}
@@ -229,16 +240,17 @@ internal fun RevisionDeHoja(
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                listOf("Texto nítido","Automático","Original").forEach{modo->
+                TextButton(enabled=libre && valido,onClick={ajustes=true}){Text("Ajustes y contorno")}
+                (perfiles+listOf("Original","Texto nítido","Automático")).forEach{modo->
                     FilterChip(selected=filtro==modo,enabled=libre,onClick={
-                        if(filtro!=modo){corregida=null;filtro=modo}
+                        if(filtro!=modo){corregida=null;filtro=modo;acabado=acabado.perfil(modo)}
                     },label={Text(modo)})
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=6.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
             OutlinedButton(onClick={previa=!previa},enabled=libre && (previa || valido),modifier=Modifier.weight(1f)){Text(if(previa)"Ajustar" else "Vista previa")}
-            Button(onClick={confirmar(puntos.toList(),filtro,orientacion)},enabled=libre && !buscando && valido && (!previa || corregida!=null),modifier=Modifier.weight(1.25f)){Text("Confirmar hoja")}
+            Button(onClick={confirmar(puntos.toList(),filtro,orientacion,acabado)},enabled=libre && !buscando && valido && (!previa || corregida!=null),modifier=Modifier.weight(1.25f)){Text("Confirmar hoja")}
         }
     }
 }

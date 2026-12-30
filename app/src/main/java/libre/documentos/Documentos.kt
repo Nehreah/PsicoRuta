@@ -388,11 +388,11 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }else if(revisar && foto.isNotBlank()){
             key(foto){
-                RevisionDeHoja(File(ctx.cacheDir,"tomas/$foto"),listo && estado.isEmpty(),reducida,{runCatching{alternativa.launch(arrayOf("image/*"))}.onFailure{error="No se pudo abrir el selector de imágenes."}},::descartar,{descartar();escanear()}){puntos,filtro,orientacion->
+                RevisionDeHoja(File(ctx.cacheDir,"tomas/$foto"),listo && estado.isEmpty(),reducida,{runCatching{alternativa.launch(arrayOf("image/*"))}.onFailure{error="No se pudo abrir el selector de imágenes."}},::descartar,{descartar();escanear()}){puntos,filtro,orientacion,acabado->
                     val base=p ?: Proyecto(nombre=nombreDisponible("Escaneo",lista),hojas=emptyList())
                     val toma=File(ctx.cacheDir,"tomas/$foto")
                     ejecutar("Confirmando hoja"){
-                        val nuevo=withContext(Dispatchers.IO){archivo.agregarToma(base,toma,puntos,filtro,orientacion)}
+                        val nuevo=withContext(Dispatchers.IO){archivo.agregarToma(base,toma,puntos,filtro,orientacion,acabado)}
                         guardar(nuevo,base.hojas.size)
                         descartar()
                     }
@@ -452,7 +452,7 @@ private fun Espacio(privado:Boolean,salir:()->Unit){
                     when(a){
                         "Exportar","Dividir"->{accion=if(a=="Dividir")"Dividir" else "PDF";panel="salida"}
                         "Páginas"->panel=a
-                        "Filtro global"->cambiar(p.copy(hojas=p.hojas.map{it.aplicarFiltro(h.filtro)}),pag)
+                        "Filtro global"->cambiar(p.copy(hojas=p.hojas.map{it.copy(filtro=h.filtro,acabado=h.acabado)}),pag)
                         "Duplicar página"->cambiar(p.copy(hojas=p.hojas.toMutableList().apply{add(pag+1,h)}),pag+1)
                         "Nueva hoja"->cambiar(p.copy(hojas=p.hojas.toMutableList().apply{add(pag+1,Hoja())}),pag+1)
                         "Escanear"->escanear()

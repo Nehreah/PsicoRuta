@@ -14,6 +14,20 @@ import kotlin.math.abs
 import kotlin.math.max
 
 class EditorTest {
+    @Test fun contornoPorEsquinaYTransparencia(){
+        val a=Acabado(forma="Personalizado",radios=listOf(200,0,0,0),transparente=true)
+        for(alfa in listOf(false,true)){
+            val b=android.graphics.Bitmap.createBitmap(100,100,android.graphics.Bitmap.Config.ARGB_8888)
+            try{
+                b.eraseColor(android.graphics.Color.BLACK)
+                finalizarImagen(b,"Original",a,alfa)
+                assertEquals(if(alfa)0 else android.graphics.Color.WHITE,b.getPixel(0,0))
+                assertEquals(android.graphics.Color.BLACK,b.getPixel(99,0))
+                assertEquals(android.graphics.Color.BLACK,b.getPixel(50,50))
+            }finally{b.recycle()}
+        }
+    }
+
     private val contexto=InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun rangos(){
@@ -212,6 +226,24 @@ class EditorTest {
     val lateral=IntArray(240*320){if(it%240 in 12..105 && it/240 in 60..265)210 else 202}
     val bordes=requireNotNull(Escaner.detectar(lateral,240,320))
     check(bordes[0]<.08f && bordes[2] in .41f.. .47f)
+    val cfg12=Acabado(forma="Personalizado",radios=listOf(30,50,70,90),transparente=true)
+    val ejemplo12=Proyecto(hojas=listOf(Hoja(acabado=cfg12,filtro=INTELIGENTE)))
+    check(leerProyecto(ejemplo12.id,ejemplo12.json())==ejemplo12)
+    check(cfg12.girado().radios==listOf(90,30,50,70))
+    check(!Hoja("a","pdf",acabado=cfg12).directa())
+    val muestra12=Array(128){IntArray(128){x->when(x){
+        in 40..45->0xff373636.toInt()
+        in 50..58->0xff992433.toInt()
+        in 80..85->0xff469744.toInt()
+        else->0xfff4efda.toInt()
+    }}}
+    procesarPapel(128,128,INTELIGENTE,Acabado(),{y,f->muestra12[y].copyInto(f)},{y,f->f.copyInto(muestra12[y])})
+    val linea12=muestra12[42]
+    check((linea12[20] and 255)>245 && (linea12[42] and 255)<55)
+    check((linea12[53] ushr 16 and 255)>(linea12[53] and 255)+50)
+    check((linea12[82] ushr 8 and 255)>(linea12[82] and 255)+50)
+    val curva12=estimarRadios(200,200){x,y->if(x<16 && y<16 && (16-x)*(16-x)+(16-y)*(16-y)>256) -16777216 else -1}
+    check(curva12[0] in 65..100 && curva12.drop(1).all{it==0})
     val libro=Hoja(esquinas=listOf(.1f,.1f,.9f,.1f,.9f,.9f,.1f,.9f),texto="texto",cajas=marco)
     for(g in listOf(0,90,180,270)){
         val par=libro.copy(giro=g).dividirLibro()

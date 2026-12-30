@@ -80,7 +80,7 @@ internal fun abrirToma(f:File,lado:Int):Bitmap{
     return orientar(b,exif)
 }
 
-internal fun Archivo.agregarToma(p:Proyecto,f:File,puntos:List<Float>,filtro:String,orientacion:Int):Proyecto{
+internal fun Archivo.agregarToma(p:Proyecto,f:File,puntos:List<Float>,filtro:String,orientacion:Int,acabado:Acabado=Acabado().perfil(filtro)):Proyecto{
     validarCantidad(p.hojas.size+1)
     require(marcoValido(puntos))
     val datos=if(f.length() in 1L..33554432L)f.readBytes() else{
@@ -91,7 +91,7 @@ internal fun Archivo.agregarToma(p:Proyecto,f:File,puntos:List<Float>,filtro:Str
     }
     require(datos.size<=33554432){"Imagen demasiado grande. Repite la foto con menor resolución."}
     decodificar(datos,160).recycle()
-    require(orientacion in 1..8 && filtro in listOf("Original","Automático","Texto nítido"))
-    val h=Hoja(fuente(p.id,datos),"imagen",orientacion=orientacion).recortar(puntos).aplicarFiltro(filtro)
+    require(orientacion in 1..8 && (filtro in perfiles || filtro in listOf("Original","Automático","Texto nítido")))
+    val h=Hoja(fuente(p.id,datos),"imagen",orientacion=orientacion).recortar(puntos).copy(filtro=filtro,acabado=acabado)
     return p.copy(hojas=p.hojas+h)
 }

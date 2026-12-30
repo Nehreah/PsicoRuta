@@ -75,7 +75,7 @@ internal fun Archivo.extraer(h:Hoja):String {
     return (listOf(inicial)+h.capas.filter{it.modo=="Texto" || it.modo=="Marca"}.map{it.datos}).joinToString("\n").trim()
 }
 internal data class Salida(val formato:String="PDF",val calidad:Int=86,val papel:String="Original",val numerar:Boolean=false,val corte:Int=0,val nombreParte:String="",val paginas:List<Int> = emptyList()):java.io.Serializable
-internal fun Hoja.directa()=tipo=="pdf" && filtro=="Original" && esquinas.isEmpty() && capas.isEmpty() && texto.isEmpty()
+internal fun Hoja.directa()=tipo=="pdf" && acabado.forma=="Rectangular" && filtro=="Original" && esquinas.isEmpty() && capas.isEmpty() && texto.isEmpty()
 
 // importPage conserva referencias indirectas. No copiar destinos, adjuntos ni el árbol del PDF original.
 private fun PDPage.aislarPagina(revisados:MutableSet<COSBase>){
@@ -184,7 +184,7 @@ private fun Archivo.escribirPdf(hojas:List<Hoja>,s:Salida,out:OutputStream,
                             c.showText((i+1).toString())
                             c.endText()
                         }
-                        if(h.capas.none{it.modo=="Ocultar"} && s.formato!="PDF plano"){
+                        if(h.capas.none{it.modo=="Ocultar"} && s.formato!="PDF plano" && h.acabado.forma=="Rectangular"){
                             val texto=extraer(h)
                             val palabras=if(h.cajas.isEmpty())emptyList() else texto.trim().split(Regex("\\s+"))
                             if(palabras.isNotEmpty() && texto.isNotBlank() && h.cajas.size==palabras.size*4 && h.texto.isNotBlank()){
@@ -280,7 +280,7 @@ internal fun Archivo.exportar(hojas:List<Hoja>,s:Salida,out:OutputStream,aviso:(
             require(f in listOf("PNG","JPG","WEBP")){"Formato de exportación no compatible"}
             fun parte(i:Int,h:Hoja,destino:OutputStream){
                 aviso(i+1)
-                val b=imagen(h,2000)
+                val b=imagen(h,2000,permitirAlfa=f=="PNG")
                 @Suppress("DEPRECATION")
                 val tipo=when(f){"PNG"->Bitmap.CompressFormat.PNG;"JPG"->Bitmap.CompressFormat.JPEG;else->Bitmap.CompressFormat.WEBP}
                 try{check(b.compress(tipo,s.calidad,destino))}finally{b.recycle()}

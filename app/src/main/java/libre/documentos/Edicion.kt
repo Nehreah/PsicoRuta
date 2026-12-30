@@ -27,7 +27,7 @@ internal fun Hoja.ordenarCapa(i:Int,destino:Int):Hoja {
     return copy(capas=capas.toMutableList().apply{add(destino,removeAt(i))})
 }
 
-internal fun Hoja.aplicarFiltro(nombre:String)=copy(filtro=nombre)
+internal fun Hoja.aplicarFiltro(nombre:String)=copy(filtro=nombre,acabado=if(nombre in perfiles)acabado.perfil(nombre) else acabado)
 internal fun Hoja.recortar(a:List<Float>):Hoja{
     require(marcoValido(a)){"Las esquinas se cruzan o el área es demasiado pequeña"}
     return copy(esquinas=if(a==marco)emptyList() else a,texto="",cajas=emptyList())
